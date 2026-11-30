@@ -4,7 +4,6 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
-import com.google.common.annotations.VisibleForTesting;
 import com.jordansimsmith.http.HttpHandler;
 import com.jordansimsmith.tcginventory.TcgInventoryFactory;
 import com.jordansimsmith.tcginventory.scans.client.ConfirmScanRequest;
@@ -14,11 +13,7 @@ public class ConfirmScanHandler
   private final HttpHandler handler;
 
   public ConfirmScanHandler() {
-    this(TcgInventoryFactory.create());
-  }
-
-  @VisibleForTesting
-  public ConfirmScanHandler(TcgInventoryFactory factory) {
+    var factory = TcgInventoryFactory.create();
     handler =
         HttpHandler.builder(
                 factory.objectMapper(),
