@@ -70,10 +70,21 @@ class HttpRequestReader<TRequest> {
   public TRequest read(APIGatewayProxyRequestEvent event) throws BadRequestException {
     var input = objectMapper.createObjectNode();
     var queryParameters = event.getQueryStringParameters();
-    if (queryParameters != null) {
-      for (var component : components) {
-        var name = getFieldName(component);
-        input.put(name, queryParameters.get(name));
+    var multiValueQueryParameters = event.getMultiValueQueryStringParameters();
+    for (var component : components) {
+      var name = getFieldName(component);
+      var list = List.class.isAssignableFrom(component.getType());
+      if (list
+          && multiValueQueryParameters != null
+          && multiValueQueryParameters.containsKey(name)) {
+        input.set(name, objectMapper.valueToTree(multiValueQueryParameters.get(name)));
+      } else if (queryParameters != null && queryParameters.containsKey(name)) {
+        var value = queryParameters.get(name);
+        if (list) {
+          input.set(name, objectMapper.createArrayNode().add(value));
+        } else {
+          input.put(name, value);
+        }
       }
     }
     if (event.getBody() != null) {

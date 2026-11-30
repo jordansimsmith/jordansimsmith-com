@@ -213,6 +213,17 @@ public class TcgInventoryE2ETest {
     assertThat(searchResponse.statusCode()).isEqualTo(200);
     assertThat(objectMapper.readTree(searchResponse.body()).get("cards")).hasSize(2);
 
+    var cardImagesResponse =
+        get(
+            "/catalog/cardimages?game=mtg&external_ids="
+                + SCRYFALL_ID
+                + "&external_ids="
+                + HIT_SCRYFALL_ID);
+    assertThat(cardImagesResponse.statusCode()).isEqualTo(200);
+    var cardImages = objectMapper.readTree(cardImagesResponse.body()).get("images");
+    assertThat(cardImages).hasSize(2);
+    assertThat(cardImages.get(0).get("external_id").asText()).isEqualTo(SCRYFALL_ID);
+
     // arrange - save credentials through the FetchTCG endpoint
     var inventoryCredentialsResponse =
         put("/fetchtcg/credentials", "{\"refresh_token\":\"fake-token\"}");

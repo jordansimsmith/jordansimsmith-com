@@ -615,6 +615,114 @@ public class HttpHandlerTest {
   }
 
   @Test
+  void handleRequestShouldBindRepeatedQueryValuesInOrderWithoutSplittingOrDeduplicating()
+      throws Exception {
+    // arrange
+    var handler =
+        builder()
+            .get("/images", RepeatedQueryRequest.class, (ctx, request) -> request, 200)
+            .build();
+    var values = List.of("a/b", "space id", "comma,id", "a/b");
+    var request =
+        event("GET", "/images")
+            .withQueryStringParameters(Map.of("game", "mtg", "external_ids", "last-value"))
+            .withMultiValueQueryStringParameters(
+                Map.of("external_ids", values, "unknown", List.of("ignored")));
+
+    // act
+    var response = handler.handleRequest(request, null);
+
+    // assert
+    assertThat(response.getStatusCode()).isEqualTo(200);
+    assertThat(objectMapper.readValue(response.getBody(), RepeatedQueryRequest.class))
+        .isEqualTo(new RepeatedQueryRequest("mtg", values));
+  }
+
+  @Test
+  void handleRequestShouldBindSingleQueryValuesToListsWhenMultiValueMapIsAbsent() throws Exception {
+    // arrange
+    var handler =
+        builder()
+            .get("/images", RepeatedQueryRequest.class, (ctx, request) -> request, 200)
+            .build();
+
+    // act
+    var response =
+        handler.handleRequest(
+            event("GET", "/images")
+                .withQueryStringParameters(Map.of("game", "mtg", "external_ids", "comma,id")),
+            null);
+
+    // assert
+    assertThat(response.getStatusCode()).isEqualTo(200);
+    assertThat(objectMapper.readValue(response.getBody(), RepeatedQueryRequest.class))
+        .isEqualTo(new RepeatedQueryRequest("mtg", List.of("comma,id")));
+  }
+
+  @Test
+  void handleRequestShouldLetBodyListsOverrideRepeatedQueryValues() throws Exception {
+    // arrange
+    var handler =
+        builder()
+            .post("/images", RepeatedQueryRequest.class, (ctx, request) -> request, 200)
+            .build();
+    var request =
+        event("POST", "/images")
+            .withQueryStringParameters(Map.of("game", "mtg"))
+            .withMultiValueQueryStringParameters(Map.of("external_ids", List.of("query-id")));
+
+    // act
+    var response =
+        handler.handleRequest(request.withBody("{\"external_ids\":[\"body-id\"]}"), null);
+    var invalid = handler.handleRequest(request.withBody("{\"external_ids\":null}"), null);
+
+    // assert
+    assertThat(response.getStatusCode()).isEqualTo(200);
+    assertThat(objectMapper.readValue(response.getBody(), RepeatedQueryRequest.class))
+        .isEqualTo(new RepeatedQueryRequest("mtg", List.of("body-id")));
+    assertThat(invalid.getStatusCode()).isEqualTo(400);
+    assertThat(invalid.getBody()).contains("external_ids is required");
+  }
+
+  @Test
+  void handleRequestShouldConvertRepeatedQueryValuesAndRejectInvalidOrNullElements() {
+    // arrange
+    var calls = new ArrayList<NumberListRequest>();
+    var handler =
+        builder()
+            .get(
+                "/numbers",
+                NumberListRequest.class,
+                (ctx, request) -> {
+                  calls.add(request);
+                  return request;
+                },
+                200)
+            .build();
+    var nullValues = new ArrayList<String>();
+    nullValues.add(null);
+
+    // act
+    var valid =
+        handler.handleRequest(
+            event("GET", "/numbers")
+                .withMultiValueQueryStringParameters(Map.of("values", List.of("1", "2"))),
+            null);
+
+    // assert
+    assertThat(valid.getStatusCode()).isEqualTo(200);
+    for (var values : List.of(List.of("invalid"), List.of(""), nullValues)) {
+      var invalid =
+          handler.handleRequest(
+              event("GET", "/numbers")
+                  .withMultiValueQueryStringParameters(Map.of("values", values)),
+              null);
+      assertThat(invalid.getStatusCode()).isEqualTo(400);
+    }
+    assertThat(calls).containsExactly(new NumberListRequest(List.of(1, 2)));
+  }
+
+  @Test
   void handleRequestShouldUseJacksonScalarTypesForBodyQueryAndPath() throws Exception {
     // arrange
     var handler =
@@ -979,6 +1087,11 @@ public class HttpHandlerTest {
   private record PositionRequest(int position) {}
 
   private record IdentifierRequest(UUID id) {}
+
+  private record RepeatedQueryRequest(
+      String game, @JsonProperty("external_ids") List<String> externalIds) {}
+
+  private record NumberListRequest(List<Integer> values) {}
 
   private record QueryRequest(
       @JsonProperty("scan_id") String scanId,
