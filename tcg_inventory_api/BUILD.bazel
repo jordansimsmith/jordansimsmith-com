@@ -82,7 +82,6 @@ java_library(
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/api:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/worker:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/photos/api:__pkg__",
-        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/pricing/api:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/pricing/worker:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/publish/api:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/publish/worker:__pkg__",
@@ -186,7 +185,6 @@ java_library(
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/catalog/worker:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/api:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/server:__pkg__",
-        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/pricing/api:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/scans/server:__pkg__",
     ],
     deps = [
