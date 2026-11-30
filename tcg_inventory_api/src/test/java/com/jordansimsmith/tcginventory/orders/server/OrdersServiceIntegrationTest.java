@@ -3,11 +3,11 @@ package com.jordansimsmith.tcginventory.orders.server;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import com.jordansimsmith.queue.FakeQueueClient;
+import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.tcginventory.TcgInventoryTestFactory;
 import com.jordansimsmith.tcginventory.inventory.client.Condition;
@@ -16,15 +16,15 @@ import com.jordansimsmith.tcginventory.inventory.client.GetSkuRequest;
 import com.jordansimsmith.tcginventory.inventory.client.Sku;
 import com.jordansimsmith.tcginventory.inventory.client.Unit;
 import com.jordansimsmith.tcginventory.inventory.client.UnitStatus;
-import com.jordansimsmith.tcginventory.orders.api.FindOrdersHandler;
-import com.jordansimsmith.tcginventory.orders.api.GetOrderHandler;
 import com.jordansimsmith.tcginventory.orders.client.ConfirmOrderRequest;
+import com.jordansimsmith.tcginventory.orders.client.FindOrdersRequest;
+import com.jordansimsmith.tcginventory.orders.client.GetOrderRequest;
+import com.jordansimsmith.tcginventory.orders.client.OrderService;
+import com.jordansimsmith.tcginventory.orders.client.OrderState;
 import com.jordansimsmith.time.FakeClock;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -38,14 +38,13 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
 @Testcontainers
-public class OrdersHandlerIntegrationTest {
+public class OrdersServiceIntegrationTest {
 
   private FakeClock fakeClock;
   private ObjectMapper objectMapper;
   private TcgInventoryTestFactory factory;
 
-  private FindOrdersHandler findOrdersHandler;
-  private GetOrderHandler getOrderHandler;
+  private OrderService orderService;
   private FakeQueueClient<FulfillmentMessage> fakeOrdersQueue;
 
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
@@ -72,18 +71,17 @@ public class OrdersHandlerIntegrationTest {
     DynamoDbUtils.reset(factory.dynamoDbClient());
     fakeOrdersQueue.reset();
 
-    findOrdersHandler = new FindOrdersHandler(factory);
-    getOrderHandler = new GetOrderHandler(factory);
+    orderService = factory.orderService();
   }
 
   @Test
   void findOrdersShouldReturnEmptyWhenNoOrders() throws Exception {
     // act
-    var response = findOrdersHandler.handleRequest(buildEvent("jordan"), null);
+    var response =
+        orderService.findOrders(new RequestContext("jordan"), new FindOrdersRequest(null, null));
 
     // assert
-    assertThat(response.getStatusCode()).isEqualTo(200);
-    var body = objectMapper.readTree(response.getBody());
+    var body = objectMapper.valueToTree(response);
     assertThat(body.get("orders")).isEmpty();
   }
 
@@ -95,11 +93,11 @@ public class OrdersHandlerIntegrationTest {
     createOrder("jordan", "10002", "to_pick", "DELIVERY", "5.50");
 
     // act
-    var response = findOrdersHandler.handleRequest(buildEvent("jordan"), null);
+    var response =
+        orderService.findOrders(new RequestContext("jordan"), new FindOrdersRequest(null, null));
 
     // assert
-    assertThat(response.getStatusCode()).isEqualTo(200);
-    var body = objectMapper.readTree(response.getBody());
+    var body = objectMapper.valueToTree(response);
     var orders = body.get("orders");
     assertThat(orders).hasSize(2);
     assertThat(orders.get(0).get("order_id").asText()).isEqualTo("10002");
@@ -124,17 +122,13 @@ public class OrdersHandlerIntegrationTest {
 
     // act
     var response1 =
-        findOrdersHandler.handleRequest(
-            buildEventWithQuery("jordan", Map.of(), Map.of("limit", "2")), null);
-    var body1 = objectMapper.readTree(response1.getBody());
+        orderService.findOrders(new RequestContext("jordan"), new FindOrdersRequest(2, null));
+    var body1 = objectMapper.valueToTree(response1);
     var response2 =
-        findOrdersHandler.handleRequest(
-            buildEventWithQuery(
-                "jordan",
-                Map.of(),
-                Map.of("continuation", body1.get("next_continuation").asText())),
-            null);
-    var body2 = objectMapper.readTree(response2.getBody());
+        orderService.findOrders(
+            new RequestContext("jordan"),
+            new FindOrdersRequest(null, response1.nextContinuation()));
+    var body2 = objectMapper.valueToTree(response2);
 
     // assert
     assertThat(body1.get("orders").get(0).get("order_id").asText()).isEqualTo("100000");
@@ -155,12 +149,10 @@ public class OrdersHandlerIntegrationTest {
 
     // act
     var response =
-        getOrderHandler.handleRequest(
-            buildEventWithPath("jordan", Map.of("order_id", "83663")), null);
+        orderService.getOrder(new RequestContext("jordan"), new GetOrderRequest("83663"));
 
     // assert
-    assertThat(response.getStatusCode()).isEqualTo(200);
-    var body = objectMapper.readTree(response.getBody());
+    var body = objectMapper.valueToTree(response);
     assertThat(body.get("order_id").asText()).isEqualTo("83663");
     assertThat(body.get("state").asText()).isEqualTo("to_pick");
     assertThat(body.get("accepted_at").asLong()).isEqualTo(1700000000);
@@ -242,12 +234,10 @@ public class OrdersHandlerIntegrationTest {
 
     // act
     var response =
-        getOrderHandler.handleRequest(
-            buildEventWithPath("jordan", Map.of("order_id", "83663")), null);
+        orderService.getOrder(new RequestContext("jordan"), new GetOrderRequest("83663"));
 
     // assert
-    assertThat(response.getStatusCode()).isEqualTo(200);
-    var body = objectMapper.readTree(response.getBody());
+    var body = objectMapper.valueToTree(response);
     var units = body.get("units");
     assertThat(units).hasSize(2);
     assertThat(units.get(0).get("name").asText()).isEqualTo("Lightning Bolt");
@@ -301,12 +291,10 @@ public class OrdersHandlerIntegrationTest {
 
     // act
     var response =
-        getOrderHandler.handleRequest(
-            buildEventWithPath("jordan", Map.of("order_id", "83664")), null);
+        orderService.getOrder(new RequestContext("jordan"), new GetOrderRequest("83664"));
 
     // assert
-    assertThat(response.getStatusCode()).isEqualTo(200);
-    var body = objectMapper.readTree(response.getBody());
+    var body = objectMapper.valueToTree(response);
     assertThat(body.get("lines").get(0).get("game").asText()).isEqualTo("mtg");
     assertThat(body.get("lines").get(1).get("game").asText()).isEqualTo("pokemon");
     var units = body.get("units");
@@ -328,13 +316,10 @@ public class OrdersHandlerIntegrationTest {
     createOrderWithLines(
         "jordan", "83663", "to_pick", skuId, List.of(1), "PICKUP", "1.50", "1.50", null);
 
-    // act
-    var response =
-        getOrderHandler.handleRequest(
-            buildEventWithPath("jordan", Map.of("order_id", "83663")), null);
-
-    // assert
-    assertThat(response.getStatusCode()).isEqualTo(404);
+    // act & assert
+    assertThatThrownBy(
+            () -> orderService.getOrder(new RequestContext("jordan"), new GetOrderRequest("83663")))
+        .isInstanceOf(NotFoundException.class);
   }
 
   @Test
@@ -365,12 +350,10 @@ public class OrdersHandlerIntegrationTest {
 
     // act
     var response =
-        getOrderHandler.handleRequest(
-            buildEventWithPath("jordan", Map.of("order_id", "83663")), null);
+        orderService.getOrder(new RequestContext("jordan"), new GetOrderRequest("83663"));
 
     // assert
-    assertThat(response.getStatusCode()).isEqualTo(200);
-    var body = objectMapper.readTree(response.getBody());
+    var body = objectMapper.valueToTree(response);
     assertThat(body.get("units").get(0).get("game").asText()).isEqualTo("digimon");
     assertThat(body.get("units").get(0).get("external_id").asText()).isEqualTo("123");
     assertThat(body.get("units").get(0).has("image_urls")).isFalse();
@@ -401,12 +384,10 @@ public class OrdersHandlerIntegrationTest {
 
     // act
     var response =
-        getOrderHandler.handleRequest(
-            buildEventWithPath("jordan", Map.of("order_id", "91329")), null);
+        orderService.getOrder(new RequestContext("jordan"), new GetOrderRequest("91329"));
 
     // assert
-    assertThat(response.getStatusCode()).isEqualTo(200);
-    var body = objectMapper.readTree(response.getBody());
+    var body = objectMapper.valueToTree(response);
     assertThat(body.get("buyer_name").asText()).isEqualTo("Chris Andrew (generic)");
     assertThat(body.get("postage_option").asText()).isEqualTo("Economy Tracked");
     var address = body.get("buyer_address");
@@ -426,12 +407,10 @@ public class OrdersHandlerIntegrationTest {
 
     // act
     var response =
-        getOrderHandler.handleRequest(
-            buildEventWithPath("jordan", Map.of("order_id", "83663")), null);
+        orderService.getOrder(new RequestContext("jordan"), new GetOrderRequest("83663"));
 
     // assert
-    assertThat(response.getStatusCode()).isEqualTo(200);
-    var body = objectMapper.readTree(response.getBody());
+    var body = objectMapper.valueToTree(response);
     assertThat(body.get("buyer_name").isNull()).isTrue();
     assertThat(body.get("buyer_address").isNull()).isTrue();
     assertThat(body.get("postage_option").isNull()).isTrue();
@@ -449,12 +428,10 @@ public class OrdersHandlerIntegrationTest {
 
     // act
     var response =
-        getOrderHandler.handleRequest(
-            buildEventWithPath("jordan", Map.of("order_id", "83663")), null);
+        orderService.getOrder(new RequestContext("jordan"), new GetOrderRequest("83663"));
 
     // assert
-    assertThat(response.getStatusCode()).isEqualTo(200);
-    var body = objectMapper.readTree(response.getBody());
+    var body = objectMapper.valueToTree(response);
     assertThat(body.get("items_total_price").asText()).isEqualTo("1.50");
     assertThat(body.get("listed_total_price").isNull()).isTrue();
     var lines = body.get("lines");
@@ -465,14 +442,13 @@ public class OrdersHandlerIntegrationTest {
   }
 
   @Test
-  void getOrderShouldReturn404ForUnknownOrder() {
-    // act
-    var response =
-        getOrderHandler.handleRequest(
-            buildEventWithPath("jordan", Map.of("order_id", "nonexistent")), null);
-
-    // assert
-    assertThat(response.getStatusCode()).isEqualTo(404);
+  void getOrderShouldFailWhenOrderIsUnknown() {
+    // act & assert
+    assertThatThrownBy(
+            () ->
+                orderService.getOrder(
+                    new RequestContext("jordan"), new GetOrderRequest("nonexistent")))
+        .isInstanceOf(NotFoundException.class);
   }
 
   @Test
@@ -514,7 +490,7 @@ public class OrdersHandlerIntegrationTest {
         .hasMessage("unit is not reserved for this reservation");
 
     // assert
-    assertThat(getOrderState("jordan", "83663")).isEqualTo("fulfilling");
+    assertThat(getOrderState("jordan", "83663")).isEqualTo(OrderState.FULFILLING);
     assertThat(getUnits("jordan", skuId).stream().filter(u -> u.status() == UnitStatus.SOLD))
         .hasSize(1);
     assertThat(getSkuItem("jordan", skuId).version()).isEqualTo(2);
@@ -640,11 +616,8 @@ public class OrdersHandlerIntegrationTest {
         1700000000);
   }
 
-  private String getOrderState(String user, String orderId) throws Exception {
-    var response =
-        getOrderHandler.handleRequest(buildEventWithPath(user, Map.of("order_id", orderId)), null);
-    assertThat(response.getStatusCode()).isEqualTo(200);
-    return objectMapper.readTree(response.getBody()).get("state").asText();
+  private OrderState getOrderState(String user, String orderId) throws Exception {
+    return orderService.getOrder(new RequestContext(user), new GetOrderRequest(orderId)).state();
   }
 
   private Sku getSkuItem(String user, String skuId) {
@@ -675,38 +648,6 @@ public class OrdersHandlerIntegrationTest {
     } catch (Exception e) {
       throw new RuntimeException(e);
     }
-  }
-
-  private APIGatewayV2HTTPEvent buildEvent(String user) {
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    return APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-  }
-
-  private APIGatewayV2HTTPEvent buildEventWithQuery(
-      String user, Map<String, String> pathParams, Map<String, String> queryParams) {
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    return APIGatewayV2HTTPEvent.builder()
-        .withHeaders(Map.of("Authorization", authHeader))
-        .withPathParameters(pathParams)
-        .withQueryStringParameters(queryParams)
-        .build();
-  }
-
-  private APIGatewayV2HTTPEvent buildEventWithPath(String user, Map<String, String> pathParams) {
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    return APIGatewayV2HTTPEvent.builder()
-        .withHeaders(Map.of("Authorization", authHeader))
-        .withPathParameters(pathParams)
-        .build();
   }
 
   private void writeOrder(

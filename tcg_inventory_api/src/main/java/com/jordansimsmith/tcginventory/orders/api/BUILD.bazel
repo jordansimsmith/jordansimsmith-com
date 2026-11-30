@@ -7,20 +7,15 @@ java_binary(
     resources = ["//tcg_inventory_api:lambda-logback-resource"],
     visibility = [
         "//tcg_inventory_api:__pkg__",
-        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/api:__pkg__",
-        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/server:__pkg__",
     ],
     deps = [
         "//lib/http:lib",
-        "//lib/service",
         "//tcg_inventory_api:lib",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/orders/client",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_amazonaws_aws_lambda_java_core",
         "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
     ],
 )
 
@@ -31,21 +26,15 @@ java_binary(
     resources = ["//tcg_inventory_api:lambda-logback-resource"],
     visibility = [
         "//tcg_inventory_api:__pkg__",
-        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/api:__pkg__",
-        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/server:__pkg__",
     ],
     deps = [
         "//lib/http:lib",
-        "//lib/service",
         "//tcg_inventory_api:lib",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/orders/client",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_amazonaws_aws_lambda_java_core",
         "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_google_code_findbugs_jsr305",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
     ],
 )
 
@@ -56,19 +45,15 @@ java_binary(
     resources = ["//tcg_inventory_api:lambda-logback-resource"],
     visibility = [
         "//tcg_inventory_api:__pkg__",
-        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/api:__pkg__",
     ],
     deps = [
         "//lib/http:lib",
-        "//lib/service",
         "//tcg_inventory_api:lib",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/orders/client",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_amazonaws_aws_lambda_java_core",
         "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
     ],
 )
 
@@ -79,21 +64,15 @@ java_binary(
     resources = ["//tcg_inventory_api:lambda-logback-resource"],
     visibility = [
         "//tcg_inventory_api:__pkg__",
-        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/api:__pkg__",
     ],
     deps = [
         "//lib/http:lib",
-        "//lib/service",
         "//tcg_inventory_api:lib",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/orders/client",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_amazonaws_aws_lambda_java_core",
         "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_fasterxml_jackson_core_jackson_core",
-        "@maven//:com_fasterxml_jackson_core_jackson_databind",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
     ],
 )
 
@@ -104,18 +83,14 @@ java_binary(
     resources = ["//tcg_inventory_api:lambda-logback-resource"],
     visibility = [
         "//tcg_inventory_api:__pkg__",
-        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/api:__pkg__",
     ],
     deps = [
         "//lib/http:lib",
-        "//lib/service",
         "//tcg_inventory_api:lib",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/orders/client",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_amazonaws_aws_lambda_java_core",
         "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
     ],
 )

@@ -131,7 +131,7 @@ public class TcgInventoryE2ETest {
     var trackingUpdateResponse =
         sendAsUser(
             "PATCH", "/orders/settings", "{\"track_orders_after\":1723363200}", fetchTcgUser);
-    assertThat(trackingUpdateResponse.statusCode()).isEqualTo(204);
+    assertThat(trackingUpdateResponse.statusCode()).isEqualTo(200);
     var settingsResponse = sendAsUser("GET", "/orders/settings", "", fetchTcgUser);
     assertThat(settingsResponse.statusCode()).isEqualTo(200);
     assertThat(objectMapper.readTree(settingsResponse.body()))
@@ -476,7 +476,7 @@ public class TcgInventoryE2ETest {
     // act - confirm pull
     var confirmOrderResponse = post("/orders/99001/confirm");
     assertThat(confirmOrderResponse.statusCode()).isEqualTo(202);
-    assertThat(confirmOrderResponse.body()).isEmpty();
+    assertThat(confirmOrderResponse.body()).isEqualTo("{}");
 
     // assert - wait for the Orders fulfillment worker to finish
     await()
