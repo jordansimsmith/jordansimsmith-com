@@ -615,6 +615,57 @@ public class HttpHandlerTest {
   }
 
   @Test
+  void handleRequestShouldDecodePathValuesOnceAndPreserveLiteralPlusCharacters() throws Exception {
+    // arrange
+    var handler =
+        builder().get("/scans/{scan_id}", GetRequest.class, (ctx, request) -> request, 200).build();
+    var cases =
+        Map.of(
+            "sku%23opaque", "sku#opaque",
+            "literal+plus", "literal+plus",
+            "encoded%2Bplus", "encoded+plus",
+            "opaque%252F%25id", "opaque%2F%id",
+            "%E3%82%AB%E3%83%BC%E3%83%89", "カード");
+
+    // act and assert
+    for (var entry : cases.entrySet()) {
+      var encoded = entry.getKey();
+      var decoded = entry.getValue();
+      var response =
+          handler.handleRequest(
+              event("GET", "/scans/{scan_id}").withPathParameters(Map.of("scan_id", encoded)),
+              null);
+      assertThat(response.getStatusCode()).isEqualTo(200);
+      assertThat(objectMapper.readValue(response.getBody(), GetRequest.class))
+          .isEqualTo(new GetRequest(decoded));
+    }
+  }
+
+  @Test
+  void handleRequestShouldRejectMalformedPathEncodingBeforeCallingService() {
+    // arrange
+    var calls = new AtomicInteger();
+    var handler =
+        builder()
+            .get(
+                "/scans/{scan_id}",
+                GetRequest.class,
+                (ctx, request) -> calls.incrementAndGet(),
+                200)
+            .build();
+
+    // act and assert
+    for (var value : List.of("sku%", "sku%2", "sku%ZZ")) {
+      var response =
+          handler.handleRequest(
+              event("GET", "/scans/{scan_id}").withPathParameters(Map.of("scan_id", value)), null);
+      assertThat(response.getStatusCode()).isEqualTo(400);
+      assertThat(response.getBody()).contains("invalid path parameter: scan_id");
+    }
+    assertThat(calls).hasValue(0);
+  }
+
+  @Test
   void handleRequestShouldBindRepeatedQueryValuesInOrderWithoutSplittingOrDeduplicating()
       throws Exception {
     // arrange

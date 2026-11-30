@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.jordansimsmith.service.BadRequestException;
 import java.io.IOException;
 import java.lang.reflect.RecordComponent;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.HashSet;
@@ -96,7 +97,11 @@ class HttpRequestReader<TRequest> {
       if (value == null) {
         throw new BadRequestException(name + " is required");
       }
-      input.put(name, value);
+      try {
+        input.put(name, URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8));
+      } catch (IllegalArgumentException e) {
+        throw new BadRequestException("invalid path parameter: " + name, e);
+      }
     }
     var request = deserialize(input);
     validate(request, "");
