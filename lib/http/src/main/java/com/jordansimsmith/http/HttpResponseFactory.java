@@ -25,6 +25,10 @@ public class HttpResponseFactory {
     return buildResponse(200, body);
   }
 
+  public APIGatewayV2HTTPResponse create(int statusCode, Object body) {
+    return buildResponse(statusCode, body);
+  }
+
   public APIGatewayV2HTTPResponse created(Object body) {
     return buildResponse(201, body);
   }

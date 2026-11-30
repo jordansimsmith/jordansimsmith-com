@@ -1,11 +1,14 @@
 package com.jordansimsmith.tcginventory.scans.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.http.HttpResponseFactory;
@@ -15,6 +18,7 @@ import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.tcginventory.TcgInventoryFactory;
 import com.jordansimsmith.tcginventory.scans.client.ConfirmScanRequest;
+import com.jordansimsmith.tcginventory.scans.client.ConfirmScanResponse;
 import com.jordansimsmith.tcginventory.scans.client.CreateScanRequest;
 import com.jordansimsmith.tcginventory.scans.client.CreateScanResponse;
 import com.jordansimsmith.tcginventory.scans.client.DeleteScanRequest;
@@ -266,21 +270,21 @@ class ScanHandlersTest {
   }
 
   @Test
-  void confirmScanShouldUsePathIdAndReturnBodylessAccepted() throws Exception {
+  void confirmScanShouldUsePathIdAndReturnServiceResponse() throws Exception {
     // arrange
+    when(scanService.confirmScan(any(), any())).thenReturn(new ConfirmScanResponse());
     var request =
-        eventWithBody(
+        confirmationEvent(
             """
             {"scan_id":"ignored","rows":[{"scan_position":3,"external_id":"id"}]}
             """);
-    request.setPathParameters(Map.of("scan_id", "scan-1"));
 
     // act
     var response = confirmScanHandler.handleRequest(request, null);
 
     // assert
     assertThat(response.getStatusCode()).isEqualTo(202);
-    assertThat(response.getBody()).isNull();
+    assertThat(response.getBody()).isEqualTo("{}");
     verify(scanService)
         .confirmScan(
             new RequestContext("jordan"),
@@ -291,11 +295,10 @@ class ScanHandlersTest {
   void confirmScanShouldRejectUnknownRowFields() {
     // arrange
     var request =
-        eventWithBody(
+        confirmationEvent(
             """
             {"rows":[{"scan_position":3,"external_id":"id","name":"legacy"}]}
             """);
-    request.setPathParameters(Map.of("scan_id", "scan-1"));
 
     // act
     var response = confirmScanHandler.handleRequest(request, null);
@@ -303,20 +306,79 @@ class ScanHandlersTest {
     // assert
     assertThat(response.getStatusCode()).isEqualTo(400);
     assertThat(response.getBody()).contains("invalid request body");
+    verifyNoInteractions(scanService);
   }
 
   @Test
-  void confirmScanShouldRejectMalformedJsonAndMapServiceErrors() throws Exception {
+  void confirmScanShouldRejectInvalidBodiesBeforeCallingService() {
+    // arrange
+    var bodies =
+        List.of(
+            "{",
+            "null",
+            "[]",
+            "{}",
+            "{\"rows\":null}",
+            "{\"rows\":[null]}",
+            "{\"rows\":[{\"external_id\":\"id\"}]}",
+            "{\"rows\":[{\"scan_position\":3}]}");
+
+    // act and assert
+    for (var body : bodies) {
+      var response = confirmScanHandler.handleRequest(confirmationEvent(body), null);
+      assertThat(response.getStatusCode()).isEqualTo(400);
+    }
+    verifyNoInteractions(scanService);
+  }
+
+  @Test
+  void confirmScanShouldNotUseBodyIdWhenPathIdIsMissing() {
+    // arrange
+    var request = confirmationEvent("{\"scan_id\":\"body-id\",\"rows\":[]}");
+    request.setPathParameters(Map.of());
+
+    // act
+    var response = confirmScanHandler.handleRequest(request, null);
+
+    // assert
+    assertThat(response.getStatusCode()).isEqualTo(400);
+    assertThat(response.getBody()).contains("scan_id is required");
+    verifyNoInteractions(scanService);
+  }
+
+  @Test
+  void confirmScanShouldMapServiceErrors() throws Exception {
     // arrange
     when(scanService.confirmScan(any(), any())).thenThrow(new NotFoundException("Not Found"));
 
     // act
-    var malformed = confirmScanHandler.handleRequest(eventWithBody("{"), null);
-    var missing = confirmScanHandler.handleRequest(eventWithBody("{\"rows\":[]}"), null);
+    var response = confirmScanHandler.handleRequest(confirmationEvent("{\"rows\":[]}"), null);
 
     // assert
-    assertThat(malformed.getStatusCode()).isEqualTo(400);
-    assertThat(missing.getStatusCode()).isEqualTo(404);
+    assertThat(response.getStatusCode()).isEqualTo(404);
+    assertThat(response.getBody()).contains("Not Found");
+  }
+
+  @Test
+  void confirmScanShouldThrowWhenEndpointDoesNotMatch() {
+    // arrange
+    var request = confirmationEvent("{\"rows\":[]}");
+    request.setHttpMethod("GET");
+
+    // act and assert
+    assertThatThrownBy(() -> confirmScanHandler.handleRequest(request, null))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("GET /scans/{scan_id}/confirm");
+    verifyNoInteractions(scanService);
+  }
+
+  private static APIGatewayProxyRequestEvent confirmationEvent(String body) {
+    return new APIGatewayProxyRequestEvent()
+        .withHttpMethod("POST")
+        .withResource("/scans/{scan_id}/confirm")
+        .withHeaders(Map.of("Authorization", AUTH_HEADER))
+        .withPathParameters(Map.of("scan_id", "scan-1"))
+        .withBody(body);
   }
 
   private static APIGatewayV2HTTPEvent event(

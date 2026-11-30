@@ -1,0 +1,176 @@
+package com.jordansimsmith.http;
+
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
+import com.fasterxml.jackson.databind.exc.InvalidDefinitionException;
+import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.jordansimsmith.service.BadRequestException;
+import java.io.IOException;
+import java.lang.reflect.RecordComponent;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import javax.annotation.Nullable;
+
+class HttpRequestReader<TRequest> {
+  private static final Pattern PATH_PARAMETER = Pattern.compile("\\{([^{}]+)}");
+
+  private final ObjectMapper objectMapper;
+  private final ObjectReader reader;
+  private final RecordComponent[] components;
+  private final Set<String> pathFields;
+
+  public HttpRequestReader(ObjectMapper objectMapper, Class<TRequest> requestType, String path) {
+    this.objectMapper = objectMapper;
+    if (!requestType.isRecord()) {
+      throw new IllegalArgumentException("Request type must be a record");
+    }
+    components = requestType.getRecordComponents();
+    pathFields =
+        PATH_PARAMETER
+            .matcher(path)
+            .results()
+            .map(match -> match.group(1))
+            .collect(Collectors.toUnmodifiableSet());
+    var fieldNames = new HashSet<String>();
+    for (var component : components) {
+      var name = getFieldName(component);
+      if (!fieldNames.add(name)) {
+        throw new IllegalArgumentException("Duplicate request field: " + name);
+      }
+      var type = component.getType();
+      if (pathFields.contains(name)
+          && (type.isRecord()
+              || List.class.isAssignableFrom(type)
+              || Map.class.isAssignableFrom(type))) {
+        throw new IllegalArgumentException("Path fields must be scalar: " + name);
+      }
+    }
+    if (!fieldNames.containsAll(pathFields)) {
+      throw new IllegalArgumentException(
+          "Route parameters must exist in the request model: " + path);
+    }
+    reader =
+        objectMapper
+            .readerFor(requestType)
+            .with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .with(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES);
+  }
+
+  public TRequest read(APIGatewayProxyRequestEvent event) throws BadRequestException {
+    var input = objectMapper.createObjectNode();
+    var queryParameters = event.getQueryStringParameters();
+    if (queryParameters != null) {
+      for (var component : components) {
+        var name = getFieldName(component);
+        input.put(name, queryParameters.get(name));
+      }
+    }
+    if (event.getBody() != null) {
+      input.setAll(readBody(event));
+    }
+    var pathParameters = event.getPathParameters();
+    for (var name : pathFields) {
+      var value = pathParameters == null ? null : pathParameters.get(name);
+      if (value == null) {
+        throw new BadRequestException(name + " is required");
+      }
+      input.put(name, value);
+    }
+    var request = deserialize(input);
+    validate(request, "");
+    return request;
+  }
+
+  private ObjectNode readBody(APIGatewayProxyRequestEvent event) throws BadRequestException {
+    var body = event.getBody();
+    byte[] bytes;
+    if (Boolean.TRUE.equals(event.getIsBase64Encoded())) {
+      try {
+        bytes = Base64.getDecoder().decode(body);
+      } catch (IllegalArgumentException e) {
+        throw new BadRequestException("invalid request body", e);
+      }
+    } else {
+      bytes = body.getBytes(StandardCharsets.UTF_8);
+    }
+    try {
+      var input = objectMapper.readTree(bytes);
+      if (!(input instanceof ObjectNode object)) {
+        throw new BadRequestException("invalid request body");
+      }
+      return object;
+    } catch (IOException e) {
+      throw new BadRequestException("invalid request body", e);
+    }
+  }
+
+  private TRequest deserialize(ObjectNode input) throws BadRequestException {
+    try {
+      return reader.readValue(input);
+    } catch (InvalidDefinitionException | ValueInstantiationException e) {
+      throw new IllegalStateException("Failed to construct HTTP request model", e);
+    } catch (JsonProcessingException e) {
+      throw new BadRequestException("invalid request body or parameters", e);
+    } catch (IOException e) {
+      throw new IllegalStateException("Failed to read HTTP request model", e);
+    }
+  }
+
+  private static String getFieldName(RecordComponent component) {
+    try {
+      var field = component.getDeclaringRecord().getDeclaredField(component.getName());
+      var property = field.getAnnotation(JsonProperty.class);
+      return property == null || property.value().isEmpty()
+          ? component.getName()
+          : property.value();
+    } catch (NoSuchFieldException e) {
+      throw new IllegalStateException("Missing record field", e);
+    }
+  }
+
+  private static void validate(Object object, String path) throws BadRequestException {
+    if (object == null) {
+      throw new BadRequestException(path + " is required");
+    }
+    if (object.getClass().isRecord()) {
+      for (var component : object.getClass().getRecordComponents()) {
+        try {
+          var field = object.getClass().getDeclaredField(component.getName());
+          var accessor = component.getAccessor();
+          accessor.setAccessible(true);
+          var value = accessor.invoke(object);
+          if (value == null && field.isAnnotationPresent(Nullable.class)) {
+            continue;
+          }
+          var name = getFieldName(component);
+          var fieldPath = path.isEmpty() ? name : path + "." + name;
+          validate(value, fieldPath);
+        } catch (ReflectiveOperationException e) {
+          throw new IllegalStateException(
+              "Failed to read request field: " + component.getName(), e);
+        }
+      }
+    } else if (object instanceof List<?> values) {
+      for (int index = 0; index < values.size(); index++) {
+        validate(values.get(index), path + "[" + index + "]");
+      }
+    } else if (object instanceof Map<?, ?> values) {
+      for (var entry : values.entrySet()) {
+        var key = entry.getKey();
+        var value = entry.getValue();
+        validate(value, path + "[\"" + key + "\"]");
+      }
+    }
+  }
+}

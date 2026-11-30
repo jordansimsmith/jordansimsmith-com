@@ -235,7 +235,7 @@ public class TcgInventoryE2ETest {
 
     // assert
     assertThat(scanConfirmationResponse.statusCode()).isEqualTo(202);
-    assertThat(scanConfirmationResponse.body()).isEmpty();
+    assertThat(scanConfirmationResponse.body()).isEqualTo("{}");
     await()
         .atMost(Duration.ofMinutes(2))
         .untilAsserted(
@@ -248,7 +248,7 @@ public class TcgInventoryE2ETest {
             });
     var repeatConfirmation = sendAsUser("POST", confirmPath, selections, scanUser);
     assertThat(repeatConfirmation.statusCode()).isEqualTo(202);
-    assertThat(repeatConfirmation.body()).isEmpty();
+    assertThat(repeatConfirmation.body()).isEqualTo("{}");
 
     var catalogCardResponse = get("/catalog/cards/" + SCRYFALL_ID + "?game=mtg");
     assertThat(catalogCardResponse.statusCode()).isEqualTo(200);

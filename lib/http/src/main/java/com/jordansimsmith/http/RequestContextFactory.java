@@ -9,7 +9,10 @@ import java.util.Map;
 public class RequestContextFactory {
 
   public RequestContext createCtx(APIGatewayV2HTTPEvent event) {
-    var headers = event.getHeaders();
+    return createFromHeaders(event.getHeaders());
+  }
+
+  public RequestContext createFromHeaders(Map<String, String> headers) {
     var token = getHeaderCaseInsensitive(headers, "Authorization");
 
     if (token == null || token.isBlank()) {
