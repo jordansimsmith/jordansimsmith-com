@@ -332,6 +332,20 @@ public class TcgInventoryE2ETest {
     assertThat(photographedRows.get(1).get("photos")).hasSize(1);
     assertThat(photographedRows.get(1).get("photos").get(0).asText()).isNotBlank();
 
+    // act - look up uploaded photos
+    var photoLookupResponse =
+        get(
+            "/photos?photo_ids="
+                + URLEncoder.encode(
+                    photographedRows.get(0).get("photos").get(0).asText(), StandardCharsets.UTF_8)
+                + "&photo_ids="
+                + URLEncoder.encode(
+                    photographedRows.get(0).get("photos").get(1).asText(), StandardCharsets.UTF_8));
+
+    // assert
+    assertThat(photoLookupResponse.statusCode()).isEqualTo(200);
+    assertThat(objectMapper.readTree(photoLookupResponse.body()).get("photos")).hasSize(2);
+
     // act - confirm import
     var confirmResponse = post("/imports/" + importId + "/confirm");
     assertThat(confirmResponse.statusCode()).isEqualTo(202);
