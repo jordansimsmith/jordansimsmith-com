@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, FileInput, Group, Select, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useNavigate } from 'react-router-dom';
@@ -29,6 +29,7 @@ export function ImportsPage() {
   const [game, setGame] = useState<GameId | null>(initialGame?.id ?? null);
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const operationId = useRef<string | null>(null);
   const selectedGame = games.find(({ id }) => id === game) ?? null;
   const canUpload = selectedGame?.csv_import_enabled ?? false;
   const importGames = games.filter(
@@ -94,7 +95,13 @@ export function ImportsPage() {
     setUploading(true);
     try {
       const content = await file.text();
-      const created = await apiClient.createImport(game, file.name, content);
+      operationId.current ??= crypto.randomUUID();
+      const created = await apiClient.createImport(
+        operationId.current,
+        game,
+        file.name,
+        content,
+      );
       navigate(`/imports/${encodeURIComponent(created.import_id)}`);
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Failed to upload CSV';
@@ -124,6 +131,7 @@ export function ImportsPage() {
                     const nextGame = value as GameId | null;
                     if (nextGame !== game) {
                       setFile(null);
+                      operationId.current = null;
                     }
                     setGame(nextGame);
                   }}
@@ -138,7 +146,10 @@ export function ImportsPage() {
                 <FileInput
                   className={classes.file}
                   value={file}
-                  onChange={setFile}
+                  onChange={(value) => {
+                    setFile(value);
+                    operationId.current = null;
+                  }}
                   accept=".csv,text/csv"
                   label="CSV export"
                   placeholder={

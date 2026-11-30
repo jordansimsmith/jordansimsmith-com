@@ -91,10 +91,26 @@ public class HttpHandler
 
     public <TRequest, TResponse> Builder get(
         String path,
+        RequestBinding<TRequest> binding,
+        Operation<TRequest, TResponse> operation,
+        int successStatus) {
+      return register("GET", path, binding, operation, successStatus);
+    }
+
+    public <TRequest, TResponse> Builder get(
+        String path,
         Class<TRequest> requestType,
         Operation<TRequest, TResponse> operation,
         int successStatus) {
-      return register("GET", path, requestType, operation, successStatus);
+      return register("GET", path, RequestBinding.forType(requestType), operation, successStatus);
+    }
+
+    public <TRequest, TResponse> Builder post(
+        String path,
+        RequestBinding<TRequest> binding,
+        Operation<TRequest, TResponse> operation,
+        int successStatus) {
+      return register("POST", path, binding, operation, successStatus);
     }
 
     public <TRequest, TResponse> Builder post(
@@ -102,7 +118,15 @@ public class HttpHandler
         Class<TRequest> requestType,
         Operation<TRequest, TResponse> operation,
         int successStatus) {
-      return register("POST", path, requestType, operation, successStatus);
+      return register("POST", path, RequestBinding.forType(requestType), operation, successStatus);
+    }
+
+    public <TRequest, TResponse> Builder put(
+        String path,
+        RequestBinding<TRequest> binding,
+        Operation<TRequest, TResponse> operation,
+        int successStatus) {
+      return register("PUT", path, binding, operation, successStatus);
     }
 
     public <TRequest, TResponse> Builder put(
@@ -110,7 +134,15 @@ public class HttpHandler
         Class<TRequest> requestType,
         Operation<TRequest, TResponse> operation,
         int successStatus) {
-      return register("PUT", path, requestType, operation, successStatus);
+      return register("PUT", path, RequestBinding.forType(requestType), operation, successStatus);
+    }
+
+    public <TRequest, TResponse> Builder patch(
+        String path,
+        RequestBinding<TRequest> binding,
+        Operation<TRequest, TResponse> operation,
+        int successStatus) {
+      return register("PATCH", path, binding, operation, successStatus);
     }
 
     public <TRequest, TResponse> Builder patch(
@@ -118,7 +150,15 @@ public class HttpHandler
         Class<TRequest> requestType,
         Operation<TRequest, TResponse> operation,
         int successStatus) {
-      return register("PATCH", path, requestType, operation, successStatus);
+      return register("PATCH", path, RequestBinding.forType(requestType), operation, successStatus);
+    }
+
+    public <TRequest, TResponse> Builder delete(
+        String path,
+        RequestBinding<TRequest> binding,
+        Operation<TRequest, TResponse> operation,
+        int successStatus) {
+      return register("DELETE", path, binding, operation, successStatus);
     }
 
     public <TRequest, TResponse> Builder delete(
@@ -126,7 +166,8 @@ public class HttpHandler
         Class<TRequest> requestType,
         Operation<TRequest, TResponse> operation,
         int successStatus) {
-      return register("DELETE", path, requestType, operation, successStatus);
+      return register(
+          "DELETE", path, RequestBinding.forType(requestType), operation, successStatus);
     }
 
     public HttpHandler build() {
@@ -139,7 +180,7 @@ public class HttpHandler
     private <TRequest, TResponse> Builder register(
         String method,
         String path,
-        Class<TRequest> requestType,
+        RequestBinding<TRequest> binding,
         Operation<TRequest, TResponse> operation,
         int successStatus) {
       Objects.requireNonNull(operation);
@@ -154,7 +195,7 @@ public class HttpHandler
       if (endpoints.containsKey(route)) {
         throw new IllegalArgumentException("Duplicate endpoint: " + method + " " + path);
       }
-      var reader = new HttpRequestReader<>(objectMapper, requestType, path);
+      var reader = new HttpRequestReader<>(objectMapper, binding, path);
       endpoints.put(
           route,
           (ctx, event) -> {

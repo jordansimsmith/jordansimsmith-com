@@ -490,12 +490,12 @@ describe('http client imports', () => {
     fetchSpy.mockResolvedValue({ ok: true, json });
     const client = createHttpClient();
 
-    await client.createImport('mtg', 'bulk.csv', 'csv body');
+    await client.createImport('operation-1', 'mtg', 'bulk.csv', 'csv body');
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const [url, init] = fetchSpy.mock.calls[0];
     expect(url).toBe(
-      'https://api.tcg-inventory.jordansimsmith.com/imports?game=mtg&filename=bulk.csv',
+      'https://api.tcg-inventory.jordansimsmith.com/imports?operation_id=operation-1&game=mtg&filename=bulk.csv',
     );
     expect(init.method).toBe('POST');
     expect(init.headers['Content-Type']).toBe('text/csv');
@@ -511,14 +511,14 @@ describe('http client imports', () => {
     });
     const client = createHttpClient();
 
-    await expect(client.createImport('mtg', null, 'csv body')).resolves.toEqual(
-      {
-        import_id: 'import-1',
-      },
-    );
+    await expect(
+      client.createImport('operation-1', 'mtg', null, 'csv body'),
+    ).resolves.toEqual({
+      import_id: 'import-1',
+    });
 
     expect(fetchSpy.mock.calls[0][0]).toBe(
-      'https://api.tcg-inventory.jordansimsmith.com/imports?game=mtg',
+      'https://api.tcg-inventory.jordansimsmith.com/imports?operation_id=operation-1&game=mtg',
     );
   });
 

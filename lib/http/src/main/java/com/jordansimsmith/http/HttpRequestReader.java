@@ -30,9 +30,13 @@ class HttpRequestReader<TRequest> {
   private final ObjectReader reader;
   private final RecordComponent[] components;
   private final Set<String> pathFields;
+  private final RequestBinding<TRequest> binding;
 
-  public HttpRequestReader(ObjectMapper objectMapper, Class<TRequest> requestType, String path) {
+  public HttpRequestReader(
+      ObjectMapper objectMapper, RequestBinding<TRequest> binding, String path) {
     this.objectMapper = objectMapper;
+    this.binding = binding;
+    var requestType = binding.requestType();
     if (!requestType.isRecord()) {
       throw new IllegalArgumentException("Request type must be a record");
     }
@@ -50,6 +54,12 @@ class HttpRequestReader<TRequest> {
         throw new IllegalArgumentException("Duplicate request field: " + name);
       }
       var type = component.getType();
+      if (name.equals(binding.bodyField())) {
+        var bodyType = binding.isBinaryBody() ? byte[].class : String.class;
+        if (type != bodyType || pathFields.contains(name)) {
+          throw new IllegalArgumentException("Incompatible body field: " + name);
+        }
+      }
       if (pathFields.contains(name)
           && (type.isRecord()
               || List.class.isAssignableFrom(type)
@@ -60,6 +70,9 @@ class HttpRequestReader<TRequest> {
     if (!fieldNames.containsAll(pathFields)) {
       throw new IllegalArgumentException(
           "Route parameters must exist in the request model: " + path);
+    }
+    if (binding.bodyField() != null && !fieldNames.contains(binding.bodyField())) {
+      throw new IllegalArgumentException("Invalid body binding: " + binding.bodyField());
     }
     reader =
         objectMapper
@@ -88,7 +101,16 @@ class HttpRequestReader<TRequest> {
         }
       }
     }
-    if (event.getBody() != null) {
+    if (binding.bodyField() != null) {
+      if (event.getBody() == null) {
+        throw new BadRequestException("request body is required");
+      }
+      var bytes = readBodyBytes(event);
+      input.set(
+          binding.bodyField(),
+          objectMapper.valueToTree(
+              binding.isBinaryBody() ? bytes : new String(bytes, StandardCharsets.UTF_8)));
+    } else if (event.getBody() != null) {
       input.setAll(readBody(event));
     }
     var pathParameters = event.getPathParameters();
@@ -108,18 +130,20 @@ class HttpRequestReader<TRequest> {
     return request;
   }
 
-  private ObjectNode readBody(APIGatewayProxyRequestEvent event) throws BadRequestException {
+  private byte[] readBodyBytes(APIGatewayProxyRequestEvent event) throws BadRequestException {
     var body = event.getBody();
-    byte[] bytes;
     if (Boolean.TRUE.equals(event.getIsBase64Encoded())) {
       try {
-        bytes = Base64.getDecoder().decode(body);
+        return Base64.getDecoder().decode(body);
       } catch (IllegalArgumentException e) {
         throw new BadRequestException("invalid request body", e);
       }
-    } else {
-      bytes = body.getBytes(StandardCharsets.UTF_8);
     }
+    return body.getBytes(StandardCharsets.UTF_8);
+  }
+
+  private ObjectNode readBody(APIGatewayProxyRequestEvent event) throws BadRequestException {
+    var bytes = readBodyBytes(event);
     try {
       var input = objectMapper.readTree(bytes);
       if (!(input instanceof ObjectNode object)) {

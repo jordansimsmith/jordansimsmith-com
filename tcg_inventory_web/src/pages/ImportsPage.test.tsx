@@ -243,6 +243,7 @@ describe('ImportsPage', () => {
       expect(screen.getByText('Import detail import-3')).toBeDefined();
     });
     expect(clientModule.apiClient.createImport).toHaveBeenCalledWith(
+      expect.any(String),
       'mtg',
       'bulk.csv',
       VALID_CSV,
@@ -269,9 +270,52 @@ describe('ImportsPage', () => {
       screen.getByText('row 3: expected language en for mtg, found jp'),
     ).toBeDefined();
     expect(clientModule.apiClient.createImport).toHaveBeenCalledWith(
+      expect.any(String),
       'mtg',
       'bad.csv',
       invalidCsv,
+    );
+  });
+
+  it('reuses the operation ID on retries and replaces it for a new file', async () => {
+    const user = userEvent.setup();
+    const createImport = vi
+      .spyOn(clientModule.apiClient, 'createImport')
+      .mockRejectedValue(new Error('Network unavailable'));
+    renderImportsPage();
+    await screen.findByText('manabox-today.csv');
+    await user.upload(
+      getFileInput(),
+      new File([VALID_CSV], 'bulk.csv', { type: 'text/csv' }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Upload' }));
+    await waitFor(() => expect(createImport).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Upload' })).toHaveProperty(
+        'disabled',
+        false,
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Upload' }));
+    await waitFor(() => expect(createImport).toHaveBeenCalledTimes(2));
+    expect(createImport.mock.calls[0][0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(createImport.mock.calls[1][0]).toBe(createImport.mock.calls[0][0]);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Upload' })).toHaveProperty(
+        'disabled',
+        false,
+      ),
+    );
+    await user.upload(
+      getFileInput(),
+      new File([VALID_CSV], 'next.csv', { type: 'text/csv' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Upload' }));
+    await waitFor(() => expect(createImport).toHaveBeenCalledTimes(3));
+    expect(createImport.mock.calls[2][0]).not.toBe(
+      createImport.mock.calls[0][0],
     );
   });
 

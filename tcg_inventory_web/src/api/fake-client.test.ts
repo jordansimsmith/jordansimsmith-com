@@ -635,7 +635,12 @@ describe('createFakeClient imports', () => {
     vi.useFakeTimers();
     const client = createFakeClient();
 
-    const created = await client.createImport('mtg', 'bulk.csv', UPLOAD_BODY);
+    const created = await client.createImport(
+      crypto.randomUUID(),
+      'mtg',
+      'bulk.csv',
+      UPLOAD_BODY,
+    );
 
     expect(created).toEqual({ import_id: expect.any(String) });
 
@@ -659,7 +664,12 @@ describe('createFakeClient imports', () => {
   it('progresses an uploaded import to review over time', async () => {
     vi.useFakeTimers();
     const client = createFakeClient();
-    const created = await client.createImport('mtg', 'bulk.csv', UPLOAD_BODY);
+    const created = await client.createImport(
+      crypto.randomUUID(),
+      'mtg',
+      'bulk.csv',
+      UPLOAD_BODY,
+    );
 
     vi.advanceTimersByTime(1000);
     let detail = await client.getImport(created.import_id);
@@ -710,10 +720,37 @@ describe('createFakeClient imports', () => {
     expect(response.imports[0].status).toBe('review');
   });
 
+  it('returns the same import when an upload operation is retried', async () => {
+    const client = createFakeClient();
+
+    const created = await client.createImport(
+      'upload-1',
+      'mtg',
+      'bulk.csv',
+      UPLOAD_BODY,
+    );
+    const retried = await client.createImport(
+      'upload-1',
+      'mtg',
+      'bulk.csv',
+      UPLOAD_BODY,
+    );
+    const next = await client.createImport(
+      'upload-2',
+      'mtg',
+      'bulk.csv',
+      UPLOAD_BODY,
+    );
+
+    expect(retried).toEqual(created);
+    expect(next.import_id).not.toBe(created.import_id);
+  });
+
   it('accepts invalid csv content in fake mode', async () => {
     const client = createFakeClient();
 
     const created = await client.createImport(
+      crypto.randomUUID(),
       'mtg',
       'bad.csv',
       'Name,Quantity\nOpt,1',
@@ -745,7 +782,12 @@ describe('createFakeClient imports', () => {
   it('rejects confirm unless the import is in review', async () => {
     vi.useFakeTimers();
     const client = createFakeClient();
-    const created = await client.createImport('mtg', 'bulk.csv', UPLOAD_BODY);
+    const created = await client.createImport(
+      crypto.randomUUID(),
+      'mtg',
+      'bulk.csv',
+      UPLOAD_BODY,
+    );
 
     await expect(client.confirmImport(created.import_id)).rejects.toThrow(
       'import is not in review status',
@@ -770,7 +812,12 @@ describe('createFakeClient imports', () => {
   it('confirms keep rows asynchronously into inventory and skips review rows', async () => {
     vi.useFakeTimers();
     const client = createFakeClient();
-    const created = await client.createImport('mtg', 'bulk.csv', UPLOAD_BODY);
+    const created = await client.createImport(
+      crypto.randomUUID(),
+      'mtg',
+      'bulk.csv',
+      UPLOAD_BODY,
+    );
     vi.advanceTimersByTime(60_000);
 
     await expect(
@@ -862,6 +909,7 @@ describe('createFakeClient imports', () => {
     let detail: Awaited<ReturnType<typeof client.getImport>> | null = null;
     for (let importNumber = 0; importNumber < 34; importNumber += 1) {
       const created = await client.createImport(
+        crypto.randomUUID(),
         'mtg',
         `batch-${importNumber}.csv`,
         UPLOAD_BODY,

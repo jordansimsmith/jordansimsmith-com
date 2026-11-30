@@ -531,6 +531,7 @@ export interface ApiClient {
   getPricing(): Promise<PricingResponse>;
   updatePricing(update: UpdatePricingRequest): Promise<PricingResponse>;
   createImport(
+    operationId: string,
     game: GameId,
     filename: string | null,
     csv: string,

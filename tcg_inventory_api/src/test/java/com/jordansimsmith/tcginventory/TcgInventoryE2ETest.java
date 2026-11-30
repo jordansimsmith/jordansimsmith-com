@@ -239,7 +239,9 @@ public class TcgInventoryE2ETest {
     var importResponse =
         httpClient.send(
             HttpRequest.newBuilder()
-                .uri(URI.create(apiUrl + "/imports?game=mtg&filename=test.csv"))
+                .uri(
+                    URI.create(
+                        apiUrl + "/imports?operation_id=e2e-main&game=mtg&filename=test.csv"))
                 .header("Authorization", AUTH_HEADER)
                 .header("content-type", "text/csv")
                 .POST(HttpRequest.BodyPublishers.ofString(CSV_BODY))
@@ -278,13 +280,13 @@ public class TcgInventoryE2ETest {
 
     // act - update cheap row 1 condition from NM to LP, then delete it
     var updateRowResponse = put("/imports/" + importId + "/rows/1", "{\"condition\":\"LP\"}");
-    assertThat(updateRowResponse.statusCode()).isEqualTo(204);
-    assertThat(updateRowResponse.body()).isEmpty();
+    assertThat(updateRowResponse.statusCode()).isEqualTo(200);
+    assertThat(updateRowResponse.body()).isEqualTo("{}");
     var updatedRows = objectMapper.readTree(get("/imports/" + importId).body()).get("rows");
     assertThat(updatedRows.get(0).get("condition").asText()).isEqualTo("LP");
 
     var deleteRowResponse = delete("/imports/" + importId + "/rows/1");
-    assertThat(deleteRowResponse.statusCode()).isEqualTo(204);
+    assertThat(deleteRowResponse.statusCode()).isEqualTo(200);
 
     // assert - two hit rows remain, both flagged for photos
     var importDetail = get("/imports/" + importId);
@@ -310,17 +312,17 @@ public class TcgInventoryE2ETest {
     assertThat(
             postJpeg("/imports/" + importId + "/rows/" + firstHitPosition + "/photos", FRONT_JPEG)
                 .statusCode())
-        .isEqualTo(204);
+        .isEqualTo(200);
     assertThat(
             postJpeg("/imports/" + importId + "/rows/" + firstHitPosition + "/photos", BACK_JPEG)
                 .statusCode())
-        .isEqualTo(204);
+        .isEqualTo(200);
     assertThat(
             postJpeg(
                     "/imports/" + importId + "/rows/" + secondHitPosition + "/photos",
                     UNIT_TWO_JPEG)
                 .statusCode())
-        .isEqualTo(204);
+        .isEqualTo(200);
 
     var photographedImport = get("/imports/" + importId);
     assertThat(photographedImport.statusCode()).isEqualTo(200);
@@ -618,7 +620,9 @@ public class TcgInventoryE2ETest {
     var importResponse2 =
         httpClient.send(
             HttpRequest.newBuilder()
-                .uri(URI.create(apiUrl + "/imports?game=mtg&filename=test2.csv"))
+                .uri(
+                    URI.create(
+                        apiUrl + "/imports?operation_id=e2e-cheap&game=mtg&filename=test2.csv"))
                 .header("Authorization", AUTH_HEADER)
                 .header("content-type", "text/csv")
                 .POST(HttpRequest.BodyPublishers.ofString(CHEAP_CSV_BODY))

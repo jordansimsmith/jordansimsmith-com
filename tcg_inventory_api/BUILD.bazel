@@ -75,7 +75,6 @@ java_library(
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/scans/worker:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/catalog/server:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/catalog/worker:__pkg__",
-        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/imports/api:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/imports/worker:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/orders/worker:__pkg__",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/pricing/worker:__pkg__",

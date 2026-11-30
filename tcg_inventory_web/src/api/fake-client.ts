@@ -1814,6 +1814,7 @@ function toOrderDetail(order: FakeOrder, skus: FakeSku[]): OrderDetail {
 export function createFakeClient(): ApiClient {
   const skus = createSeedState();
   const importRecords = createSeedImports();
+  const importOperations = new Map<string, CreateImportResponse>();
   const photoUrls = new Map<string, string>([
     ['fake-unit-photo-1', SEEDED_UNIT_PHOTO_URL],
   ]);
@@ -2157,10 +2158,15 @@ export function createFakeClient(): ApiClient {
     },
 
     async createImport(
+      operationId: string,
       game: GameId,
       filename: string | null,
       _csv: string,
     ): Promise<CreateImportResponse> {
+      const previous = importOperations.get(operationId);
+      if (previous) {
+        return { ...previous };
+      }
       const gameMetadata = getGame(FAKE_GAMES, game);
       if (!gameMetadata.csv_import_enabled) {
         throw new Error(`CSV import is unavailable for game: ${game}`);
@@ -2184,7 +2190,9 @@ export function createFakeClient(): ApiClient {
         created_at_ms: Date.now(),
       };
       importRecords.push(importRecord);
-      return { import_id: importRecord.import_id };
+      const response = { import_id: importRecord.import_id };
+      importOperations.set(operationId, response);
+      return { ...response };
     },
 
     async findImports(): Promise<FindImportsResponse> {

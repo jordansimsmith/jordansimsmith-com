@@ -143,11 +143,12 @@ export function createHttpClient(): ApiClient {
     },
 
     async createImport(
+      operationId: string,
       game: GameId,
       filename: string | null,
       csv: string,
     ): Promise<CreateImportResponse> {
-      const query = new URLSearchParams({ game });
+      const query = new URLSearchParams({ operation_id: operationId, game });
       if (filename !== null) {
         query.set('filename', filename);
       }

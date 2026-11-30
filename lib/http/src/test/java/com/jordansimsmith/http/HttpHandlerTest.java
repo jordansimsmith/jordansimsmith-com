@@ -1101,6 +1101,166 @@ public class HttpHandlerTest {
         .isInstanceOf(IllegalStateException.class);
   }
 
+  @Test
+  void handleRequestShouldBindCsvWithQueryFieldsAndDecodeBase64WhenFlagged() throws Exception {
+    // arrange
+    var handler =
+        builder()
+            .post(
+                "/imports",
+                RequestBinding.forType(CsvRequest.class).textBody("csv"),
+                (ctx, request) -> request,
+                200)
+            .get("/scans", FindRequest.class, (ctx, request) -> request, 200)
+            .build();
+    var csv = "name,quantity\r\nPokémon,2\r\n";
+    var encoded = Base64.getEncoder().encodeToString(csv.getBytes(StandardCharsets.UTF_8));
+
+    // act & assert
+    for (var headers :
+        List.of(
+            Map.of("Authorization", "Basic am9yZGFuOnBhc3N3b3Jk"),
+            Map.of(
+                "Authorization", "Basic am9yZGFuOnBhc3N3b3Jk", "Content-Type", "application/json"),
+            Map.of("Authorization", "Basic am9yZGFuOnBhc3N3b3Jk", "Content-Type", "text/csv"))) {
+      for (var base64 : List.of(false, true)) {
+        var response =
+            handler.handleRequest(
+                event("POST", "/imports")
+                    .withHeaders(headers)
+                    .withQueryStringParameters(
+                        Map.of("operation_id", "operation-1", "game", "mtg", "csv", "ignored"))
+                    .withBody(base64 ? encoded : csv)
+                    .withIsBase64Encoded(base64),
+                null);
+        assertThat(response.getStatusCode()).isEqualTo(200);
+        assertThat(objectMapper.readValue(response.getBody(), CsvRequest.class))
+            .isEqualTo(new CsvRequest("operation-1", "mtg", csv, null));
+      }
+    }
+    assertThat(handler.handleRequest(event("GET", "/scans"), null).getStatusCode()).isEqualTo(200);
+  }
+
+  @Test
+  void handleRequestShouldBindBinaryBytesWithPathAndQueryFields() throws Exception {
+    // arrange
+    var calls = new ArrayList<PhotoRequest>();
+    var bytes = new byte[] {(byte) 0xff, (byte) 0xd8, 0, 10, (byte) 0xff};
+    var handler =
+        builder()
+            .post(
+                "/imports/{import_id}/rows/{position}/photos",
+                RequestBinding.forType(PhotoRequest.class).binaryBody("photo_bytes"),
+                (ctx, request) -> {
+                  calls.add(request);
+                  return new EmptyResponse();
+                },
+                200)
+            .build();
+
+    // act
+    var response =
+        handler.handleRequest(
+            event("POST", "/imports/{import_id}/rows/{position}/photos")
+                .withQueryStringParameters(Map.of("position", "99", "label", "front"))
+                .withPathParameters(Map.of("import_id", "import%2F1", "position", "2"))
+                .withBody(Base64.getEncoder().encodeToString(bytes))
+                .withIsBase64Encoded(true),
+            null);
+
+    // assert
+    assertThat(response.getStatusCode()).isEqualTo(200);
+    assertThat(response.getBody()).isEqualTo("{}");
+    assertThat(calls).hasSize(1);
+    assertThat(calls.getFirst().importId()).isEqualTo("import/1");
+    assertThat(calls.getFirst().position()).isEqualTo(2);
+    assertThat(calls.getFirst().label()).isEqualTo("front");
+    assertThat(calls.getFirst().photoBytes()).containsExactly(bytes);
+  }
+
+  @Test
+  void handleRequestShouldRejectInvalidRawBodiesBeforeCallingService() {
+    // arrange
+    var calls = new AtomicInteger();
+    var handler =
+        builder()
+            .post(
+                "/imports",
+                RequestBinding.forType(CsvRequest.class).textBody("csv"),
+                (ctx, request) -> {
+                  calls.incrementAndGet();
+                  return new EmptyResponse();
+                },
+                200)
+            .build();
+    var requests =
+        List.of(
+            event("POST", "/imports")
+                .withQueryStringParameters(
+                    Map.of(
+                        "operation_id",
+                        "operation-1",
+                        "game",
+                        "mtg",
+                        "csv",
+                        "cannot replace the body")),
+            event("POST", "/imports")
+                .withQueryStringParameters(Map.of("operation_id", "operation-1", "game", "mtg"))
+                .withBody("!")
+                .withIsBase64Encoded(true),
+            event("POST", "/imports")
+                .withBody("name,quantity")
+                .withQueryStringParameters(Map.of("game", "mtg")));
+
+    // act & assert
+    for (var request : requests) {
+      assertThat(handler.handleRequest(request, null).getStatusCode()).isEqualTo(400);
+    }
+    assertThat(calls.get()).isZero();
+  }
+
+  @Test
+  void buildShouldRejectRawBodyFieldsWithInvalidNamesTypesOrPathBindings() {
+    // arrange, act & assert
+    for (var binding :
+        List.of(
+            RequestBinding.forType(CsvRequest.class).textBody("missing"),
+            RequestBinding.forType(CsvRequest.class).binaryBody("csv"))) {
+      assertThatThrownBy(() -> builder().post("/imports", binding, (ctx, request) -> request, 200))
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+    assertThatThrownBy(
+            () ->
+                builder()
+                    .post(
+                        "/imports/{csv}",
+                        RequestBinding.forType(CsvRequest.class).textBody("csv"),
+                        (ctx, request) -> request,
+                        200))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () ->
+                builder()
+                    .post(
+                        "/photos",
+                        RequestBinding.forType(PhotoRequest.class).textBody("photo_bytes"),
+                        (ctx, request) -> request,
+                        200))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  private record CsvRequest(
+      @JsonProperty("operation_id") String operationId,
+      String game,
+      String csv,
+      @Nullable String filename) {}
+
+  private record PhotoRequest(
+      @JsonProperty("import_id") String importId,
+      int position,
+      @JsonProperty("photo_bytes") byte[] photoBytes,
+      @Nullable String label) {}
+
   private HttpHandler.Builder builder() {
     return HttpHandler.builder(objectMapper, new RequestContextFactory(), responses);
   }
