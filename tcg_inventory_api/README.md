@@ -30,8 +30,8 @@ remains disabled. The review catalog uses Scryfall for Magic.
 
 ## Build and deployment
 
-The REST API runs on API Gateway with one Java 21 Lambda per endpoint and the
-shared [Auth API](../auth_api/README.md) authorizer. Java workers consume
+The REST API runs on API Gateway with one Java 21 Lambda for all HTTP routes and
+the shared [Auth API](../auth_api/README.md) authorizer. Java workers consume
 vertical-owned SQS FIFO queues. Scan recognition runs in a separate Python
 Lambda container with an offline CollectorVision catalog. DynamoDB holds
 service records, and S3 stores scans, listing photos, and catalog snapshots.
@@ -68,8 +68,9 @@ listing associations.
 - `server` owns persistence, operation implementations, private queue messages,
   and workflow processing. Give each public service operation its own
   implementation class and wire it through the vertical's Dagger module.
-- `api` translates HTTP requests and service responses. `worker` decodes queue
-  messages and passes them to the owning server's message handler.
+- `TcgInventoryApiHandler` in the top-level package registers all HTTP routes with
+  the shared HTTP library. `worker` decodes queue messages and passes them to the
+  owning server's message handler.
 
 Bazel gives each of these packages its own build file and enforces the
 boundaries through visibility and strict Java dependencies.

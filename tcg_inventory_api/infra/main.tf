@@ -138,173 +138,9 @@ module "java_api" {
   binary_media_types = ["image/jpeg"]
 
   lambdas = {
-    get_catalog_card = {
-      handler  = "com.jordansimsmith.tcginventory.catalog.api.GetCardHandler"
-      artifact = var.artifacts["get_catalog_card"]
-    }
-    find_catalog_alternatives = {
-      handler  = "com.jordansimsmith.tcginventory.catalog.api.FindCardAlternativesHandler"
-      artifact = var.artifacts["find_catalog_alternatives"]
-    }
-    find_catalog_cards = {
-      handler  = "com.jordansimsmith.tcginventory.catalog.api.SearchCardsHandler"
-      artifact = var.artifacts["find_catalog_cards"]
-    }
-    find_card_images = {
-      handler  = "com.jordansimsmith.tcginventory.catalog.api.FindCardImagesHandler"
-      artifact = var.artifacts["find_card_images"]
-    }
-    find_photos = {
-      handler  = "com.jordansimsmith.tcginventory.photos.api.FindPhotosHandler"
-      artifact = var.artifacts["find_photos"]
-    }
-    get_games = {
-      handler  = "com.jordansimsmith.tcginventory.games.api.FindGamesHandler"
-      artifact = var.artifacts["get_games"]
-    }
-    get_fetchtcg_account = {
-      handler  = "com.jordansimsmith.tcginventory.fetchtcg.api.GetAccountHandler"
-      artifact = var.artifacts["get_fetchtcg_account"]
-    }
-    update_fetchtcg_credentials = {
-      handler  = "com.jordansimsmith.tcginventory.fetchtcg.api.UpdateCredentialsHandler"
-      artifact = var.artifacts["update_fetchtcg_credentials"]
-    }
-    get_order_settings = {
-      handler  = "com.jordansimsmith.tcginventory.orders.api.GetOrderSettingsHandler"
-      artifact = var.artifacts["get_order_settings"]
-    }
-    update_order_settings = {
-      handler  = "com.jordansimsmith.tcginventory.orders.api.UpdateOrderSettingsHandler"
-      artifact = var.artifacts["update_order_settings"]
-    }
-    get_pricing = {
-      handler  = "com.jordansimsmith.tcginventory.pricing.api.GetPricingHandler"
-      artifact = var.artifacts["get_pricing"]
-    }
-    update_pricing = {
-      handler  = "com.jordansimsmith.tcginventory.pricing.api.UpdatePricingHandler"
-      artifact = var.artifacts["update_pricing"]
-    }
-    create_reprice = {
-      handler  = "com.jordansimsmith.tcginventory.pricing.api.CreateRepricingHandler"
-      artifact = var.artifacts["create_reprice"]
-    }
-    get_reprice = {
-      handler  = "com.jordansimsmith.tcginventory.pricing.api.GetRepricingHandler"
-      artifact = var.artifacts["get_reprice"]
-    }
-    create_import = {
-      handler  = "com.jordansimsmith.tcginventory.imports.api.CreateImportHandler"
-      artifact = var.artifacts["create_import"]
-    }
-    find_imports = {
-      handler  = "com.jordansimsmith.tcginventory.imports.api.FindImportsHandler"
-      artifact = var.artifacts["find_imports"]
-    }
-    get_import = {
-      handler  = "com.jordansimsmith.tcginventory.imports.api.GetImportHandler"
-      artifact = var.artifacts["get_import"]
-    }
-    delete_import = {
-      handler  = "com.jordansimsmith.tcginventory.imports.api.DeleteImportHandler"
-      artifact = var.artifacts["delete_import"]
-    }
-    confirm_import = {
-      handler  = "com.jordansimsmith.tcginventory.imports.api.ConfirmImportHandler"
-      artifact = var.artifacts["confirm_import"]
-    }
-    create_scan = {
-      handler  = "com.jordansimsmith.tcginventory.scans.api.CreateScanHandler"
-      artifact = var.artifacts["create_scan"]
-    }
-    find_scans = {
-      handler  = "com.jordansimsmith.tcginventory.scans.api.FindScansHandler"
-      artifact = var.artifacts["find_scans"]
-    }
-    get_scan = {
-      handler  = "com.jordansimsmith.tcginventory.scans.api.GetScanHandler"
-      artifact = var.artifacts["get_scan"]
-    }
-    identify_scan = {
-      handler  = "com.jordansimsmith.tcginventory.scans.api.IdentifyScanHandler"
-      artifact = var.artifacts["identify_scan"]
-    }
-    confirm_scan = {
-      handler  = "com.jordansimsmith.tcginventory.scans.api.ConfirmScanHandler"
-      artifact = var.artifacts["confirm_scan"]
-    }
-    delete_scan_row = {
-      handler  = "com.jordansimsmith.tcginventory.scans.api.DeleteScanRowHandler"
-      artifact = var.artifacts["delete_scan_row"]
-    }
-    delete_scan = {
-      handler  = "com.jordansimsmith.tcginventory.scans.api.DeleteScanHandler"
-      artifact = var.artifacts["delete_scan"]
-    }
-    update_import_row = {
-      handler  = "com.jordansimsmith.tcginventory.imports.api.UpdateImportRowHandler"
-      artifact = var.artifacts["update_import_row"]
-    }
-    delete_import_row = {
-      handler  = "com.jordansimsmith.tcginventory.imports.api.DeleteImportRowHandler"
-      artifact = var.artifacts["delete_import_row"]
-    }
-    create_import_row_photo = {
-      handler  = "com.jordansimsmith.tcginventory.imports.api.CreateImportRowPhotoHandler"
-      artifact = var.artifacts["create_import_row_photo"]
-    }
-    delete_import_row_photo = {
-      handler  = "com.jordansimsmith.tcginventory.imports.api.DeleteImportRowPhotoHandler"
-      artifact = var.artifacts["delete_import_row_photo"]
-    }
-    create_publish = {
-      handler  = "com.jordansimsmith.tcginventory.publish.api.CreatePublishHandler"
-      artifact = var.artifacts["create_publish"]
-    }
-    get_publish = {
-      handler  = "com.jordansimsmith.tcginventory.publish.api.GetPublishHandler"
-      artifact = var.artifacts["get_publish"]
-    }
-    create_report = {
-      handler  = "com.jordansimsmith.tcginventory.reports.api.CreateReportHandler"
-      artifact = var.artifacts["create_report"]
-    }
-    get_reports = {
-      handler  = "com.jordansimsmith.tcginventory.reports.api.GetReportsHandler"
-      artifact = var.artifacts["get_reports"]
-    }
-    find_skus = {
-      handler  = "com.jordansimsmith.tcginventory.inventory.api.FindSkusHandler"
-      artifact = var.artifacts["find_skus"]
-    }
-    get_sku = {
-      handler  = "com.jordansimsmith.tcginventory.inventory.api.GetSkuHandler"
-      artifact = var.artifacts["get_sku"]
-    }
-    find_units = {
-      handler  = "com.jordansimsmith.tcginventory.inventory.api.FindUnitsHandler"
-      artifact = var.artifacts["find_units"]
-    }
-    remove_unit = {
-      handler  = "com.jordansimsmith.tcginventory.inventory.api.DeleteUnitHandler"
-      artifact = var.artifacts["remove_unit"]
-    }
-    update_unit = {
-      handler  = "com.jordansimsmith.tcginventory.inventory.api.UpdateUnitHandler"
-      artifact = var.artifacts["update_unit"]
-    }
-    find_orders = {
-      handler  = "com.jordansimsmith.tcginventory.orders.api.FindOrdersHandler"
-      artifact = var.artifacts["find_orders"]
-    }
-    get_order = {
-      handler  = "com.jordansimsmith.tcginventory.orders.api.GetOrderHandler"
-      artifact = var.artifacts["get_order"]
-    }
-    confirm_order = {
-      handler  = "com.jordansimsmith.tcginventory.orders.api.ConfirmOrderHandler"
-      artifact = var.artifacts["confirm_order"]
+    api = {
+      handler  = "com.jordansimsmith.tcginventory.TcgInventoryApiHandler"
+      artifact = var.artifacts["api"]
     }
     reports_worker = {
       handler  = "com.jordansimsmith.tcginventory.reports.worker.ReportWorkerHandler"
@@ -344,48 +180,48 @@ module "java_api" {
   }
 
   endpoints = {
-    get_catalog_card            = { path = "catalog/cards/{external_id}", method = "GET", lambda = "get_catalog_card" }
-    find_catalog_alternatives   = { path = "catalog/cards/{external_id}/alternatives", method = "GET", lambda = "find_catalog_alternatives" }
-    find_catalog_cards          = { path = "catalog/cards", method = "GET", lambda = "find_catalog_cards" }
-    find_card_images            = { path = "catalog/cardimages", method = "GET", lambda = "find_card_images" }
-    find_photos                 = { path = "photos", method = "GET", lambda = "find_photos" }
-    get_games                   = { path = "games", method = "GET", lambda = "get_games" }
-    get_fetchtcg_account        = { path = "fetchtcg/account", method = "GET", lambda = "get_fetchtcg_account" }
-    update_fetchtcg_credentials = { path = "fetchtcg/credentials", method = "PUT", lambda = "update_fetchtcg_credentials" }
-    get_order_settings          = { path = "orders/settings", method = "GET", lambda = "get_order_settings" }
-    update_order_settings       = { path = "orders/settings", method = "PATCH", lambda = "update_order_settings" }
-    get_pricing                 = { path = "pricing", method = "GET", lambda = "get_pricing" }
-    update_pricing              = { path = "pricing", method = "PATCH", lambda = "update_pricing" }
-    create_reprice              = { path = "pricing/reprice", method = "POST", lambda = "create_reprice" }
-    get_reprice                 = { path = "pricing/reprice", method = "GET", lambda = "get_reprice" }
-    create_import               = { path = "imports", method = "POST", lambda = "create_import" }
-    find_imports                = { path = "imports", method = "GET", lambda = "find_imports" }
-    get_import                  = { path = "imports/{import_id}", method = "GET", lambda = "get_import" }
-    delete_import               = { path = "imports/{import_id}", method = "DELETE", lambda = "delete_import" }
-    confirm_import              = { path = "imports/{import_id}/confirm", method = "POST", lambda = "confirm_import" }
-    create_scan                 = { path = "scans", method = "POST", lambda = "create_scan" }
-    find_scans                  = { path = "scans", method = "GET", lambda = "find_scans" }
-    get_scan                    = { path = "scans/{scan_id}", method = "GET", lambda = "get_scan" }
-    identify_scan               = { path = "scans/{scan_id}/identify", method = "POST", lambda = "identify_scan" }
-    confirm_scan                = { path = "scans/{scan_id}/confirm", method = "POST", lambda = "confirm_scan" }
-    delete_scan_row             = { path = "scans/{scan_id}/rows/{scan_position}", method = "DELETE", lambda = "delete_scan_row" }
-    delete_scan                 = { path = "scans/{scan_id}", method = "DELETE", lambda = "delete_scan" }
-    update_import_row           = { path = "imports/{import_id}/rows/{position}", method = "PUT", lambda = "update_import_row" }
-    delete_import_row           = { path = "imports/{import_id}/rows/{position}", method = "DELETE", lambda = "delete_import_row" }
-    create_import_row_photo     = { path = "imports/{import_id}/rows/{position}/photos", method = "POST", lambda = "create_import_row_photo" }
-    delete_import_row_photo     = { path = "imports/{import_id}/rows/{position}/photos/{photo_id}", method = "DELETE", lambda = "delete_import_row_photo" }
-    create_publish              = { path = "publish", method = "POST", lambda = "create_publish" }
-    get_publish                 = { path = "publish", method = "GET", lambda = "get_publish" }
-    create_report               = { path = "reports", method = "POST", lambda = "create_report" }
-    get_reports                 = { path = "reports", method = "GET", lambda = "get_reports" }
-    find_skus                   = { path = "skus", method = "GET", lambda = "find_skus" }
-    get_sku                     = { path = "skus/{sku_id}", method = "GET", lambda = "get_sku" }
-    find_units                  = { path = "skus/{sku_id}/units", method = "GET", lambda = "find_units" }
-    remove_unit                 = { path = "skus/{sku_id}/units/{sequence_number}", method = "DELETE", lambda = "remove_unit" }
-    update_unit                 = { path = "skus/{sku_id}/units/{sequence_number}", method = "PUT", lambda = "update_unit" }
-    find_orders                 = { path = "orders", method = "GET", lambda = "find_orders" }
-    get_order                   = { path = "orders/{order_id}", method = "GET", lambda = "get_order" }
-    confirm_order               = { path = "orders/{order_id}/confirm", method = "POST", lambda = "confirm_order" }
+    get_catalog_card            = { path = "catalog/cards/{external_id}", method = "GET", lambda = "api" }
+    find_catalog_alternatives   = { path = "catalog/cards/{external_id}/alternatives", method = "GET", lambda = "api" }
+    find_catalog_cards          = { path = "catalog/cards", method = "GET", lambda = "api" }
+    find_card_images            = { path = "catalog/cardimages", method = "GET", lambda = "api" }
+    find_photos                 = { path = "photos", method = "GET", lambda = "api" }
+    get_games                   = { path = "games", method = "GET", lambda = "api" }
+    get_fetchtcg_account        = { path = "fetchtcg/account", method = "GET", lambda = "api" }
+    update_fetchtcg_credentials = { path = "fetchtcg/credentials", method = "PUT", lambda = "api" }
+    get_order_settings          = { path = "orders/settings", method = "GET", lambda = "api" }
+    update_order_settings       = { path = "orders/settings", method = "PATCH", lambda = "api" }
+    get_pricing                 = { path = "pricing", method = "GET", lambda = "api" }
+    update_pricing              = { path = "pricing", method = "PATCH", lambda = "api" }
+    create_reprice              = { path = "pricing/reprice", method = "POST", lambda = "api" }
+    get_reprice                 = { path = "pricing/reprice", method = "GET", lambda = "api" }
+    create_import               = { path = "imports", method = "POST", lambda = "api" }
+    find_imports                = { path = "imports", method = "GET", lambda = "api" }
+    get_import                  = { path = "imports/{import_id}", method = "GET", lambda = "api" }
+    delete_import               = { path = "imports/{import_id}", method = "DELETE", lambda = "api" }
+    confirm_import              = { path = "imports/{import_id}/confirm", method = "POST", lambda = "api" }
+    create_scan                 = { path = "scans", method = "POST", lambda = "api" }
+    find_scans                  = { path = "scans", method = "GET", lambda = "api" }
+    get_scan                    = { path = "scans/{scan_id}", method = "GET", lambda = "api" }
+    identify_scan               = { path = "scans/{scan_id}/identify", method = "POST", lambda = "api" }
+    confirm_scan                = { path = "scans/{scan_id}/confirm", method = "POST", lambda = "api" }
+    delete_scan_row             = { path = "scans/{scan_id}/rows/{scan_position}", method = "DELETE", lambda = "api" }
+    delete_scan                 = { path = "scans/{scan_id}", method = "DELETE", lambda = "api" }
+    update_import_row           = { path = "imports/{import_id}/rows/{position}", method = "PUT", lambda = "api" }
+    delete_import_row           = { path = "imports/{import_id}/rows/{position}", method = "DELETE", lambda = "api" }
+    create_import_row_photo     = { path = "imports/{import_id}/rows/{position}/photos", method = "POST", lambda = "api" }
+    delete_import_row_photo     = { path = "imports/{import_id}/rows/{position}/photos/{photo_id}", method = "DELETE", lambda = "api" }
+    create_publish              = { path = "publish", method = "POST", lambda = "api" }
+    get_publish                 = { path = "publish", method = "GET", lambda = "api" }
+    create_report               = { path = "reports", method = "POST", lambda = "api" }
+    get_reports                 = { path = "reports", method = "GET", lambda = "api" }
+    find_skus                   = { path = "skus", method = "GET", lambda = "api" }
+    get_sku                     = { path = "skus/{sku_id}", method = "GET", lambda = "api" }
+    find_units                  = { path = "skus/{sku_id}/units", method = "GET", lambda = "api" }
+    remove_unit                 = { path = "skus/{sku_id}/units/{sequence_number}", method = "DELETE", lambda = "api" }
+    update_unit                 = { path = "skus/{sku_id}/units/{sequence_number}", method = "PUT", lambda = "api" }
+    find_orders                 = { path = "orders", method = "GET", lambda = "api" }
+    get_order                   = { path = "orders/{order_id}", method = "GET", lambda = "api" }
+    confirm_order               = { path = "orders/{order_id}/confirm", method = "POST", lambda = "api" }
   }
 
   role_policy_arns = {

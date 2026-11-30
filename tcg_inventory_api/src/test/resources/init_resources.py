@@ -148,117 +148,9 @@ lambda_environment = {
 }
 
 lambdas = {
-    "get_catalog_card": {
-        "handler": "com.jordansimsmith.tcginventory.catalog.api.GetCardHandler",
-        "zip_file": "get-card-handler_deploy.jar",
-    },
-    "find_catalog_alternatives": {
-        "handler": "com.jordansimsmith.tcginventory.catalog.api.FindCardAlternativesHandler",
-        "zip_file": "find-card-alternatives-handler_deploy.jar",
-    },
-    "find_catalog_cards": {
-        "handler": "com.jordansimsmith.tcginventory.catalog.api.SearchCardsHandler",
-        "zip_file": "search-cards-handler_deploy.jar",
-    },
-    "find_card_images": {
-        "handler": "com.jordansimsmith.tcginventory.catalog.api.FindCardImagesHandler",
-        "zip_file": "find-card-images-handler_deploy.jar",
-    },
-    "find_photos": {
-        "handler": "com.jordansimsmith.tcginventory.photos.api.FindPhotosHandler",
-        "zip_file": "find-photos-handler_deploy.jar",
-    },
-    "get_games": {
-        "handler": "com.jordansimsmith.tcginventory.games.api.FindGamesHandler",
-        "zip_file": "find-games-handler_deploy.jar",
-    },
-    "get_fetchtcg_account": {
-        "handler": "com.jordansimsmith.tcginventory.fetchtcg.api.GetAccountHandler",
-        "zip_file": "get-fetchtcg-account-handler_deploy.jar",
-    },
-    "update_fetchtcg_credentials": {
-        "handler": "com.jordansimsmith.tcginventory.fetchtcg.api.UpdateCredentialsHandler",
-        "zip_file": "update-fetchtcg-credentials-handler_deploy.jar",
-    },
-    "get_order_settings": {
-        "handler": "com.jordansimsmith.tcginventory.orders.api.GetOrderSettingsHandler",
-        "zip_file": "get-order-settings-handler_deploy.jar",
-    },
-    "update_order_settings": {
-        "handler": "com.jordansimsmith.tcginventory.orders.api.UpdateOrderSettingsHandler",
-        "zip_file": "update-order-settings-handler_deploy.jar",
-    },
-    "get_pricing": {
-        "handler": "com.jordansimsmith.tcginventory.pricing.api.GetPricingHandler",
-        "zip_file": "get-pricing-handler_deploy.jar",
-    },
-    "update_pricing": {
-        "handler": "com.jordansimsmith.tcginventory.pricing.api.UpdatePricingHandler",
-        "zip_file": "update-pricing-handler_deploy.jar",
-    },
-    "create_reprice": {
-        "handler": "com.jordansimsmith.tcginventory.pricing.api.CreateRepricingHandler",
-        "zip_file": "create-repricing-handler_deploy.jar",
-    },
-    "get_reprice": {
-        "handler": "com.jordansimsmith.tcginventory.pricing.api.GetRepricingHandler",
-        "zip_file": "get-repricing-handler_deploy.jar",
-    },
-    "create_import": {
-        "handler": "com.jordansimsmith.tcginventory.imports.api.CreateImportHandler",
-        "zip_file": "create-import-handler_deploy.jar",
-    },
-    "find_imports": {
-        "handler": "com.jordansimsmith.tcginventory.imports.api.FindImportsHandler",
-        "zip_file": "find-imports-handler_deploy.jar",
-    },
-    "get_import": {
-        "handler": "com.jordansimsmith.tcginventory.imports.api.GetImportHandler",
-        "zip_file": "get-import-handler_deploy.jar",
-    },
-    "delete_import": {
-        "handler": "com.jordansimsmith.tcginventory.imports.api.DeleteImportHandler",
-        "zip_file": "delete-import-handler_deploy.jar",
-    },
-    "confirm_import": {
-        "handler": "com.jordansimsmith.tcginventory.imports.api.ConfirmImportHandler",
-        "zip_file": "confirm-import-handler_deploy.jar",
-    },
-    "create_scan": {
-        "handler": "com.jordansimsmith.tcginventory.scans.api.CreateScanHandler",
-        "zip_file": "create-scan-handler_deploy.jar",
-    },
-    "find_scans": {
-        "handler": "com.jordansimsmith.tcginventory.scans.api.FindScansHandler",
-        "zip_file": "find-scans-handler_deploy.jar",
-    },
-    "get_scan": {
-        "handler": "com.jordansimsmith.tcginventory.scans.api.GetScanHandler",
-        "zip_file": "get-scan-handler_deploy.jar",
-    },
-    "identify_scan": {
-        "handler": "com.jordansimsmith.tcginventory.scans.api.IdentifyScanHandler",
-        "zip_file": "identify-scan-handler_deploy.jar",
-    },
-    "confirm_scan": {
-        "handler": "com.jordansimsmith.tcginventory.scans.api.ConfirmScanHandler",
-        "zip_file": "confirm-scan-handler_deploy.jar",
-    },
-    "delete_scan_row": {
-        "handler": "com.jordansimsmith.tcginventory.scans.api.DeleteScanRowHandler",
-        "zip_file": "delete-scan-row-handler_deploy.jar",
-    },
-    "delete_scan": {
-        "handler": "com.jordansimsmith.tcginventory.scans.api.DeleteScanHandler",
-        "zip_file": "delete-scan-handler_deploy.jar",
-    },
-    "create_publish": {
-        "handler": "com.jordansimsmith.tcginventory.publish.api.CreatePublishHandler",
-        "zip_file": "create-publish-handler_deploy.jar",
-    },
-    "get_publish": {
-        "handler": "com.jordansimsmith.tcginventory.publish.api.GetPublishHandler",
-        "zip_file": "get-publish-handler_deploy.jar",
+    "api": {
+        "handler": "com.jordansimsmith.tcginventory.TcgInventoryApiHandler",
+        "zip_file": "tcg-inventory-api-handler_deploy.jar",
     },
     "reports_worker": {
         "handler": "com.jordansimsmith.tcginventory.reports.worker.ReportWorkerHandler",
@@ -283,62 +175,6 @@ lambdas = {
     "imports_worker": {
         "handler": "com.jordansimsmith.tcginventory.imports.worker.ImportsWorkerHandler",
         "zip_file": "imports-worker-handler_deploy.jar",
-    },
-    "find_skus": {
-        "handler": "com.jordansimsmith.tcginventory.inventory.api.FindSkusHandler",
-        "zip_file": "find-skus-handler_deploy.jar",
-    },
-    "get_sku": {
-        "handler": "com.jordansimsmith.tcginventory.inventory.api.GetSkuHandler",
-        "zip_file": "get-sku-handler_deploy.jar",
-    },
-    "find_units": {
-        "handler": "com.jordansimsmith.tcginventory.inventory.api.FindUnitsHandler",
-        "zip_file": "find-units-handler_deploy.jar",
-    },
-    "remove_unit": {
-        "handler": "com.jordansimsmith.tcginventory.inventory.api.DeleteUnitHandler",
-        "zip_file": "delete-unit-handler_deploy.jar",
-    },
-    "update_unit": {
-        "handler": "com.jordansimsmith.tcginventory.inventory.api.UpdateUnitHandler",
-        "zip_file": "update-unit-handler_deploy.jar",
-    },
-    "find_orders": {
-        "handler": "com.jordansimsmith.tcginventory.orders.api.FindOrdersHandler",
-        "zip_file": "find-orders-handler_deploy.jar",
-    },
-    "get_order": {
-        "handler": "com.jordansimsmith.tcginventory.orders.api.GetOrderHandler",
-        "zip_file": "get-order-handler_deploy.jar",
-    },
-    "confirm_order": {
-        "handler": "com.jordansimsmith.tcginventory.orders.api.ConfirmOrderHandler",
-        "zip_file": "confirm-order-handler_deploy.jar",
-    },
-    "update_import_row": {
-        "handler": "com.jordansimsmith.tcginventory.imports.api.UpdateImportRowHandler",
-        "zip_file": "update-import-row-handler_deploy.jar",
-    },
-    "delete_import_row": {
-        "handler": "com.jordansimsmith.tcginventory.imports.api.DeleteImportRowHandler",
-        "zip_file": "delete-import-row-handler_deploy.jar",
-    },
-    "create_import_row_photo": {
-        "handler": "com.jordansimsmith.tcginventory.imports.api.CreateImportRowPhotoHandler",
-        "zip_file": "create-import-row-photo-handler_deploy.jar",
-    },
-    "delete_import_row_photo": {
-        "handler": "com.jordansimsmith.tcginventory.imports.api.DeleteImportRowPhotoHandler",
-        "zip_file": "delete-import-row-photo-handler_deploy.jar",
-    },
-    "create_report": {
-        "handler": "com.jordansimsmith.tcginventory.reports.api.CreateReportHandler",
-        "zip_file": "create-report-handler_deploy.jar",
-    },
-    "get_reports": {
-        "handler": "com.jordansimsmith.tcginventory.reports.api.GetReportsHandler",
-        "zip_file": "get-reports-handler_deploy.jar",
     },
 }
 
@@ -390,172 +226,170 @@ endpoints = {
     "get_catalog_card": {
         "resource": "catalog_card_detail",
         "method": "GET",
-        "lambda": "get_catalog_card",
     },
     "find_catalog_alternatives": {
         "resource": "catalog_card_alternatives",
         "method": "GET",
-        "lambda": "find_catalog_alternatives",
     },
     "find_catalog_cards": {
         "resource": "catalog_cards",
         "method": "GET",
-        "lambda": "find_catalog_cards",
     },
     "find_card_images": {
         "resource": "catalog_cardimages",
         "method": "GET",
-        "lambda": "find_card_images",
     },
-    "find_photos": {"resource": "photos", "method": "GET", "lambda": "find_photos"},
-    "get_games": {"resource": "games", "method": "GET", "lambda": "get_games"},
+    "find_photos": {
+        "resource": "photos",
+        "method": "GET",
+    },
+    "get_games": {
+        "resource": "games",
+        "method": "GET",
+    },
     "get_fetchtcg_account": {
         "resource": "fetchtcg_account",
         "method": "GET",
-        "lambda": "get_fetchtcg_account",
     },
     "update_fetchtcg_credentials": {
         "resource": "fetchtcg_credentials",
         "method": "PUT",
-        "lambda": "update_fetchtcg_credentials",
     },
     "get_order_settings": {
         "resource": "order_settings",
         "method": "GET",
-        "lambda": "get_order_settings",
     },
     "update_order_settings": {
         "resource": "order_settings",
         "method": "PATCH",
-        "lambda": "update_order_settings",
     },
     "get_pricing": {
         "resource": "pricing",
         "method": "GET",
-        "lambda": "get_pricing",
     },
     "update_pricing": {
         "resource": "pricing",
         "method": "PATCH",
-        "lambda": "update_pricing",
     },
     "create_reprice": {
         "resource": "pricing_reprice",
         "method": "POST",
-        "lambda": "create_reprice",
     },
     "get_reprice": {
         "resource": "pricing_reprice",
         "method": "GET",
-        "lambda": "get_reprice",
     },
     "create_import": {
         "resource": "imports",
         "method": "POST",
-        "lambda": "create_import",
     },
-    "find_imports": {"resource": "imports", "method": "GET", "lambda": "find_imports"},
+    "find_imports": {
+        "resource": "imports",
+        "method": "GET",
+    },
     "get_import": {
         "resource": "import_detail",
         "method": "GET",
-        "lambda": "get_import",
     },
     "delete_import": {
         "resource": "import_detail",
         "method": "DELETE",
-        "lambda": "delete_import",
     },
     "create_publish": {
         "resource": "publish",
         "method": "POST",
-        "lambda": "create_publish",
     },
     "get_publish": {
         "resource": "publish",
         "method": "GET",
-        "lambda": "get_publish",
     },
     "create_report": {
         "resource": "reports",
         "method": "POST",
-        "lambda": "create_report",
     },
     "get_reports": {
         "resource": "reports",
         "method": "GET",
-        "lambda": "get_reports",
     },
     "confirm_import": {
         "resource": "import_confirm",
         "method": "POST",
-        "lambda": "confirm_import",
     },
-    "create_scan": {"resource": "scans", "method": "POST", "lambda": "create_scan"},
-    "find_scans": {"resource": "scans", "method": "GET", "lambda": "find_scans"},
-    "get_scan": {"resource": "scan_detail", "method": "GET", "lambda": "get_scan"},
+    "create_scan": {
+        "resource": "scans",
+        "method": "POST",
+    },
+    "find_scans": {
+        "resource": "scans",
+        "method": "GET",
+    },
+    "get_scan": {
+        "resource": "scan_detail",
+        "method": "GET",
+    },
     "identify_scan": {
         "resource": "scan_identify",
         "method": "POST",
-        "lambda": "identify_scan",
     },
     "confirm_scan": {
         "resource": "scan_confirm",
         "method": "POST",
-        "lambda": "confirm_scan",
     },
     "delete_scan_row": {
         "resource": "scan_row_detail",
         "method": "DELETE",
-        "lambda": "delete_scan_row",
     },
     "delete_scan": {
         "resource": "scan_detail",
         "method": "DELETE",
-        "lambda": "delete_scan",
     },
-    "find_skus": {"resource": "skus", "method": "GET", "lambda": "find_skus"},
-    "get_sku": {"resource": "sku_detail", "method": "GET", "lambda": "get_sku"},
-    "find_units": {"resource": "sku_units", "method": "GET", "lambda": "find_units"},
+    "find_skus": {
+        "resource": "skus",
+        "method": "GET",
+    },
+    "get_sku": {
+        "resource": "sku_detail",
+        "method": "GET",
+    },
+    "find_units": {
+        "resource": "sku_units",
+        "method": "GET",
+    },
     "remove_unit": {
         "resource": "sku_unit_detail",
         "method": "DELETE",
-        "lambda": "remove_unit",
     },
     "update_unit": {
         "resource": "sku_unit_detail",
         "method": "PUT",
-        "lambda": "update_unit",
     },
-    "find_orders": {"resource": "orders", "method": "GET", "lambda": "find_orders"},
+    "find_orders": {
+        "resource": "orders",
+        "method": "GET",
+    },
     "get_order": {
         "resource": "order_detail",
         "method": "GET",
-        "lambda": "get_order",
     },
     "confirm_order": {
         "resource": "order_confirm",
         "method": "POST",
-        "lambda": "confirm_order",
     },
     "update_import_row": {
         "resource": "import_row_detail",
         "method": "PUT",
-        "lambda": "update_import_row",
     },
     "delete_import_row": {
         "resource": "import_row_detail",
         "method": "DELETE",
-        "lambda": "delete_import_row",
     },
     "create_import_row_photo": {
         "resource": "import_row_photos",
         "method": "POST",
-        "lambda": "create_import_row_photo",
     },
     "delete_import_row_photo": {
         "resource": "import_row_photo_detail",
         "method": "DELETE",
-        "lambda": "delete_import_row_photo",
     },
 }
 
@@ -629,7 +463,7 @@ for name, config in child_resources.items():
         pathPart=config["path"],
     )["id"]
 
-for endpoint in endpoints.values():
+for endpoint_name, endpoint in endpoints.items():
     apigateway_client.put_method(
         restApiId=api_id,
         resourceId=resource_ids[endpoint["resource"]],
@@ -644,10 +478,10 @@ for endpoint in endpoints.values():
         "integrationHttpMethod": "POST",
         "uri": (
             f"arn:aws:apigateway:{region_name}:lambda:path/2015-03-31/functions/"
-            f"arn:aws:lambda:{region_name}:000000000000:function:{endpoint['lambda']}/invocations"
+            f"arn:aws:lambda:{region_name}:000000000000:function:api/invocations"
         ),
     }
-    if endpoint["lambda"] == "create_import_row_photo":
+    if endpoint_name == "create_import_row_photo":
         integration_kwargs["contentHandling"] = "CONVERT_TO_TEXT"
     apigateway_client.put_integration(**integration_kwargs)
 
