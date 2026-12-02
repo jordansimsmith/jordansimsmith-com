@@ -1,6 +1,6 @@
 # Event calendar API
 
-The event calendar API ingests public event data from Go Media Stadium and Meetup, stores normalized records in DynamoDB, and serves a subscription-ready iCal feed.
+The event calendar API ingests public event data from Go Media Stadium, stores normalized records in DynamoDB, and serves a subscription-ready iCal feed.
 
 ## Overview
 
@@ -12,7 +12,7 @@ The event calendar API ingests public event data from Go Media Stadium and Meetu
 
 ## User stories
 
-- As a calendar subscriber, I want one iCal feed for stadium and meetup events, so that I can follow both sources in one calendar app.
+- As a calendar subscriber, I want an iCal feed for Go Media Stadium events, so that I can follow them in my calendar app.
 - As a maintainer, I want source events normalized and stale records removed each run, so that subscribers receive current event data.
 - As a calendar client, I want unauthenticated access to `/calendar`, so that standard subscription clients can poll reliably.
 
@@ -20,17 +20,17 @@ The event calendar API ingests public event data from Go Media Stadium and Meetu
 
 ### In scope
 
-- Poll Go Media Stadium pages and configured Meetup groups every 15 minutes.
+- Poll Go Media Stadium pages every 15 minutes.
 - Normalize source data into a single DynamoDB schema with deterministic `pk` and `sk` prefixes.
 - Persist current events and delete stale events no longer returned by a source.
 - Serve a single iCal subscription endpoint at `GET /calendar`.
-- Include source-specific fields (`event_info` for stadium events, `location` for Meetup events).
+- Include event summaries from the stadium website.
 
 ### Out of scope
 
 - Per-user, authenticated, or private calendar feeds.
 - Manual event curation workflows in this service.
-- Dynamic runtime configuration for Meetup groups or table naming.
+- Dynamic runtime configuration for table naming.
 - Push/webhook delivery of event updates.
 
 ## Architecture
@@ -39,7 +39,6 @@ The event calendar API ingests public event data from Go Media Stadium and Meetu
 flowchart TD
   eventBridge[EventBridgeSchedule] --> updateLambda[UpdateEventsHandlerLambda]
   updateLambda --> goMedia[GoMediaStadiumWebsite]
-  updateLambda --> meetupApi[MeetupGraphQLEndpoint]
   updateLambda --> dynamoTable[DynamoDB event_calendar]
   calendarClients[CalendarClients] --> apiGateway[APIGatewayCalendarEndpoint]
   apiGateway --> getLambda[GetCalendarSubscriptionHandlerLambda]
@@ -53,15 +52,11 @@ sequenceDiagram
   participant eb as EventBridge
   participant update as UpdateEventsHandler
   participant gm as GoMediaWebsite
-  participant mu as MeetupGraphQL
   participant db as DynamoDB
 
   eb->>update: trigger rate(15 minutes)
   update->>gm: fetch stadium and season event pages
   gm-->>update: event details
-  update->>mu: POST upcoming events query
-  update->>mu: POST past events query
-  mu-->>update: event nodes
   update->>db: query existing items by pk
   update->>db: delete missing sk values
   update->>db: put current normalized items
@@ -69,16 +64,15 @@ sequenceDiagram
 
 ## Main technical decisions
 
-- Use pull-based scheduled ingestion instead of push integration because upstream sources do not provide stable webhook contracts in this service.
-- Store source events in one DynamoDB table using `STADIUM#...` and `MEETUP_GROUP#...` partition prefixes so update and read paths can query each source partition directly.
-- Keep Meetup group configuration in code (`MeetupsFactoryImpl`) to keep runtime dependencies minimal.
+- Poll the stadium website for events on a schedule.
+- Store stadium events in a `STADIUM#...` DynamoDB partition that both handlers can query directly.
 - Generate iCal on demand from DynamoDB instead of storing pre-rendered calendars, so subscribers always receive the latest persisted snapshot.
 - Keep `GET /calendar` intentionally unauthenticated to maximize compatibility with calendar subscription clients.
 
 ## Domain glossary
 
-- **Source partition**: a logical event source represented by one `pk` value (stadium or meetup group).
-- **Event item**: one DynamoDB record with canonical event fields and source-specific metadata.
+- **Source partition**: the stadium's event records, which share one `pk` value.
+- **Event item**: one DynamoDB record with normalized stadium event fields.
 - **Calendar subscription**: a client polling `GET /calendar` for iCal updates.
 - **Stale event**: an existing DynamoDB record whose `sk` is absent from the most recent upstream fetch for its `pk`.
 
@@ -87,7 +81,6 @@ sequenceDiagram
 ### External systems
 
 - **Go Media Stadium website**: outbound HTML fetches against `EVENT_CALENDAR_GOMEDIA_BASE_URL` (default `https://www.aucklandstadiums.co.nz`), then `/our-venues/go-media-stadium`, event pages, and season pages. Required extracted fields are title, event URL, parsed date/time, and event summary details. Authentication is none. Cadence is every scheduled update run (`rate(15 minutes)`). Failures throw and fail the Lambda invocation.
-- **Meetup GraphQL API**: outbound `POST` to `EVENT_CALENDAR_MEETUP_BASE_URL` + `/gql2` (default base URL `https://www.meetup.com`). Required request fields are `operationName`, `variables.urlname`, one of `variables.afterDateTime` or `variables.beforeDateTime`, and `extensions.persistedQuery.sha256Hash`. The handler performs two calls per group (upcoming and past events) each run. Authentication is none for public group events. Failures throw and fail the Lambda invocation.
 
 ## API contracts
 
@@ -139,12 +132,8 @@ END:VCALENDAR
   - `sk` (sort key, string)
 - **Item key patterns**:
   - Stadium partition: `pk = STADIUM#<stadium_url>`
-  - Meetup partition: `pk = MEETUP_GROUP#<meetup_group_url>`
   - Event item: `sk = EVENT#<event_url>`
-- **Common attributes**: `title`, `event_url`, `timestamp`
-- **Source-specific attributes**:
-  - Stadium: `event_info`, `stadium_url`
-  - Meetup: `meetup_group_url`, `location`
+- **Attributes**: `title`, `event_url`, `timestamp`, `event_info`, `stadium_url`
 - **Indexes**: none in current scope
 
 ### Representative records
@@ -163,39 +152,21 @@ Stadium event item:
 }
 ```
 
-Meetup event item:
-
-```json
-{
-  "pk": "MEETUP_GROUP#https://www.meetup.com/example-group",
-  "sk": "EVENT#https://www.meetup.com/example-group/events/123456789",
-  "title": "Japanese English Exchange",
-  "event_url": "https://www.meetup.com/example-group/events/123456789",
-  "timestamp": 1769032800,
-  "meetup_group_url": "https://www.meetup.com/example-group",
-  "location": "TBD"
-}
-```
-
 ## Behavioral invariants and time semantics
 
 - `timestamp` is persisted as epoch seconds in UTC.
 - Go Media event date/time parsing uses `Pacific/Auckland`; if no valid time is extracted from event info, start time defaults to `00:00`.
-- Meetup event start time uses the upstream ISO-8601 `dateTime` parsed as `Instant`.
-- `location` is set to `"TBD"` when Meetup venue data is missing.
 - During each update run, records are grouped by `pk`; any persisted `sk` not present in current source results for that `pk` is deleted.
 - `sk` is derived from `event_url`, so repeated discovery of the same event URL performs deterministic upsert behavior.
 - Calendar event ordering is not a stable contract and should not be relied on by clients.
 
 ## Source of truth
 
-| Entity                     | Authoritative source                                          | Notes                                     |
-| -------------------------- | ------------------------------------------------------------- | ----------------------------------------- |
-| Stadium event metadata     | Go Media Stadium pages at ingestion time                      | Scraped into normalized DynamoDB items    |
-| Meetup event metadata      | Meetup GraphQL responses at ingestion time                    | Upcoming and past queries merged each run |
-| Normalized event snapshot  | DynamoDB `event_calendar` items                               | Used as canonical store for API output    |
-| Calendar feed payload      | On-demand iCal generation in `GetCalendarSubscriptionHandler` | Derived from current DynamoDB state       |
-| Meetup group configuration | `MeetupsFactoryImpl` in service code                          | Currently hardcoded to two Meetup groups  |
+| Entity                    | Authoritative source                                          | Notes                                  |
+| ------------------------- | ------------------------------------------------------------- | -------------------------------------- |
+| Stadium event metadata    | Go Media Stadium pages at ingestion time                      | Scraped into normalized DynamoDB items |
+| Normalized event snapshot | DynamoDB `event_calendar` items                               | Used as canonical store for API output |
+| Calendar feed payload     | On-demand iCal generation in `GetCalendarSubscriptionHandler` | Derived from current DynamoDB state    |
 
 ## Security and privacy
 
@@ -213,7 +184,6 @@ Meetup event item:
 | Name                              | Required | Purpose                                            | Default behavior                                   |
 | --------------------------------- | -------- | -------------------------------------------------- | -------------------------------------------------- |
 | `EVENT_CALENDAR_GOMEDIA_BASE_URL` | no       | override Go Media website base URL for event crawl | falls back to `https://www.aucklandstadiums.co.nz` |
-| `EVENT_CALENDAR_MEETUP_BASE_URL`  | no       | override Meetup GraphQL API base URL               | falls back to `https://www.meetup.com`             |
 
 ### Secret shape
 
@@ -223,15 +193,15 @@ None in current scope.
 
 - Ingestion cadence is fixed at `rate(15 minutes)` via EventBridge.
 - Lambda runtime settings are `1024 MB` memory, with `30s` timeout for `get_calendar_subscription` and `120s` timeout for `update_events`.
-- `GET /calendar` performs one DynamoDB query for the stadium partition plus one query per configured Meetup group.
+- `GET /calendar` queries the stadium partition in DynamoDB.
 - `update_events` performs upstream network fetches, then per-partition query/delete/upsert operations in DynamoDB.
 - No explicit high-throughput SLO is defined; the service is optimized for low-cardinality public event feeds.
 
 ## Testing and quality gates
 
-- Unit tests cover parsing and client behavior (`JsoupGoMediaEventClient`, `HttpMeetupClient`).
+- Unit tests cover parsing in `JsoupGoMediaEventClient`.
 - Integration tests cover Lambda handler behavior with DynamoDB test infrastructure.
-- E2E tests validate the local containerized flow from update ingestion to calendar response generation using mock Go Media and Meetup hosts on an internal test network, so the suite is CI-safe and does not require outbound internet.
+- E2E tests validate the local containerized flow from update ingestion to calendar response generation using a stub Go Media Stadium website.
 - Pre-merge checks:
   - `bazel build //event_calendar_api:all`
   - `bazel test //event_calendar_api:all`
@@ -250,13 +220,13 @@ None in current scope.
 ### Scenario 1: scheduled ingestion refreshes source events
 
 1. EventBridge triggers `UpdateEventsHandler`.
-2. Handler fetches Go Media pages and Meetup upcoming/past events for configured groups.
-3. Handler normalizes records into source partitions and queries existing partition items.
-4. Handler deletes stale records missing from current source results and upserts current records.
+2. Handler fetches Go Media Stadium event pages.
+3. Handler normalizes the events and queries the existing stadium records.
+4. Handler deletes stale records and upserts current records.
 
 ### Scenario 2: calendar client consumes current event feed
 
 1. A calendar app subscribes to `GET /calendar`.
 2. API Gateway invokes `GetCalendarSubscriptionHandler`.
-3. Handler reads stadium and meetup partitions from DynamoDB and builds iCal `VEVENT` entries.
+3. Handler reads the stadium partition from DynamoDB and builds iCal `VEVENT` entries.
 4. Client receives `text/calendar` output and updates local calendar entries.

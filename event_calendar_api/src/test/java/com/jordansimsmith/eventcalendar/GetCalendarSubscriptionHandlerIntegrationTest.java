@@ -6,26 +6,25 @@ import biweekly.Biweekly;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
-import com.jordansimsmith.time.FakeClock;
-import java.net.URI;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Date;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @Testcontainers
 public class GetCalendarSubscriptionHandlerIntegrationTest {
   private static final String STADIUM_URL =
       "https://www.aucklandstadiums.co.nz/our-venues/go-media-stadium";
 
-  private FakeClock fakeClock;
-  private FakeMeetupsFactory fakeMeetupsFactory;
+  private DynamoDbClient dynamoDbClient;
   private DynamoDbTable<EventCalendarItem> eventCalendarTable;
   private GetCalendarSubscriptionHandler getCalendarSubscriptionHandler;
 
@@ -42,21 +41,17 @@ public class GetCalendarSubscriptionHandlerIntegrationTest {
   void setUp() {
     var factory = EventCalendarTestFactory.create(dynamoDbContainer.getEndpoint());
 
-    fakeClock = factory.fakeClock();
-    fakeMeetupsFactory = factory.fakeMeetupsFactory();
+    dynamoDbClient = factory.dynamoDbClient();
     eventCalendarTable = factory.eventCalendarTable();
 
-    DynamoDbUtils.reset(factory.dynamoDbClient());
+    DynamoDbUtils.reset(dynamoDbClient);
 
     getCalendarSubscriptionHandler = new GetCalendarSubscriptionHandler(factory);
   }
 
   @Test
-  void handleRequestShouldReturnValidICalendarResponse() {
+  void handleRequestShouldReturnStadiumEventsWhenMeetupEventsExist() {
     // arrange
-    var now = Instant.parse("2024-03-20T10:00:00Z");
-    fakeClock.setTime(now);
-
     var warriors =
         EventCalendarItem.createStadiumEvent(
             STADIUM_URL,
@@ -82,6 +77,22 @@ public class GetCalendarSubscriptionHandlerIntegrationTest {
     eventCalendarTable.putItem(warriors);
     eventCalendarTable.putItem(concert);
     eventCalendarTable.putItem(cricket);
+
+    var meetupGroupUrl = "https://www.meetup.com/auckland-japanese-english-exchange-enkai-縁会";
+    var meetupEventUrl = meetupGroupUrl + "/events/123";
+    dynamoDbClient.putItem(
+        request ->
+            request
+                .tableName(eventCalendarTable.tableName())
+                .item(
+                    Map.of(
+                        "pk", AttributeValue.fromS("MEETUP_GROUP#" + meetupGroupUrl),
+                        "sk", AttributeValue.fromS("EVENT#" + meetupEventUrl),
+                        "title", AttributeValue.fromS("Japanese English Exchange"),
+                        "event_url", AttributeValue.fromS(meetupEventUrl),
+                        "timestamp", AttributeValue.fromN("1711094400"),
+                        "meetup_group_url", AttributeValue.fromS(meetupGroupUrl),
+                        "location", AttributeValue.fromS("The Occidental, Auckland"))));
 
     var event = new APIGatewayV2HTTPEvent();
 
@@ -135,71 +146,6 @@ public class GetCalendarSubscriptionHandlerIntegrationTest {
                   .isEqualTo("Box office opens at 12PM, Gates open at 1PM");
               assertThat(event1.getUrl().getValue())
                   .isEqualTo("https://www.aucklandstadiums.co.nz/event/black-caps-australia");
-            });
-  }
-
-  @Test
-  void handleRequestShouldReturnMeetupEventsInResponse() {
-    // arrange
-    var now = Instant.parse("2024-03-20T10:00:00Z");
-    fakeClock.setTime(now);
-
-    var testGroupUrl = URI.create("https://www.meetup.com/test-group");
-    fakeMeetupsFactory.addMeetupGroup(new MeetupsFactory.MeetupGroup(testGroupUrl));
-
-    var meetup1 =
-        EventCalendarItem.createMeetupEvent(
-            testGroupUrl.toString(),
-            "Japanese English Exchange",
-            "https://www.meetup.com/test-group/events/123",
-            Instant.parse("2024-03-22T08:00:00Z"),
-            "The Occidental, Auckland");
-    var meetup2 =
-        EventCalendarItem.createMeetupEvent(
-            testGroupUrl.toString(),
-            "Language Practice Night",
-            "https://www.meetup.com/test-group/events/456",
-            Instant.parse("2024-03-29T08:00:00Z"),
-            "Golden Dawn, Auckland");
-
-    eventCalendarTable.putItem(meetup1);
-    eventCalendarTable.putItem(meetup2);
-
-    var event = new APIGatewayV2HTTPEvent();
-
-    // act
-    var response = getCalendarSubscriptionHandler.handleRequest(event, null);
-
-    // assert
-    assertThat(response.getStatusCode()).isEqualTo(200);
-    assertThat(response.getHeaders()).containsEntry("Content-Type", "text/calendar; charset=utf-8");
-
-    var calendar = Biweekly.parse(response.getBody()).first();
-    assertThat(calendar).isNotNull();
-
-    var events = calendar.getEvents();
-    assertThat(events).hasSize(2);
-
-    assertThat(events)
-        .anySatisfy(
-            event1 -> {
-              assertThat(event1.getSummary().getValue()).isEqualTo("Japanese English Exchange");
-              assertThat(event1.getDateStart().getValue())
-                  .isEqualTo(Date.from(meetup1.getTimestamp()));
-              assertThat(event1.getLocation().getValue()).isEqualTo("The Occidental, Auckland");
-              assertThat(event1.getUrl().getValue())
-                  .isEqualTo("https://www.meetup.com/test-group/events/123");
-            });
-
-    assertThat(events)
-        .anySatisfy(
-            event1 -> {
-              assertThat(event1.getSummary().getValue()).isEqualTo("Language Practice Night");
-              assertThat(event1.getDateStart().getValue())
-                  .isEqualTo(Date.from(meetup2.getTimestamp()));
-              assertThat(event1.getLocation().getValue()).isEqualTo("Golden Dawn, Auckland");
-              assertThat(event1.getUrl().getValue())
-                  .isEqualTo("https://www.meetup.com/test-group/events/456");
             });
   }
 }

@@ -9,7 +9,6 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Strings;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import org.slf4j.Logger;
@@ -25,7 +24,6 @@ public class GetCalendarSubscriptionHandler
       LoggerFactory.getLogger(GetCalendarSubscriptionHandler.class);
 
   private final DynamoDbTable<EventCalendarItem> eventCalendarTable;
-  private final MeetupsFactory meetupsFactory;
 
   public GetCalendarSubscriptionHandler() {
     this(EventCalendarFactory.create());
@@ -34,7 +32,6 @@ public class GetCalendarSubscriptionHandler
   @VisibleForTesting
   GetCalendarSubscriptionHandler(EventCalendarFactory factory) {
     this.eventCalendarTable = factory.eventCalendarTable();
-    this.meetupsFactory = factory.meetupsFactory();
   }
 
   @Override
@@ -52,40 +49,18 @@ public class GetCalendarSubscriptionHandler
     var calendar = new ICalendar();
     calendar.setProductId("-//jordansimsmith.com//Event Calendar//EN");
 
-    // get all events from dynamodb by querying each PK
-    var allItems = new ArrayList<EventCalendarItem>();
-
-    // query stadium events
     var stadiumPk = EventCalendarItem.formatStadiumEventPk(GoMediaEventClient.STADIUM_URL);
-    allItems.addAll(
-        eventCalendarTable
-            .query(QueryConditional.keyEqualTo(Key.builder().partitionValue(stadiumPk).build()))
-            .items()
-            .stream()
-            .toList());
-
-    // query meetup events for each group
-    for (var group : meetupsFactory.findMeetupGroups()) {
-      var meetupPk = EventCalendarItem.formatMeetupEventPk(group.meetupGroupUrl().toString());
-      allItems.addAll(
-          eventCalendarTable
-              .query(QueryConditional.keyEqualTo(Key.builder().partitionValue(meetupPk).build()))
-              .items()
-              .stream()
-              .toList());
-    }
+    var stadiumKey = Key.builder().partitionValue(stadiumPk).build();
+    var items = eventCalendarTable.query(QueryConditional.keyEqualTo(stadiumKey)).items();
 
     // create ical events
-    for (var item : allItems) {
+    for (var item : items) {
       var vevent = new VEvent();
       vevent.setSummary(item.getTitle());
       vevent.setDateStart(Date.from(item.getTimestamp()));
       vevent.setDescription(item.getEventInfo());
       if (!Strings.isNullOrEmpty(item.getEventUrl())) {
         vevent.setUrl(item.getEventUrl());
-      }
-      if (!Strings.isNullOrEmpty(item.getLocation())) {
-        vevent.setLocation(item.getLocation());
       }
       calendar.addEvent(vevent);
     }

@@ -1,11 +1,8 @@
 package com.jordansimsmith.eventcalendar;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.jordansimsmith.time.Clock;
 import dagger.Module;
 import dagger.Provides;
 import java.net.URI;
-import java.net.http.HttpClient;
 import javax.inject.Singleton;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
@@ -29,28 +26,5 @@ public class EventCalendarModule {
       baseUrl = "https://www.aucklandstadiums.co.nz";
     }
     return new JsoupGoMediaEventClient(URI.create(baseUrl));
-  }
-
-  @Provides
-  @Singleton
-  ObjectMapper objectMapper() {
-    return new ObjectMapper();
-  }
-
-  @Provides
-  @Singleton
-  MeetupClient meetupClient(Clock clock, ObjectMapper objectMapper) {
-    var baseUrl = System.getenv("EVENT_CALENDAR_MEETUP_BASE_URL");
-    if (baseUrl == null || baseUrl.isBlank()) {
-      baseUrl = "https://www.meetup.com";
-    }
-    var httpClient = HttpClient.newBuilder().build();
-    return new HttpMeetupClient(httpClient, clock, objectMapper, URI.create(baseUrl));
-  }
-
-  @Provides
-  @Singleton
-  MeetupsFactory meetupsFactory() {
-    return new MeetupsFactoryImpl();
   }
 }

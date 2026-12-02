@@ -5,9 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.amazonaws.services.lambda.runtime.events.ScheduledEvent;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
-import com.jordansimsmith.time.FakeClock;
-import java.net.URI;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,10 +21,7 @@ public class UpdateEventsHandlerIntegrationTest {
   private static final String STADIUM_URL =
       "https://www.aucklandstadiums.co.nz/our-venues/go-media-stadium";
 
-  private FakeClock fakeClock;
   private FakeGoMediaEventClient fakeGoMediaEventClient;
-  private FakeMeetupClient fakeMeetupClient;
-  private FakeMeetupsFactory fakeMeetupsFactory;
   private DynamoDbTable<EventCalendarItem> eventCalendarTable;
 
   private UpdateEventsHandler updateEventsHandler;
@@ -45,16 +39,11 @@ public class UpdateEventsHandlerIntegrationTest {
   void setUp() {
     var factory = EventCalendarTestFactory.create(dynamoDbContainer.getEndpoint());
 
-    fakeClock = factory.fakeClock();
     fakeGoMediaEventClient = factory.fakeGoMediaEventClient();
-    fakeMeetupClient = factory.fakeMeetupClient();
-    fakeMeetupsFactory = factory.fakeMeetupsFactory();
     eventCalendarTable = factory.eventCalendarTable();
 
     DynamoDbUtils.reset(factory.dynamoDbClient());
     fakeGoMediaEventClient.reset();
-    fakeMeetupClient.reset();
-    fakeMeetupsFactory.reset();
 
     updateEventsHandler = new UpdateEventsHandler(factory);
   }
@@ -62,8 +51,6 @@ public class UpdateEventsHandlerIntegrationTest {
   @Test
   void testHandleRequestSavesEventsToDb() {
     // arrange
-    var testTime = Instant.parse("2024-03-20T10:00:00Z");
-    fakeClock.setTime(testTime);
     var event = new ScheduledEvent();
 
     // create pre-existing Warriors event with old date
@@ -149,8 +136,6 @@ public class UpdateEventsHandlerIntegrationTest {
   @Test
   void handleRequestShouldDeleteEventsThatNoLongerExistInApi() {
     // arrange
-    var testTime = Instant.parse("2024-03-20T10:00:00Z");
-    fakeClock.setTime(testTime);
     var event = new ScheduledEvent();
 
     // create pre-existing events in DB
@@ -217,39 +202,5 @@ public class UpdateEventsHandlerIntegrationTest {
 
     // Verify event3 was deleted
     assertThat(items).noneMatch(item -> item.getEventUrl().equals(existingEvent3.getEventUrl()));
-  }
-
-  @Test
-  void handleRequestShouldProcessMeetupEvents() {
-    // arrange
-    var testTime = Instant.parse("2024-03-20T10:00:00Z");
-    fakeClock.setTime(testTime);
-    var event = new ScheduledEvent();
-
-    var testGroupUrl = URI.create("https://www.meetup.com/test-group");
-    fakeMeetupsFactory.addMeetupGroup(new MeetupsFactory.MeetupGroup(testGroupUrl));
-
-    fakeMeetupClient.addEvent(
-        testGroupUrl,
-        new MeetupClient.MeetupEvent(
-            "Test Meetup",
-            "https://www.meetup.com/test-group",
-            "https://www.meetup.com/test-group/events/123",
-            Instant.parse("2025-11-22T02:00:00Z"),
-            "Test Venue, Auckland"));
-
-    // act
-    updateEventsHandler.handleRequest(event, null);
-
-    // assert
-    var items = eventCalendarTable.scan().items().stream().toList();
-    var meetupEvents =
-        items.stream().filter(item -> item.getPk().startsWith("MEETUP_GROUP#")).toList();
-    assertThat(meetupEvents).hasSize(1);
-    assertThat(meetupEvents.get(0).getTitle()).isEqualTo("Test Meetup");
-    assertThat(meetupEvents.get(0).getLocation()).isEqualTo("Test Venue, Auckland");
-    assertThat(meetupEvents.get(0).getEventUrl())
-        .isEqualTo("https://www.meetup.com/test-group/events/123");
-    assertThat(meetupEvents.get(0).getTimestamp()).isEqualTo(Instant.parse("2025-11-22T02:00:00Z"));
   }
 }

@@ -69,7 +69,6 @@ configs = [
 
 lambda_env = {
     "EVENT_CALENDAR_GOMEDIA_BASE_URL": os.getenv("EVENT_CALENDAR_GOMEDIA_BASE_URL", ""),
-    "EVENT_CALENDAR_MEETUP_BASE_URL": os.getenv("EVENT_CALENDAR_MEETUP_BASE_URL", ""),
 }
 
 # create all lambda functions

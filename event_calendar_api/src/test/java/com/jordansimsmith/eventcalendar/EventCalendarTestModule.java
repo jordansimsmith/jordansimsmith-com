@@ -28,28 +28,4 @@ public class EventCalendarTestModule {
   GoMediaEventClient goMediaEventClient(FakeGoMediaEventClient fakeGoMediaEventClient) {
     return fakeGoMediaEventClient;
   }
-
-  @Provides
-  @Singleton
-  FakeMeetupClient fakeMeetupClient() {
-    return new FakeMeetupClient();
-  }
-
-  @Provides
-  @Singleton
-  MeetupClient meetupClient(FakeMeetupClient fakeMeetupClient) {
-    return fakeMeetupClient;
-  }
-
-  @Provides
-  @Singleton
-  FakeMeetupsFactory fakeMeetupsFactory() {
-    return new FakeMeetupsFactory();
-  }
-
-  @Provides
-  @Singleton
-  MeetupsFactory meetupsFactory(FakeMeetupsFactory fakeMeetupsFactory) {
-    return fakeMeetupsFactory;
-  }
 }

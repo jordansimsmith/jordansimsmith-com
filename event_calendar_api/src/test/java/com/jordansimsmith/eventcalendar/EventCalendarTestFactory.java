@@ -1,8 +1,6 @@
 package com.jordansimsmith.eventcalendar;
 
 import com.jordansimsmith.dynamodb.DynamoDbTestModule;
-import com.jordansimsmith.time.ClockTestModule;
-import com.jordansimsmith.time.FakeClock;
 import dagger.BindsInstance;
 import dagger.Component;
 import java.net.URI;
@@ -11,18 +9,11 @@ import javax.inject.Singleton;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 @Singleton
-@Component(
-    modules = {ClockTestModule.class, DynamoDbTestModule.class, EventCalendarTestModule.class})
+@Component(modules = {DynamoDbTestModule.class, EventCalendarTestModule.class})
 public interface EventCalendarTestFactory extends EventCalendarFactory {
-  FakeClock fakeClock();
-
   DynamoDbClient dynamoDbClient();
 
   FakeGoMediaEventClient fakeGoMediaEventClient();
-
-  FakeMeetupClient fakeMeetupClient();
-
-  FakeMeetupsFactory fakeMeetupsFactory();
 
   @Component.Factory
   interface Factory {

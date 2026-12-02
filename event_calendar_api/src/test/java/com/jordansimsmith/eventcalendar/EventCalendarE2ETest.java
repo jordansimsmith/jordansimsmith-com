@@ -22,29 +22,24 @@ public class EventCalendarE2ETest {
   private static final GoMediaStubContainer goMediaStubContainer =
       new GoMediaStubContainer().withNetwork(NETWORK);
 
-  private static final MeetupStubContainer meetupStubContainer =
-      new MeetupStubContainer().withNetwork(NETWORK);
-
   private static final EventCalendarContainer eventCalendarContainer =
       new EventCalendarContainer()
           .withNetwork(NETWORK)
           .withEnv("LAMBDA_DOCKER_NETWORK", NETWORK.getId())
-          .withEnv("EVENT_CALENDAR_GOMEDIA_BASE_URL", goMediaStubContainer.getEndpoint().toString())
-          .withEnv("EVENT_CALENDAR_MEETUP_BASE_URL", meetupStubContainer.getEndpoint().toString());
+          .withEnv(
+              "EVENT_CALENDAR_GOMEDIA_BASE_URL", goMediaStubContainer.getEndpoint().toString());
 
   private final ObjectMapper mapper = new ObjectMapper();
 
   @BeforeAll
   static void setUpBeforeClass() {
     goMediaStubContainer.start();
-    meetupStubContainer.start();
     eventCalendarContainer.start();
   }
 
   @AfterAll
   static void tearDownAfterClass() {
     eventCalendarContainer.stop();
-    meetupStubContainer.stop();
     goMediaStubContainer.stop();
     NETWORK.close();
   }

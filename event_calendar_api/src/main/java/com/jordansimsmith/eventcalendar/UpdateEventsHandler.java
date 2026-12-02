@@ -4,7 +4,6 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.ScheduledEvent;
 import com.google.common.annotations.VisibleForTesting;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -18,8 +17,6 @@ public class UpdateEventsHandler implements RequestHandler<ScheduledEvent, Void>
 
   private final DynamoDbTable<EventCalendarItem> eventCalendarTable;
   private final GoMediaEventClient goMediaEventClient;
-  private final MeetupClient meetupClient;
-  private final MeetupsFactory meetupsFactory;
 
   public UpdateEventsHandler() {
     this(EventCalendarFactory.create());
@@ -29,8 +26,6 @@ public class UpdateEventsHandler implements RequestHandler<ScheduledEvent, Void>
   UpdateEventsHandler(EventCalendarFactory factory) {
     this.eventCalendarTable = factory.eventCalendarTable();
     this.goMediaEventClient = factory.goMediaEventClient();
-    this.meetupClient = factory.meetupClient();
-    this.meetupsFactory = factory.meetupsFactory();
   }
 
   @Override
@@ -44,11 +39,8 @@ public class UpdateEventsHandler implements RequestHandler<ScheduledEvent, Void>
   }
 
   private Void doHandleRequest() {
-    // find and combine all events from various sources
-    var allEvents = new ArrayList<EventCalendarItem>();
-    allEvents.addAll(findGoMediaEvents());
-    allEvents.addAll(findMeetupEvents());
-    var eventsByPk = allEvents.stream().collect(Collectors.groupingBy(EventCalendarItem::getPk));
+    var eventsByPk =
+        findGoMediaEvents().stream().collect(Collectors.groupingBy(EventCalendarItem::getPk));
 
     // process each PK separately
     for (var entry : eventsByPk.entrySet()) {
@@ -96,27 +88,5 @@ public class UpdateEventsHandler implements RequestHandler<ScheduledEvent, Void>
                     goMediaEvent.eventInfo(),
                     goMediaEvent.startTime()))
         .toList();
-  }
-
-  private List<EventCalendarItem> findMeetupEvents() {
-    var allEvents = new ArrayList<EventCalendarItem>();
-    var meetupGroups = meetupsFactory.findMeetupGroups();
-
-    for (var group : meetupGroups) {
-      var meetupEvents = meetupClient.findEvents(group.meetupGroupUrl());
-
-      for (var meetupEvent : meetupEvents) {
-        var item =
-            EventCalendarItem.createMeetupEvent(
-                group.meetupGroupUrl().toString(),
-                meetupEvent.title(),
-                meetupEvent.eventUrl(),
-                meetupEvent.startTime(),
-                meetupEvent.location());
-        allEvents.add(item);
-      }
-    }
-
-    return allEvents;
   }
 }

@@ -9,7 +9,6 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
 public class EventCalendarItem {
   public static final String DELIMITER = "#";
   public static final String STADIUM_PREFIX = "STADIUM" + DELIMITER;
-  public static final String MEETUP_GROUP_PREFIX = "MEETUP_GROUP" + DELIMITER;
   public static final String EVENT_PREFIX = "EVENT" + DELIMITER;
 
   private static final String PK = "pk";
@@ -19,8 +18,6 @@ public class EventCalendarItem {
   private static final String EVENT_INFO = "event_info";
   private static final String TIMESTAMP = "timestamp";
   private static final String STADIUM_URL = "stadium_url";
-  private static final String MEETUP_GROUP_URL = "meetup_group_url";
-  private static final String LOCATION = "location";
 
   private String pk;
   private String sk;
@@ -29,8 +26,6 @@ public class EventCalendarItem {
   private String eventInfo;
   private Instant timestamp;
   private String stadiumUrl;
-  private String meetupGroupUrl;
-  private String location;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
@@ -98,24 +93,6 @@ public class EventCalendarItem {
     this.stadiumUrl = stadiumUrl;
   }
 
-  @DynamoDbAttribute(MEETUP_GROUP_URL)
-  public String getMeetupGroupUrl() {
-    return meetupGroupUrl;
-  }
-
-  public void setMeetupGroupUrl(String meetupGroupUrl) {
-    this.meetupGroupUrl = meetupGroupUrl;
-  }
-
-  @DynamoDbAttribute(LOCATION)
-  public String getLocation() {
-    return location;
-  }
-
-  public void setLocation(String location) {
-    this.location = location;
-  }
-
   @Override
   public String toString() {
     return "EventCalendarItem{"
@@ -139,12 +116,6 @@ public class EventCalendarItem {
         + ", stadiumUrl='"
         + stadiumUrl
         + '\''
-        + ", meetupGroupUrl='"
-        + meetupGroupUrl
-        + '\''
-        + ", location='"
-        + location
-        + '\''
         + '}';
   }
 
@@ -158,23 +129,16 @@ public class EventCalendarItem {
         && Objects.equals(eventUrl, that.eventUrl)
         && Objects.equals(eventInfo, that.eventInfo)
         && Objects.equals(timestamp, that.timestamp)
-        && Objects.equals(stadiumUrl, that.stadiumUrl)
-        && Objects.equals(meetupGroupUrl, that.meetupGroupUrl)
-        && Objects.equals(location, that.location);
+        && Objects.equals(stadiumUrl, that.stadiumUrl);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(
-        pk, sk, title, eventUrl, eventInfo, timestamp, stadiumUrl, meetupGroupUrl, location);
+    return Objects.hash(pk, sk, title, eventUrl, eventInfo, timestamp, stadiumUrl);
   }
 
   public static String formatStadiumEventPk(String stadiumUrl) {
     return STADIUM_PREFIX + stadiumUrl;
-  }
-
-  public static String formatMeetupEventPk(String meetupGroupUrl) {
-    return MEETUP_GROUP_PREFIX + meetupGroupUrl;
   }
 
   public static String formatSk(String eventUrl) {
@@ -191,22 +155,6 @@ public class EventCalendarItem {
     eventCalendarItem.setEventInfo(eventInfo);
     eventCalendarItem.setTimestamp(timestamp);
     eventCalendarItem.setStadiumUrl(stadiumUrl);
-    eventCalendarItem.setMeetupGroupUrl(null);
-    eventCalendarItem.setLocation(null);
-    return eventCalendarItem;
-  }
-
-  public static EventCalendarItem createMeetupEvent(
-      String meetupGroupUrl, String title, String eventUrl, Instant timestamp, String location) {
-    var eventCalendarItem = new EventCalendarItem();
-    eventCalendarItem.setPk(formatMeetupEventPk(meetupGroupUrl));
-    eventCalendarItem.setSk(formatSk(eventUrl));
-    eventCalendarItem.setTitle(title);
-    eventCalendarItem.setEventUrl(eventUrl);
-    eventCalendarItem.setEventInfo(null);
-    eventCalendarItem.setTimestamp(timestamp);
-    eventCalendarItem.setMeetupGroupUrl(meetupGroupUrl);
-    eventCalendarItem.setLocation(location);
     return eventCalendarItem;
   }
 }
