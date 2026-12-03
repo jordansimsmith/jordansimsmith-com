@@ -220,7 +220,7 @@ public class ReportAccumulator {
 
     var revenueByMonth = new ArrayList<ReportPayload.RevenueByMonth>();
     var month = monthMap.firstKey();
-    var lastMonth = monthMap.lastKey();
+    var lastMonth = YearMonth.from(generationDate);
     while (!month.isAfter(lastMonth)) {
       var accumulator = monthMap.get(month);
       revenueByMonth.add(
@@ -237,15 +237,22 @@ public class ReportAccumulator {
     var allWeeks = new TreeSet<LocalDate>();
     allWeeks.addAll(addedByWeek.keySet());
     allWeeks.addAll(soldByWeek.keySet());
+    if (allWeeks.isEmpty()) {
+      return List.of();
+    }
 
-    return allWeeks.stream()
-        .map(
-            week ->
-                new ReportPayload.IntakeVsSalesByWeek(
-                    week.toString(),
-                    addedByWeek.getOrDefault(week, 0),
-                    soldByWeek.getOrDefault(week, 0)))
-        .toList();
+    var intakeVsSalesByWeek = new ArrayList<ReportPayload.IntakeVsSalesByWeek>();
+    var week = allWeeks.first();
+    var lastWeek = generationDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    while (!week.isAfter(lastWeek)) {
+      intakeVsSalesByWeek.add(
+          new ReportPayload.IntakeVsSalesByWeek(
+              week.toString(),
+              addedByWeek.getOrDefault(week, 0),
+              soldByWeek.getOrDefault(week, 0)));
+      week = week.plusWeeks(1);
+    }
+    return intakeVsSalesByWeek;
   }
 
   private LocalDate weekStartOf(Instant instant) {

@@ -9,6 +9,7 @@ import com.jordansimsmith.tcginventory.inventory.client.UnitStatus;
 import com.jordansimsmith.tcginventory.orders.client.OrderState;
 import com.jordansimsmith.tcginventory.orders.client.OrderSummary;
 import com.jordansimsmith.tcginventory.orders.client.OrderSummaryRow;
+import com.jordansimsmith.tcginventory.reports.client.ReportPayload;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -877,6 +878,23 @@ public class ReportAccumulatorTest {
   }
 
   @Test
+  void toRevenueByMonthShouldIncludeZeroMonthsThroughGenerationMonthAcrossYearBoundary() {
+    // arrange
+    var accumulator = new ReportAccumulator(Instant.parse("2023-01-31T12:00:00Z"));
+    accumulator.addOrder(createOrder("fulfilled", "3.00", Instant.parse("2022-12-15T00:00:00Z")));
+
+    // act
+    var result = accumulator.toRevenueByMonth();
+
+    // assert
+    assertThat(result)
+        .containsExactly(
+            new ReportPayload.RevenueByMonth("2022-12", "3.00", 1),
+            new ReportPayload.RevenueByMonth("2023-01", "0", 0),
+            new ReportPayload.RevenueByMonth("2023-02", "0", 0));
+  }
+
+  @Test
   void toRevenueByMonthShouldReturnEmptyWhenNoOrders() {
     // arrange
     var accumulator = new ReportAccumulator(GENERATION_TIME);
@@ -1028,6 +1046,45 @@ public class ReportAccumulatorTest {
     assertThat(result).hasSize(2);
     assertThat(result.get(0).weekStart()).isEqualTo("2023-11-06");
     assertThat(result.get(1).weekStart()).isEqualTo("2023-11-13");
+  }
+
+  @Test
+  void toIntakeVsSalesByWeekShouldIncludeZeroWeeksThroughGenerationWeekAcrossDaylightSaving() {
+    // arrange
+    var accumulator = new ReportAccumulator(Instant.parse("2023-10-08T11:30:00Z"));
+    var createdAt = Instant.parse("2023-09-17T12:30:00Z");
+    var soldAt = Instant.parse("2023-10-01T11:30:00Z");
+    accumulator.addSku(createSku("sku1", "1.00"), List.of(createUnit("sold", createdAt, soldAt)));
+
+    // act
+    var result = accumulator.toIntakeVsSalesByWeek();
+
+    // assert
+    assertThat(result)
+        .containsExactly(
+            new ReportPayload.IntakeVsSalesByWeek("2023-09-18", 1, 0),
+            new ReportPayload.IntakeVsSalesByWeek("2023-09-25", 0, 0),
+            new ReportPayload.IntakeVsSalesByWeek("2023-10-02", 0, 1),
+            new ReportPayload.IntakeVsSalesByWeek("2023-10-09", 0, 0));
+  }
+
+  @Test
+  void toIntakeVsSalesByWeekShouldIncludeZeroWeeksAcrossYearBoundary() {
+    // arrange
+    var accumulator = new ReportAccumulator(Instant.parse("2024-01-07T11:30:00Z"));
+    accumulator.addSku(
+        createSku("sku1", "1.00"),
+        List.of(createUnit("in_stock", Instant.parse("2023-12-24T11:30:00Z"))));
+
+    // act
+    var result = accumulator.toIntakeVsSalesByWeek();
+
+    // assert
+    assertThat(result)
+        .containsExactly(
+            new ReportPayload.IntakeVsSalesByWeek("2023-12-25", 1, 0),
+            new ReportPayload.IntakeVsSalesByWeek("2024-01-01", 0, 0),
+            new ReportPayload.IntakeVsSalesByWeek("2024-01-08", 0, 0));
   }
 
   @Test

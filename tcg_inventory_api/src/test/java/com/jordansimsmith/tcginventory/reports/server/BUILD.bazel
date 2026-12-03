@@ -10,6 +10,7 @@ java_test_suite(
     deps = [
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/inventory/client",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/orders/client",
+        "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/reports/client",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/reports/server",
         "@maven//:org_assertj_assertj_core",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
