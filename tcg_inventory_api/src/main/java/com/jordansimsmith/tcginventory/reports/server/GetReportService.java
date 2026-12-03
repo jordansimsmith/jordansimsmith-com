@@ -41,7 +41,7 @@ public class GetReportService {
     }
 
     var payload = deserialize(report.getReport());
-    var stale = clock.now().isAfter(report.getUpdatedAt().plus(Duration.ofHours(24)));
+    var stale = clock.now().isAfter(report.getUpdatedAt().plus(Duration.ofHours(1)));
     return new GetReportResponse(
         report.getUpdatedAt().getEpochSecond(), stale, generation, payload);
   }

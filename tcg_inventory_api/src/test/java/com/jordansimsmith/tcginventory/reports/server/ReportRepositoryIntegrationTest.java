@@ -570,16 +570,16 @@ class ReportRepositoryIntegrationTest {
     var service = new GetReportService(reportRepository, new ObjectMapper(), clock);
 
     // act / assert
-    clock.setTime(updatedAt.plusSeconds(86_399));
+    clock.setTime(updatedAt.plusSeconds(3_599));
     assertThat(service.getReport(new RequestContext("alice"), new GetReportRequest()).stale())
         .isFalse();
-    clock.setTime(updatedAt.plusSeconds(86_400));
+    clock.setTime(updatedAt.plusSeconds(3_600));
     var atBoundary = service.getReport(new RequestContext("alice"), new GetReportRequest());
     assertThat(atBoundary.stale()).isFalse();
     assertThat(atBoundary.generatedAt()).isEqualTo(updatedAt.getEpochSecond());
     assertThat(atBoundary.generation()).isNull();
     assertThat(atBoundary.report()).isEqualTo(emptyPayload());
-    clock.setTime(updatedAt.plusSeconds(86_401));
+    clock.setTime(updatedAt.plusSeconds(3_601));
     assertThat(service.getReport(new RequestContext("alice"), new GetReportRequest()).stale())
         .isTrue();
     assertThatThrownBy(() -> service.getReport(new RequestContext("bob"), new GetReportRequest()))
