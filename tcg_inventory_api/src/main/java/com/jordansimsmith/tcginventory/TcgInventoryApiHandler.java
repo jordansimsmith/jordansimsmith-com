@@ -48,6 +48,9 @@ import com.jordansimsmith.tcginventory.scans.client.DeleteScanRowRequest;
 import com.jordansimsmith.tcginventory.scans.client.FindScansRequest;
 import com.jordansimsmith.tcginventory.scans.client.GetScanRequest;
 import com.jordansimsmith.tcginventory.scans.client.IdentifyScanRequest;
+import com.jordansimsmith.tcginventory.sifts.client.CreateSiftRequest;
+import com.jordansimsmith.tcginventory.sifts.client.FindSiftsRequest;
+import com.jordansimsmith.tcginventory.sifts.client.GetSiftRequest;
 
 public class TcgInventoryApiHandler
     implements RequestHandler<APIGatewayProxyRequestEvent, APIGatewayV2HTTPResponse> {
@@ -211,6 +214,13 @@ public class TcgInventoryApiHandler
                 IdentifyScanRequest.class,
                 factory.scanService()::identifyScan,
                 202)
+            .post(
+                "/sifts",
+                RequestBinding.forType(CreateSiftRequest.class).textBody("csv"),
+                factory.siftService()::createSift,
+                201)
+            .get("/sifts", FindSiftsRequest.class, factory.siftService()::findSifts, 200)
+            .get("/sifts/{sift_id}", GetSiftRequest.class, factory.siftService()::getSift, 200)
             .build();
   }
 

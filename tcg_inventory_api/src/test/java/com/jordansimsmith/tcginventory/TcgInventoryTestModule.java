@@ -25,6 +25,7 @@ import com.jordansimsmith.tcginventory.publish.server.PublishModule;
 import com.jordansimsmith.tcginventory.reports.server.ReportsModule;
 import com.jordansimsmith.tcginventory.scans.server.ScanImages;
 import com.jordansimsmith.tcginventory.scans.server.ScansModule;
+import com.jordansimsmith.tcginventory.sifts.server.SiftsModule;
 import dagger.Module;
 import dagger.Provides;
 import java.net.URI;
@@ -45,6 +46,7 @@ import software.amazon.awssdk.services.sqs.SqsClient;
       ReportsModule.class,
       PublishModule.class,
       ImportsModule.class,
+      SiftsModule.class,
       ScansModule.class
     })
 public class TcgInventoryTestModule {

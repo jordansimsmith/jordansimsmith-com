@@ -75,7 +75,10 @@ public class SiftReadRepository {
       requestBuilder.exclusiveStartKey(exclusiveStartKey);
     }
 
-    var page = siftTable.query(requestBuilder.build()).iterator().next();
+    var page = siftTable.query(requestBuilder.build()).stream().findFirst().orElse(null);
+    if (page == null) {
+      return new SiftPage(List.of(), null);
+    }
     return new SiftPage(page.items(), page.lastEvaluatedKey());
   }
 

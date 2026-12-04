@@ -198,6 +198,9 @@ module "java_api" {
     find_imports                = { path = "imports", method = "GET", lambda = "api" }
     get_import                  = { path = "imports/{import_id}", method = "GET", lambda = "api" }
     delete_import               = { path = "imports/{import_id}", method = "DELETE", lambda = "api" }
+    create_sift                 = { path = "sifts", method = "POST", lambda = "api" }
+    find_sifts                  = { path = "sifts", method = "GET", lambda = "api" }
+    get_sift                    = { path = "sifts/{sift_id}", method = "GET", lambda = "api" }
     confirm_import              = { path = "imports/{import_id}/confirm", method = "POST", lambda = "api" }
     create_scan                 = { path = "scans", method = "POST", lambda = "api" }
     find_scans                  = { path = "scans", method = "GET", lambda = "api" }

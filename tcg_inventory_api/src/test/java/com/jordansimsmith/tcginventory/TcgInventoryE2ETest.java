@@ -166,8 +166,46 @@ public class TcgInventoryE2ETest {
         .isEqualTo(
             objectMapper.readTree(
                 """
-                {"id":"pokemon_jp","display_name":"Pokémon (JP)","external_source":"tcgplayer","language":"ja","scanning_enabled":true,"csv_import_enabled":false,"default_finish_id":"normal","finishes":[{"id":"normal","display_name":"Normal"},{"id":"holofoil","display_name":"Holofoil"}],"scan_review_image_regions":[{"id":"set_and_number","display_name":"Set and number","x":0.0,"y":0.85,"width":0.5,"height":0.15},{"id":"artwork_stamps_left","display_name":"Left artwork stamps","x":0.0,"y":0.3,"width":0.48,"height":0.28},{"id":"artwork_stamps_right","display_name":"Right artwork stamps","x":0.52,"y":0.3,"width":0.48,"height":0.28},{"id":"lower_right_stamp_and_foil","display_name":"Lower-right stamp and foil","x":0.42,"y":0.54,"width":0.58,"height":0.35}]}
+                {"id":"pokemon_jp","display_name":"Pokémon (JP)","external_source":"tcgplayer","language":"ja","scanning_enabled":true,"csv_import_enabled":false,"sifting_enabled":false,"default_finish_id":"normal","finishes":[{"id":"normal","display_name":"Normal"},{"id":"holofoil","display_name":"Holofoil"}],"scan_review_image_regions":[{"id":"set_and_number","display_name":"Set and number","x":0.0,"y":0.85,"width":0.5,"height":0.15},{"id":"artwork_stamps_left","display_name":"Left artwork stamps","x":0.0,"y":0.3,"width":0.48,"height":0.28},{"id":"artwork_stamps_right","display_name":"Right artwork stamps","x":0.52,"y":0.3,"width":0.48,"height":0.28},{"id":"lower_right_stamp_and_foil","display_name":"Lower-right stamp and foil","x":0.42,"y":0.54,"width":0.58,"height":0.35}]}
                 """));
+
+    // arrange / act - create and read a sift
+    var siftUser = "sift-route-e2e";
+    var siftCsv =
+        "Name,Set code,Set name,Collector number,Foil,Quantity,Scryfall ID,Purchase price,Purchase"
+            + " price currency\n"
+            + "Test Hit,DOM,Dominaria,1,Normal,1,"
+            + HIT_SCRYFALL_ID
+            + ",10.00,USD\n"
+            + "Test Card B,DOM,Dominaria,169,Normal,1,"
+            + SCRYFALL_ID
+            + ",0.25,USD\n";
+    var createSiftResponse =
+        sendCsvAsUser(
+            "/sifts?operation_id=route-e2e&game=mtg&filename=sift.csv&price_threshold=0.25",
+            siftCsv,
+            siftUser);
+    assertThat(createSiftResponse.statusCode()).isEqualTo(201);
+    var siftId = objectMapper.readTree(createSiftResponse.body()).get("sift_id").asText();
+    var siftsResponse = sendAsUser("GET", "/sifts?limit=10", "", siftUser);
+    var siftDetailResponse = sendAsUser("GET", "/sifts/" + siftId, "", siftUser);
+
+    // assert
+    assertThat(siftsResponse.statusCode()).isEqualTo(200);
+    var sifts = objectMapper.readTree(siftsResponse.body()).get("sifts");
+    assertThat(sifts).hasSize(1);
+    assertThat(sifts.get(0).get("sift_id").asText()).isEqualTo(siftId);
+    assertThat(siftDetailResponse.statusCode()).isEqualTo(200);
+    var siftDetails = objectMapper.readTree(siftDetailResponse.body());
+    assertThat(siftDetails.get("filename").asText()).isEqualTo("sift.csv");
+    assertThat(siftDetails.get("row_count").asInt()).isEqualTo(2);
+    assertThat(siftDetails.get("price_threshold").asText()).isEqualTo("0.25");
+    assertThat(siftDetails.get("rows")).hasSize(2);
+    assertThat(siftDetails.get("rows").get(0).get("name").asText()).isEqualTo("Test Card B");
+    assertThat(siftDetails.get("rows").get(0).get("purchase_price").asText()).isEqualTo("0.25");
+    assertThat(siftDetails.get("rows").get(0).get("image_urls").get("normal").asText())
+        .contains(SCRYFALL_ID);
+    assertThat(siftDetails.get("rows").get(1).get("name").asText()).isEqualTo("Test Hit");
 
     // arrange / act - create and read a scan through the existing scan routes
     var scanUser = "scan-read-e2e";
@@ -237,16 +275,8 @@ public class TcgInventoryE2ETest {
 
     // act - upload csv (two hit copies + one cheap card)
     var importResponse =
-        httpClient.send(
-            HttpRequest.newBuilder()
-                .uri(
-                    URI.create(
-                        apiUrl + "/imports?operation_id=e2e-main&game=mtg&filename=test.csv"))
-                .header("Authorization", AUTH_HEADER)
-                .header("content-type", "text/csv")
-                .POST(HttpRequest.BodyPublishers.ofString(CSV_BODY))
-                .build(),
-            HttpResponse.BodyHandlers.ofString());
+        sendCsvAsUser(
+            "/imports?operation_id=e2e-main&game=mtg&filename=test.csv", CSV_BODY, "jordan");
     assertThat(importResponse.statusCode()).isEqualTo(200);
     var importBody = objectMapper.readTree(importResponse.body());
     var importId = importBody.get("import_id").asText();
@@ -618,16 +648,10 @@ public class TcgInventoryE2ETest {
     // act - upload a cheap csv to create a new audit entry via confirm
     assertThat(patch("/pricing", "{\"price_floor\":0.25}").statusCode()).isEqualTo(200);
     var importResponse2 =
-        httpClient.send(
-            HttpRequest.newBuilder()
-                .uri(
-                    URI.create(
-                        apiUrl + "/imports?operation_id=e2e-cheap&game=mtg&filename=test2.csv"))
-                .header("Authorization", AUTH_HEADER)
-                .header("content-type", "text/csv")
-                .POST(HttpRequest.BodyPublishers.ofString(CHEAP_CSV_BODY))
-                .build(),
-            HttpResponse.BodyHandlers.ofString());
+        sendCsvAsUser(
+            "/imports?operation_id=e2e-cheap&game=mtg&filename=test2.csv",
+            CHEAP_CSV_BODY,
+            "jordan");
     assertThat(importResponse2.statusCode()).isEqualTo(200);
     var importBody2 = objectMapper.readTree(importResponse2.body());
     var importId2 = importBody2.get("import_id").asText();
@@ -679,6 +703,22 @@ public class TcgInventoryE2ETest {
             .header("Authorization", authorization)
             .header("Content-Type", "application/json")
             .method(method, HttpRequest.BodyPublishers.ofString(body))
+            .build(),
+        HttpResponse.BodyHandlers.ofString());
+  }
+
+  private HttpResponse<String> sendCsvAsUser(String path, String body, String user)
+      throws IOException, InterruptedException {
+    var authorization =
+        "Basic "
+            + Base64.getEncoder()
+                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
+    return httpClient.send(
+        HttpRequest.newBuilder()
+            .uri(URI.create(apiUrl + path))
+            .header("Authorization", authorization)
+            .header("Content-Type", "text/csv")
+            .POST(HttpRequest.BodyPublishers.ofString(body))
             .build(),
         HttpResponse.BodyHandlers.ofString());
   }

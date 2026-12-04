@@ -23,6 +23,7 @@ import com.jordansimsmith.tcginventory.reports.client.ReportService;
 import com.jordansimsmith.tcginventory.reports.server.ReportMessageHandler;
 import com.jordansimsmith.tcginventory.scans.client.ScanService;
 import com.jordansimsmith.tcginventory.scans.server.ScanConfirmationMessageHandler;
+import com.jordansimsmith.tcginventory.sifts.client.SiftService;
 import com.jordansimsmith.time.Clock;
 import com.jordansimsmith.ulid.UlidGenerator;
 import dagger.Component;
@@ -71,6 +72,8 @@ public interface TcgInventoryFactory {
   InventoryService inventoryService();
 
   ImportService importService();
+
+  SiftService siftService();
 
   AppraisalMessageHandler appraisalMessageHandler();
 

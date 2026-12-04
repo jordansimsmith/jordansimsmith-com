@@ -185,6 +185,7 @@ root_resources = {
     "fetchtcg": {"path": "fetchtcg"},
     "pricing": {"path": "pricing"},
     "imports": {"path": "imports"},
+    "sifts": {"path": "sifts"},
     "scans": {"path": "scans"},
     "publish": {"path": "publish"},
     "reports": {"path": "reports"},
@@ -204,6 +205,7 @@ child_resources = {
     },
     "pricing_reprice": {"parent": "pricing", "path": "reprice"},
     "import_detail": {"parent": "imports", "path": "{import_id}"},
+    "sift_detail": {"parent": "sifts", "path": "{sift_id}"},
     "import_confirm": {"parent": "import_detail", "path": "confirm"},
     "import_rows": {"parent": "import_detail", "path": "rows"},
     "import_row_detail": {"parent": "import_rows", "path": "{position}"},
@@ -282,6 +284,18 @@ endpoints = {
     "create_import": {
         "resource": "imports",
         "method": "POST",
+    },
+    "create_sift": {
+        "resource": "sifts",
+        "method": "POST",
+    },
+    "find_sifts": {
+        "resource": "sifts",
+        "method": "GET",
+    },
+    "get_sift": {
+        "resource": "sift_detail",
+        "method": "GET",
     },
     "find_imports": {
         "resource": "imports",

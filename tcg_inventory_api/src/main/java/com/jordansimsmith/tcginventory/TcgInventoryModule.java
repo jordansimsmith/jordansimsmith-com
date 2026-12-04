@@ -26,6 +26,7 @@ import com.jordansimsmith.tcginventory.publish.server.PublishModule;
 import com.jordansimsmith.tcginventory.reports.server.ReportsModule;
 import com.jordansimsmith.tcginventory.scans.server.ScanImages;
 import com.jordansimsmith.tcginventory.scans.server.ScansModule;
+import com.jordansimsmith.tcginventory.sifts.server.SiftsModule;
 import com.jordansimsmith.time.ClockModule;
 import com.jordansimsmith.ulid.UlidModule;
 import dagger.Module;
@@ -50,6 +51,7 @@ import software.amazon.awssdk.services.sqs.SqsClient;
       GamesModule.class,
       InventoryModule.class,
       ImportsModule.class,
+      SiftsModule.class,
       ListingsModule.class,
       CatalogModule.class,
       ScansModule.class,
