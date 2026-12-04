@@ -37,6 +37,8 @@ export function SiftsPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const selectedGame = games.find(({ id }) => id === game) ?? null;
+  const canSift = selectedGame?.sifting_enabled ?? false;
 
   useEffect(() => {
     let cancelled = false;
@@ -82,7 +84,14 @@ export function SiftsPage() {
   }
 
   async function handleCreate() {
-    if (!file || !game || submitting || priceThreshold.trim() === '') return;
+    if (
+      !file ||
+      !game ||
+      !canSift ||
+      submitting ||
+      priceThreshold.trim() === ''
+    )
+      return;
     setSubmitting(true);
     operationId.current ??= crypto.randomUUID();
     try {
@@ -121,12 +130,12 @@ export function SiftsPage() {
                 <Select
                   label="Game"
                   value={game}
-                  data={siftGames.map(({ id, display_name }) => ({
+                  data={games.map(({ id, display_name }) => ({
                     value: id,
                     label: display_name,
                   }))}
-                  placeholder="No games available"
-                  disabled={submitting || siftGames.length === 0}
+                  placeholder="Select game"
+                  disabled={submitting || games.length === 0}
                   onChange={(value) => {
                     if (value !== game) {
                       setFile(null);
@@ -138,11 +147,17 @@ export function SiftsPage() {
                 />
                 <FileInput
                   label="CSV export"
-                  placeholder="CSV export"
+                  placeholder={
+                    canSift
+                      ? 'CSV export'
+                      : game === null
+                        ? 'Select game first'
+                        : 'Unavailable for this game'
+                  }
                   value={file}
                   accept=".csv,text/csv"
                   clearable
-                  disabled={!game || submitting}
+                  disabled={!canSift || submitting}
                   onChange={(value) => {
                     setFile(value);
                     operationId.current = null;
@@ -153,7 +168,7 @@ export function SiftsPage() {
                   inputMode="decimal"
                   autoComplete="off"
                   value={priceThreshold}
-                  disabled={!game || submitting}
+                  disabled={!canSift || submitting}
                   onChange={(event) => {
                     setPriceThreshold(event.currentTarget.value);
                     operationId.current = null;
@@ -163,7 +178,7 @@ export function SiftsPage() {
                   className={classes.create}
                   onClick={handleCreate}
                   loading={submitting}
-                  disabled={!game || !file || priceThreshold.trim() === ''}
+                  disabled={!canSift || !file || priceThreshold.trim() === ''}
                 >
                   Create sift
                 </Button>

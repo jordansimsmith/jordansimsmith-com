@@ -21,9 +21,9 @@ const WORKSPACE_LINKS = [
   { label: 'Inventory', to: '/inventory', icon: IconCards },
   { label: 'Publish', to: '/publish', icon: IconUpload },
   { label: 'Pricing', to: '/pricing', icon: IconCoin },
+  { label: 'Sift', to: '/sifts', icon: IconFilter },
   { label: 'Scans', to: '/scans', icon: IconCamera },
   { label: 'Imports', to: '/imports', icon: IconFileImport },
-  { label: 'Sift', to: '/sifts', icon: IconFilter },
   { label: 'Orders', to: '/orders', icon: IconPackage },
   { label: 'Reports', to: '/reports', icon: IconChartBar },
 ];

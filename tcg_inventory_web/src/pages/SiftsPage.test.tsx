@@ -57,7 +57,7 @@ describe('SiftsPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows history metadata and offers only sift-enabled games', async () => {
+  it('shows history metadata and disables creation for unsupported games', async () => {
     const user = userEvent.setup();
     renderPage([...games].reverse());
 
@@ -79,7 +79,42 @@ describe('SiftsPage', () => {
       '0.25',
     );
     await user.click(screen.getByRole('textbox', { name: 'Game' }));
-    expect(screen.getAllByRole('option', { hidden: true })).toHaveLength(1);
+    expect(screen.getAllByRole('option', { hidden: true })).toHaveLength(
+      games.length,
+    );
+    await user.click(
+      screen.getByRole('option', { name: 'Pokémon (EN)', hidden: true }),
+    );
+    expect(screen.getByRole('button', { name: 'CSV export' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(screen.getByText('Unavailable for this game')).toBeDefined();
+    expect(screen.getByLabelText('Minimum price (USD)')).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(screen.getByRole('button', { name: 'Create sift' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(apiClient.createSift).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('textbox', { name: 'Game' }));
+    await user.click(
+      screen.getByRole('option', {
+        name: 'Magic: The Gathering',
+        hidden: true,
+      }),
+    );
+    expect(screen.getByRole('button', { name: 'CSV export' })).toHaveProperty(
+      'disabled',
+      false,
+    );
+    expect(screen.getByLabelText('Minimum price (USD)')).toHaveProperty(
+      'disabled',
+      false,
+    );
   });
 
   it('keeps history available when no games support creation', async () => {
@@ -93,7 +128,7 @@ describe('SiftsPage', () => {
     ).toBeDefined();
     expect(screen.getByRole('textbox', { name: 'Game' })).toHaveProperty(
       'disabled',
-      true,
+      false,
     );
     expect(screen.getByRole('button', { name: 'CSV export' })).toHaveProperty(
       'disabled',
