@@ -107,13 +107,14 @@ public class TcgCsvPrintingLookup {
       throws ServiceException {
     var printings = loadPrintings(game, definition);
     var anchor = getPrinting(printings, externalId);
+    var anchorName = normalizeAlternativeName(anchor.name());
     var matches = new ArrayList<CatalogPrinting>();
     if (anchor.availableFinishes().contains(finish)) {
       matches.add(anchor);
     }
     for (var printing : printings.values()) {
       if (!externalId.equals(printing.externalId())
-          && anchor.name().equals(printing.name())
+          && anchorName.equals(normalizeAlternativeName(printing.name()))
           && printing.availableFinishes().contains(finish)) {
         matches.add(printing);
       }
@@ -121,6 +122,10 @@ public class TcgCsvPrintingLookup {
 
     var page = page(matches, limit, continuation);
     return new FindCardAlternativesResponse(page.cards(), page.nextContinuation());
+  }
+
+  private String normalizeAlternativeName(String name) {
+    return name.split(" - |\\(", 2)[0].trim();
   }
 
   private CatalogPrinting getPrinting(Map<String, CatalogPrinting> printings, String externalId)

@@ -26,6 +26,7 @@ import java.io.ByteArrayOutputStream;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -286,6 +287,81 @@ public class SearchCardsServiceIntegrationTest {
   }
 
   @Test
+  void findCardAlternativesShouldIgnoreDashAndParenthesisSuffixes() throws Exception {
+    // arrange
+    publishSnapshot(
+        SNAPSHOT_ID,
+        List.of(group("Ascended Heroes")),
+        List.of(
+            product(1, "Ultra Ball"),
+            product(2, "Ultra Ball - 217"),
+            product(3, "Ultra Ball (161/149)"),
+            product(4, "Ultra Ball (Secret) - 217"),
+            product(5, " Ultra Ball - 217 (Secret)"),
+            product(6, "Ultra Ball - 218", 1, "218", List.of("holofoil")),
+            product(7, "Great Ball - 217"),
+            product(8, "Ultra Ball ex")));
+    var context = new RequestContext("alice");
+
+    for (var anchorId : List.of("1", "2", "3", "4", "5")) {
+      // act
+      var first =
+          findCardAlternativesService.findCardAlternatives(
+              context, new FindCardAlternativesRequest("pokemon", anchorId, "normal", 2, null));
+      var second =
+          findCardAlternativesService.findCardAlternatives(
+              context,
+              new FindCardAlternativesRequest(
+                  "pokemon", anchorId, "normal", 3, first.nextContinuation()));
+
+      // assert
+      assertThat(first.cards()).hasSize(2);
+      assertThat(first.cards().getFirst().externalId()).isEqualTo(anchorId);
+      assertThat(first.nextContinuation()).isNotNull();
+      var cards = new ArrayList<>(first.cards());
+      cards.addAll(second.cards());
+      assertThat(cards)
+          .extracting(card -> card.externalId())
+          .containsExactlyInAnyOrder("1", "2", "3", "4", "5");
+      assertThat(cards)
+          .extracting(card -> card.name())
+          .containsExactlyInAnyOrder(
+              "Ultra Ball",
+              "Ultra Ball - 217",
+              "Ultra Ball (161/149)",
+              "Ultra Ball (Secret) - 217",
+              " Ultra Ball - 217 (Secret)");
+      assertThat(second.nextContinuation()).isNull();
+    }
+  }
+
+  @Test
+  void findCardAlternativesShouldPreserveHyphensAndCardNameVariants() throws Exception {
+    // arrange
+    publishSnapshot(
+        SNAPSHOT_ID,
+        List.of(group("Set")),
+        List.of(
+            product(1, "Ho-Oh"),
+            product(2, "Ho-Oh - 001"),
+            product(3, "Ho-Oh (002)"),
+            product(4, "Ho-Oh ex - 003"),
+            product(5, "Ho-Oh V (004)"),
+            product(6, "Ho")));
+
+    // act
+    var response =
+        findCardAlternativesService.findCardAlternatives(
+            new RequestContext("alice"),
+            new FindCardAlternativesRequest("pokemon", "2", "normal", null, null));
+
+    // assert
+    assertThat(response.cards())
+        .extracting(card -> card.externalId())
+        .containsExactly("2", "1", "3");
+  }
+
+  @Test
   void japanesePokemonCatalogShouldSupportDetailBulkSearchAlternativesAndImages() throws Exception {
     // arrange
     publishSnapshot(
@@ -335,7 +411,7 @@ public class SearchCardsServiceIntegrationTest {
     assertThat(normals.cards()).extracting(card -> card.externalId()).containsExactly("566488");
     assertThat(alternatives.cards())
         .extracting(card -> card.externalId())
-        .containsExactly("566838", "566839");
+        .containsExactly("566838", "566685", "566839");
     assertThat(images.images().getFirst().imageUrls().normal())
         .isEqualTo("https://tcgplayer-cdn.tcgplayer.com/product/566838_in_1000x1000.jpg");
     assertThatThrownBy(
