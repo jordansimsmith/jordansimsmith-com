@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublishStatusProvider } from '../PublishStatusProvider';
 import * as clientModule from '../api/client';
 import type { PublishResponse } from '../api/client';
+import { AppShellLayout } from '../layouts/AppShellLayout';
 import { PublishPage } from './PublishPage';
 
 function publishResponse(
@@ -27,14 +28,18 @@ function publishResponse(
   };
 }
 
-function renderPublishPage() {
+function renderPublishPage(initialPath = '/publish') {
   return render(
     <MantineProvider>
       <Notifications />
-      <MemoryRouter initialEntries={['/publish']}>
+      <MemoryRouter initialEntries={[initialPath]}>
         <PublishStatusProvider>
           <Routes>
             <Route path="/publish" element={<PublishPage />} />
+            <Route
+              path="/inventory"
+              element={<AppShellLayout>Inventory page</AppShellLayout>}
+            />
           </Routes>
         </PublishStatusProvider>
       </MemoryRouter>
@@ -127,6 +132,42 @@ describe('PublishPage', () => {
     expect(
       screen.getByText('No inventory changes needed publishing.'),
     ).toBeDefined();
+  });
+
+  it('refreshes status on every page navigation', async () => {
+    // arrange
+    const getPublishMock = vi
+      .spyOn(clientModule.apiClient, 'getPublish')
+      .mockResolvedValueOnce(publishResponse())
+      .mockResolvedValueOnce(publishResponse({ pending_sku_count: 5 }))
+      .mockResolvedValueOnce(publishResponse({ pending_sku_count: 5 }))
+      .mockResolvedValueOnce(publishResponse({ pending_sku_count: 2 }));
+
+    renderPublishPage('/inventory');
+    await act(async () => {});
+    expect(getPublishMock).toHaveBeenCalledTimes(1);
+
+    // act
+    fireEvent.click(publishLink());
+
+    // assert
+    expect(await screen.findByText('5 SKUs ready to publish')).toBeDefined();
+    expect(getPublishMock).toHaveBeenCalledTimes(2);
+
+    // act
+    fireEvent.click(screen.getByRole('link', { name: 'Inventory' }));
+    await act(async () => {});
+
+    // assert
+    expect(screen.getByText('Inventory page')).toBeDefined();
+    expect(getPublishMock).toHaveBeenCalledTimes(3);
+
+    // act
+    fireEvent.click(publishLink());
+
+    // assert
+    expect(await screen.findByText('2 SKUs ready to publish')).toBeDefined();
+    expect(getPublishMock).toHaveBeenCalledTimes(4);
   });
 
   it('shows remaining SKUs and polls through zero until the run completes', async () => {
@@ -240,7 +281,7 @@ describe('PublishPage', () => {
     });
 
     expect(screen.getByText('Inventory page')).toBeDefined();
-    expect(getPublishMock).toHaveBeenCalledTimes(1);
+    expect(getPublishMock).toHaveBeenCalledTimes(2);
   });
 
   it('clears the attention dot after starting a publish', async () => {

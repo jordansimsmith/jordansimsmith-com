@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { apiClient } from './api/client';
 import type { PublishResponse } from './api/client';
 
@@ -24,6 +25,7 @@ const PublishStatusContext = createContext<PublishStatusContextValue | null>(
 );
 
 export function PublishStatusProvider({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
   const [publish, setPublish] = useState<PublishResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attentionDotVisible, setAttentionDotVisible] = useState(false);
@@ -84,7 +86,7 @@ export function PublishStatusProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+  }, [pathname, refresh]);
 
   const startPublish = useCallback(async () => {
     setAttentionDotVisible(false);
