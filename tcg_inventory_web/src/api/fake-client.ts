@@ -6,6 +6,7 @@ import type {
   Condition,
   ConfirmScanRequest,
   CreateImportResponse,
+  CreateSiftResponse,
   CreateScanRequest,
   CreateScanResponse,
   Finish,
@@ -20,6 +21,8 @@ import type {
   FindScansParams,
   FindScansResponse,
   FindImportsResponse,
+  FindSiftsParams,
+  FindSiftsResponse,
   FindOrdersResponse,
   FindSkusParams,
   FindSkusResponse,
@@ -33,6 +36,9 @@ import type {
   ImportRow,
   ImportStatus,
   ImportSummary,
+  SiftDetail,
+  SiftRow,
+  SiftSummary,
   OrderDetail,
   OrderLine,
   OrderNeighborCard,
@@ -837,6 +843,189 @@ interface FakeImport {
   rows: FakeImportRow[];
   created_at_ms: number;
   confirmation_poll_count?: number;
+}
+
+interface FakeSift extends SiftDetail {
+  created_at_ms: number;
+}
+
+function createFakeSiftRow(
+  position: number,
+  name: string,
+  setCode: string,
+  setName: string,
+  collectorNumber: string,
+  externalId: string,
+  purchasePrice: string | null,
+  finish: Finish = 'normal',
+): SiftRow {
+  return {
+    position,
+    name,
+    set_code: setCode,
+    set_name: setName,
+    collector_number: collectorNumber,
+    finish,
+    external_id: externalId,
+    purchase_price: purchasePrice,
+    image_urls: fakeImageUrls(externalId, name, setCode),
+  };
+}
+
+function createMixedPriceSiftRows(): SiftRow[] {
+  const rows = [
+    createFakeSiftRow(
+      1,
+      'Ponder',
+      'm12',
+      'Magic 2012',
+      '73',
+      'fake-sift-ponder',
+      '0.11',
+    ),
+    createFakeSiftRow(
+      2,
+      'Opt',
+      'dom',
+      'Dominaria',
+      '60',
+      'fake-sift-opt',
+      '0.25',
+    ),
+    createFakeSiftRow(
+      3,
+      'Llanowar Elves',
+      'dom',
+      'Dominaria',
+      '168',
+      'fake-sift-llanowar-elves',
+      '0.55',
+      'foil',
+    ),
+    createFakeSiftRow(
+      4,
+      'Sol Ring',
+      'cmm',
+      'Commander Masters',
+      '396',
+      'fake-sift-sol-ring',
+      '2.10',
+    ),
+    createFakeSiftRow(
+      5,
+      'Arcane Signet',
+      'cmm',
+      'Commander Masters',
+      '388',
+      'fake-sift-arcane-signet',
+      '0.13',
+    ),
+    createFakeSiftRow(
+      6,
+      'Mystic Remora',
+      'dmr',
+      'Dominaria Remastered',
+      '62',
+      'fake-sift-mystic-remora',
+      null,
+    ),
+  ];
+  for (let position = 7; position <= 30; position += 1) {
+    rows.push(
+      createFakeSiftRow(
+        position,
+        `Common Card ${position}`,
+        'dmu',
+        'Dominaria United',
+        String(position),
+        `fake-sift-common-${position}`,
+        '0.08',
+      ),
+    );
+  }
+  return rows;
+}
+
+function createAllBelowThresholdSiftRows(): SiftRow[] {
+  return [
+    createFakeSiftRow(
+      1,
+      'Island',
+      'dmu',
+      'Dominaria United',
+      '265',
+      'fake-sift-island',
+      '0.01',
+    ),
+    createFakeSiftRow(
+      2,
+      'Opt',
+      'dom',
+      'Dominaria',
+      '60',
+      'fake-sift-cheap-opt',
+      '0.10',
+    ),
+    createFakeSiftRow(
+      3,
+      'Ponder',
+      'm12',
+      'Magic 2012',
+      '73',
+      'fake-sift-cheap-ponder',
+      null,
+    ),
+  ];
+}
+
+function createSeedSifts(): FakeSift[] {
+  const now = Date.now();
+  return [
+    {
+      sift_id: 'fake-sift-1',
+      game: 'mtg',
+      filename: 'manabox-all-below.csv',
+      row_count: 3,
+      price_threshold: '0.25',
+      price_currency: 'USD',
+      created_at: Math.floor((now - 2_000) / 1000),
+      rows: createAllBelowThresholdSiftRows(),
+      created_at_ms: now - 2_000,
+    },
+    {
+      sift_id: 'fake-sift-2',
+      game: 'mtg',
+      filename: 'manabox-mixed-prices.csv',
+      row_count: 30,
+      price_threshold: '0.25',
+      price_currency: 'USD',
+      created_at: Math.floor((now - 1_000) / 1000),
+      rows: createMixedPriceSiftRows(),
+      created_at_ms: now - 1_000,
+    },
+  ];
+}
+
+function toSiftSummary(sift: FakeSift): SiftSummary {
+  return {
+    sift_id: sift.sift_id,
+    game: sift.game,
+    filename: sift.filename,
+    row_count: sift.row_count,
+    price_threshold: sift.price_threshold,
+    price_currency: sift.price_currency,
+    created_at: sift.created_at,
+  };
+}
+
+function toSiftDetail(sift: FakeSift): SiftDetail {
+  return {
+    ...toSiftSummary(sift),
+    rows: sift.rows.map((row) => ({
+      ...row,
+      image_urls: { ...row.image_urls },
+    })),
+  };
 }
 
 function createSeedImportRows(count: number): FakeImportRow[] {
@@ -1818,12 +2007,15 @@ export function createFakeClient(): ApiClient {
   const skus = createSeedState();
   const importRecords = createSeedImports();
   const importOperations = new Map<string, CreateImportResponse>();
+  const siftRecords = createSeedSifts();
+  const siftOperations = new Map<string, CreateSiftResponse>();
   const photoUrls = new Map<string, string>([
     ['fake-unit-photo-1', SEEDED_UNIT_PHOTO_URL],
   ]);
   const scans = createSeedScans();
   const orders = createSeedOrders(skus);
   let importCounter = importRecords.length;
+  let siftCounter = siftRecords.length;
   let scanCounter = scans.length + 1;
   let photoCounter = 0;
   // fake intake starts after each game's independently seeded stock
@@ -2213,6 +2405,81 @@ export function createFakeClient(): ApiClient {
       const importRecord = getImportOrThrow(importId);
       progressImportConfirmation(importRecord);
       return toImportDetail(importRecord);
+    },
+
+    async createSift(
+      operationId: string,
+      game: GameId,
+      filename: string | null,
+      _csv: string,
+      priceThreshold: string,
+    ): Promise<CreateSiftResponse> {
+      const previous = siftOperations.get(operationId);
+      if (previous) {
+        return { ...previous };
+      }
+      const gameMetadata = getGame(FAKE_GAMES, game);
+      if (!gameMetadata.sifting_enabled) {
+        throw new Error(`Sifting is unavailable for game: ${game}`);
+      }
+
+      siftCounter += 1;
+      const createdAtMs = Math.max(
+        Date.now(),
+        siftRecords.reduce(
+          (latest, sift) => Math.max(latest, sift.created_at_ms),
+          0,
+        ) + 1,
+      );
+      const siftId = `fake-sift-${siftCounter}`;
+      const rows = createMixedPriceSiftRows();
+      siftRecords.push({
+        sift_id: siftId,
+        game,
+        filename,
+        row_count: rows.length,
+        price_threshold: priceThreshold,
+        price_currency: 'USD',
+        created_at: Math.floor(createdAtMs / 1000),
+        rows,
+        created_at_ms: createdAtMs,
+      });
+      const response = { sift_id: siftId };
+      siftOperations.set(operationId, response);
+      return { ...response };
+    },
+
+    async findSifts(params?: FindSiftsParams): Promise<FindSiftsResponse> {
+      const limit = params?.limit ?? 20;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new Error('limit must be between 1 and 100');
+      }
+      const offset = params?.continuation
+        ? Number.parseInt(params.continuation, 10)
+        : 0;
+      if (!Number.isInteger(offset) || offset < 0) {
+        throw new Error('invalid continuation');
+      }
+      const ordered = [...siftRecords].sort(
+        (first, second) => second.created_at_ms - first.created_at_ms,
+      );
+      const page = ordered.slice(offset, offset + limit);
+      const nextOffset = offset + page.length;
+      return {
+        sifts: page.map(toSiftSummary),
+        next_continuation:
+          nextOffset < ordered.length ? String(nextOffset) : null,
+      };
+    },
+
+    async getSift(siftId: string): Promise<SiftDetail> {
+      const sift = siftRecords.find(
+        (candidate) => candidate.sift_id === siftId,
+      );
+      if (!sift) {
+        throw new Error('Not Found');
+      }
+      return toSiftDetail(sift);
     },
 
     async findPhotos(request): Promise<FindPhotosResponse> {

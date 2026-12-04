@@ -150,6 +150,46 @@ export interface FindImportsParams {
   continuation?: string;
 }
 
+export interface SiftSummary {
+  sift_id: string;
+  game: GameId;
+  filename: string | null;
+  row_count: number;
+  price_threshold: string;
+  price_currency: string;
+  created_at: number;
+}
+
+export interface CreateSiftResponse {
+  sift_id: string;
+}
+
+export interface FindSiftsParams {
+  limit?: number;
+  continuation?: string;
+}
+
+export interface FindSiftsResponse {
+  sifts: SiftSummary[];
+  next_continuation: string | null;
+}
+
+export interface SiftRow {
+  position: number;
+  name: string;
+  set_code: string;
+  set_name: string;
+  collector_number: string;
+  finish: Finish;
+  external_id: string;
+  purchase_price: string | null;
+  image_urls: ImageUrls;
+}
+
+export interface SiftDetail extends SiftSummary {
+  rows: SiftRow[];
+}
+
 export interface Photo {
   photo_id: string;
   url: string;
@@ -539,6 +579,15 @@ export interface ApiClient {
   ): Promise<CreateImportResponse>;
   findImports(params?: FindImportsParams): Promise<FindImportsResponse>;
   getImport(importId: string): Promise<ImportDetail>;
+  createSift(
+    operationId: string,
+    game: GameId,
+    filename: string | null,
+    csv: string,
+    priceThreshold: string,
+  ): Promise<CreateSiftResponse>;
+  findSifts(params?: FindSiftsParams): Promise<FindSiftsResponse>;
+  getSift(siftId: string): Promise<SiftDetail>;
   updateImportRow(
     importId: string,
     position: number,

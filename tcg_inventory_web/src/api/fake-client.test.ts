@@ -952,6 +952,117 @@ describe('createFakeClient imports', () => {
   });
 });
 
+describe('createFakeClient sifts', () => {
+  it('seeds mixed and all-below-threshold sifts newest-first', async () => {
+    const client = createFakeClient();
+
+    const page = await client.findSifts({ limit: 1 });
+    expect(page.sifts).toHaveLength(1);
+    expect(page.sifts[0]).toMatchObject({
+      sift_id: 'fake-sift-2',
+      price_threshold: '0.25',
+      price_currency: 'USD',
+      row_count: 30,
+    });
+    expect(page.next_continuation).toBe('1');
+
+    const nextPage = await client.findSifts({
+      limit: 1,
+      continuation: page.next_continuation!,
+    });
+    expect(nextPage.sifts[0].sift_id).toBe('fake-sift-1');
+    expect(nextPage.next_continuation).toBeNull();
+
+    const mixed = await client.getSift(page.sifts[0].sift_id);
+    expect(mixed.rows.map((row) => row.position)).toEqual(
+      Array.from({ length: 30 }, (_, index) => index + 1),
+    );
+    expect(mixed.rows.slice(1, 4).map((row) => row.purchase_price)).toEqual([
+      '0.25',
+      '0.55',
+      '2.10',
+    ]);
+    expect(mixed.rows[5].purchase_price).toBeNull();
+    expect(mixed.rows[6].purchase_price).toBe('0.08');
+    expect(mixed.rows[0].image_urls.normal).toContain('data:image/svg+xml');
+
+    const allBelow = await client.getSift(nextPage.sifts[0].sift_id);
+    expect(allBelow.rows.map((row) => row.purchase_price)).toEqual([
+      '0.01',
+      '0.10',
+      null,
+    ]);
+  });
+
+  it('creates and immediately returns all rows for an uploaded sift', async () => {
+    const client = createFakeClient();
+
+    const created = await client.createSift(
+      'upload-1',
+      'mtg',
+      'bulk.csv',
+      'opaque csv body',
+      '0.30',
+    );
+    const detail = await client.getSift(created.sift_id);
+
+    expect(detail).toMatchObject({
+      sift_id: created.sift_id,
+      game: 'mtg',
+      filename: 'bulk.csv',
+      row_count: 30,
+      price_threshold: '0.30',
+      price_currency: 'USD',
+    });
+    expect(detail.rows).toHaveLength(30);
+    expect(detail.rows[0].purchase_price).toBe('0.11');
+    expect(detail.rows[1].purchase_price).toBe('0.25');
+    expect(detail.rows[5].purchase_price).toBeNull();
+  });
+
+  it('returns the same sift when a creation operation is retried', async () => {
+    const client = createFakeClient();
+
+    const created = await client.createSift(
+      'upload-1',
+      'mtg',
+      'bulk.csv',
+      'csv body',
+      '0.25',
+    );
+    const retried = await client.createSift(
+      'upload-1',
+      'mtg',
+      'other.csv',
+      'different csv',
+      '0.50',
+    );
+    const next = await client.createSift(
+      'upload-2',
+      'mtg',
+      null,
+      'csv body',
+      '0.25',
+    );
+
+    expect(retried).toEqual(created);
+    expect(next.sift_id).not.toBe(created.sift_id);
+    expect((await client.findSifts()).sifts[0].sift_id).toBe(next.sift_id);
+  });
+
+  it('returns copied detail rows and rejects unsupported games and unknown IDs', async () => {
+    const client = createFakeClient();
+    const detail = await client.getSift('fake-sift-2');
+    detail.rows[0].name = 'Changed by caller';
+
+    expect((await client.getSift('fake-sift-2')).rows[0].name).toBe('Ponder');
+    await expect(
+      client.createSift('upload-pokemon', 'pokemon', null, 'csv', '0.25'),
+    ).rejects.toThrow('Sifting is unavailable for game: pokemon');
+    await expect(client.getSift('missing')).rejects.toThrow('Not Found');
+  });
+});
+
 describe('createFakeClient scans', () => {
   afterEach(() => {
     vi.useRealTimers();

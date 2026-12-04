@@ -4,6 +4,7 @@ import type {
   Condition,
   ConfirmScanRequest,
   CreateImportResponse,
+  CreateSiftResponse,
   CreateScanRequest,
   CreateScanResponse,
   GetCardRequest,
@@ -20,6 +21,8 @@ import type {
   FindPhotosRequest,
   FindImportsParams,
   FindImportsResponse,
+  FindSiftsParams,
+  FindSiftsResponse,
   FindOrdersParams,
   FindOrdersResponse,
   FindSkusParams,
@@ -30,6 +33,7 @@ import type {
   GamesResponse,
   GetFetchTcgAccountResponse,
   ImportDetail,
+  SiftDetail,
   OrderDetail,
   PricingResponse,
   PublishResponse,
@@ -177,6 +181,51 @@ export function createHttpClient(): ApiClient {
     async getImport(importId: string): Promise<ImportDetail> {
       const response = await authenticatedFetch(
         `/imports/${encodeURIComponent(importId)}`,
+      );
+      return response.json();
+    },
+
+    async createSift(
+      operationId: string,
+      game: GameId,
+      filename: string | null,
+      csv: string,
+      priceThreshold: string,
+    ): Promise<CreateSiftResponse> {
+      const query = new URLSearchParams({
+        operation_id: operationId,
+        game,
+        price_threshold: priceThreshold,
+      });
+      if (filename !== null) {
+        query.set('filename', filename);
+      }
+      const response = await authenticatedFetch(`/sifts?${query}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/csv' },
+        body: csv,
+      });
+      return response.json();
+    },
+
+    async findSifts(params?: FindSiftsParams): Promise<FindSiftsResponse> {
+      const query = new URLSearchParams();
+      if (params?.limit !== undefined) {
+        query.set('limit', String(params.limit));
+      }
+      if (params?.continuation) {
+        query.set('continuation', params.continuation);
+      }
+      const queryString = query.toString();
+      const response = await authenticatedFetch(
+        queryString ? `/sifts?${queryString}` : '/sifts',
+      );
+      return response.json();
+    },
+
+    async getSift(siftId: string): Promise<SiftDetail> {
+      const response = await authenticatedFetch(
+        `/sifts/${encodeURIComponent(siftId)}`,
       );
       return response.json();
     },

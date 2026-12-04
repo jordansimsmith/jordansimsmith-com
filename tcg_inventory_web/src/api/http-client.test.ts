@@ -615,6 +615,147 @@ describe('http client imports', () => {
   });
 });
 
+describe('http client sifts', () => {
+  beforeEach(() => {
+    fetchSpy.mockReset();
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+    localStorage.clear();
+    setSession('alice', 'pw');
+  });
+
+  afterEach(() => {
+    clearSession();
+  });
+
+  it('posts the CSV body and creation parameters for a sift', async () => {
+    const response = { sift_id: 'sift-1' };
+    const json = vi.fn().mockResolvedValue(response);
+    fetchSpy.mockResolvedValue({ ok: true, json });
+
+    await expect(
+      createHttpClient().createSift(
+        'operation 1',
+        'mtg',
+        'my cards.csv',
+        'csv body',
+        '0.25',
+      ),
+    ).resolves.toEqual(response);
+
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(url).toBe(
+      'https://api.tcg-inventory.jordansimsmith.com/sifts?operation_id=operation+1&game=mtg&price_threshold=0.25&filename=my+cards.csv',
+    );
+    expect(init.method).toBe('POST');
+    expect(init.headers['Content-Type']).toBe('text/csv');
+    expect(init.headers.Authorization).toBe(`Basic ${btoa('alice:pw')}`);
+    expect(init.body).toBe('csv body');
+    expect(json).toHaveBeenCalledTimes(1);
+  });
+
+  it('omits a null filename when creating a sift', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue({ sift_id: 'sift-1' }),
+    });
+
+    await createHttpClient().createSift(
+      'operation-1',
+      'mtg',
+      null,
+      'csv body',
+      '0.25',
+    );
+
+    expect(fetchSpy.mock.calls[0][0]).toBe(
+      'https://api.tcg-inventory.jordansimsmith.com/sifts?operation_id=operation-1&game=mtg&price_threshold=0.25',
+    );
+  });
+
+  it('paginates sift history with optional limit and continuation', async () => {
+    const response = { sifts: [], next_continuation: null };
+    const json = vi.fn().mockResolvedValue(response);
+    fetchSpy.mockResolvedValue({ ok: true, json });
+    const client = createHttpClient();
+
+    await expect(
+      client.findSifts({ limit: 10, continuation: 'next page' }),
+    ).resolves.toEqual(response);
+    await client.findSifts();
+
+    expect(fetchSpy.mock.calls[0][0]).toBe(
+      'https://api.tcg-inventory.jordansimsmith.com/sifts?limit=10&continuation=next+page',
+    );
+    expect(fetchSpy.mock.calls[1][0]).toBe(
+      'https://api.tcg-inventory.jordansimsmith.com/sifts',
+    );
+  });
+
+  it('returns complete sift detail including prices and image URLs', async () => {
+    const detail = {
+      sift_id: 'sift-1',
+      game: 'mtg',
+      filename: null,
+      row_count: 2,
+      price_threshold: '0.25',
+      price_currency: 'USD',
+      created_at: 1700000000,
+      rows: [
+        {
+          position: 1,
+          name: 'Card',
+          set_code: 'dom',
+          set_name: 'Dominaria',
+          collector_number: '1',
+          finish: 'normal',
+          external_id: 'opaque/id',
+          purchase_price: null,
+          image_urls: { small: 'small.jpg', normal: 'normal.jpg' },
+        },
+        {
+          position: 2,
+          name: 'Other Card',
+          set_code: 'm12',
+          set_name: 'Magic 2012',
+          collector_number: '2',
+          finish: 'foil',
+          external_id: 'other/id',
+          purchase_price: '0.2500',
+          image_urls: { small: null, normal: null },
+        },
+      ],
+    };
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(detail),
+    });
+
+    await expect(createHttpClient().getSift('sift/#1')).resolves.toEqual(
+      detail,
+    );
+
+    expect(fetchSpy.mock.calls[0][0]).toBe(
+      'https://api.tcg-inventory.jordansimsmith.com/sifts/sift%2F%231',
+    );
+    expect(fetchSpy.mock.calls[0][1].headers.Authorization).toBe(
+      `Basic ${btoa('alice:pw')}`,
+    );
+  });
+
+  it('surfaces sift request errors through the shared HTTP handling', async () => {
+    fetchSpy.mockResolvedValue({
+      ok: false,
+      status: 404,
+      statusText: 'Not Found',
+      json: vi.fn().mockResolvedValue({ message: 'Not Found' }),
+    });
+
+    await expect(createHttpClient().getSift('missing')).rejects.toThrow(
+      'Not Found',
+    );
+  });
+});
+
 describe('http client catalog', () => {
   beforeEach(() => {
     fetchSpy.mockReset();
