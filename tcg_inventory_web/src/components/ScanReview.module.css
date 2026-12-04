@@ -6,6 +6,8 @@
 }
 
 .queue {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   overflow: hidden;
 }
@@ -16,7 +18,9 @@
 }
 
 .queueList {
-  max-height: 640px;
+  flex: 1;
+  min-height: 0;
+  contain: size;
   overflow-y: auto;
   padding: 4px;
 }
@@ -304,6 +308,8 @@
   }
 
   .queueList {
+    flex: initial;
+    contain: none;
     max-height: 190px;
   }
 
