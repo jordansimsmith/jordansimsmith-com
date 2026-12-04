@@ -159,4 +159,33 @@ describe('SiftDetailPage', () => {
       await screen.findByRole('heading', { name: 'manabox-mixed-prices.csv' }),
     ).toBeDefined();
   });
+
+  it('resets show all on a different sift without refetching when toggling', async () => {
+    // arrange
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'findCardImages');
+    renderDetail();
+    await screen.findByRole('heading', { name: 'manabox-all-below.csv' });
+
+    // act
+    await user.click(screen.getByRole('switch', { name: 'Show all' }));
+    expect(
+      screen.getByRole('listitem', { name: 'Card 1: Island' }),
+    ).toBeDefined();
+    expect(apiClient.getSift).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('link', { name: 'Open second sift' }));
+    await screen.findByRole('heading', { name: 'manabox-mixed-prices.csv' });
+
+    // assert
+    expect(
+      (screen.getByRole('switch', { name: 'Show all' }) as HTMLInputElement)
+        .checked,
+    ).toBe(false);
+    expect(
+      screen.queryByRole('listitem', { name: 'Card 1: Ponder' }),
+    ).toBeNull();
+    expect(screen.getByText('3 to pull')).toBeDefined();
+    expect(apiClient.getSift).toHaveBeenCalledTimes(2);
+    expect(apiClient.findCardImages).not.toHaveBeenCalled();
+  });
 });

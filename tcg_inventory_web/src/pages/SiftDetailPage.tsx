@@ -10,6 +10,7 @@ import {
   CollectionMessage,
 } from '../components/CollectionSurface';
 import { PageHeader } from '../components/PageHeader';
+import { SiftProcessingList } from '../components/SiftProcessingList';
 
 export function SiftDetailPage() {
   const { siftId } = useParams<{ siftId: string }>();
@@ -90,6 +91,9 @@ export function SiftDetailPage() {
             </Group>
           )}
         </Paper>
+        {!loading && sift && (
+          <SiftProcessingList key={sift.sift_id} sift={sift} />
+        )}
       </Stack>
     </AppShellLayout>
   );
