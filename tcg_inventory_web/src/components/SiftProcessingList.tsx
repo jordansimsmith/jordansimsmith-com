@@ -36,7 +36,7 @@ export function SiftProcessingList({ sift }: { sift: SiftDetail }) {
       <Box className={classes.toolbar}>
         <Group justify="space-between" gap="sm" wrap="wrap">
           <Group gap="md" wrap="wrap" aria-label="Sift counts">
-            <Text size="sm" fw={600}>
+            <Text size="sm" fw={500}>
               {counts.matching} to pull
             </Text>
             <Text size="sm" c="dimmed">
@@ -73,7 +73,7 @@ export function SiftProcessingList({ sift }: { sift: SiftDetail }) {
                 key={`skip-${entry.fromPosition}`}
                 className={classes.skip}
               >
-                <Text fw={700}>
+                <Text size="sm" fw={500}>
                   Skip {count} {count === 1 ? 'card' : 'cards'}
                 </Text>
                 <Text size="sm" c="dimmed">
@@ -107,34 +107,31 @@ export function SiftProcessingList({ sift }: { sift: SiftDetail }) {
                   radius="sm"
                 />
               </Box>
-              <Stack gap={4} className={classes.position}>
-                <Text fz={26} fw={700} className={classes.numeric}>
-                  #{row.position}
-                </Text>
-                <Badge
-                  variant="light"
-                  color={
-                    state === 'review'
-                      ? 'yellow'
-                      : state === 'pull'
-                        ? 'green'
-                        : 'gray'
-                  }
-                >
-                  {state === 'review'
-                    ? 'Review'
-                    : state === 'pull'
-                      ? 'Pull'
-                      : 'Excluded'}
-                </Badge>
-              </Stack>
               <Stack gap={2} className={classes.card}>
-                <CardName
-                  name={row.name}
-                  gameId={sift.game}
-                  finishId={row.finish}
-                  highlight={state === 'pull'}
-                />
+                <Group gap="xs">
+                  <CardName
+                    name={row.name}
+                    gameId={sift.game}
+                    finishId={row.finish}
+                    highlight={state === 'pull'}
+                  />
+                  <Badge
+                    variant="light"
+                    color={
+                      state === 'review'
+                        ? 'yellow'
+                        : state === 'pull'
+                          ? 'green'
+                          : 'gray'
+                    }
+                  >
+                    {state === 'review'
+                      ? 'Review'
+                      : state === 'pull'
+                        ? 'Pull'
+                        : 'Excluded'}
+                  </Badge>
+                </Group>
                 <Text size="sm" c="dimmed">
                   {row.set_name}
                 </Text>
@@ -142,10 +139,12 @@ export function SiftProcessingList({ sift }: { sift: SiftDetail }) {
                   {formatSetNumber(row.set_code, row.collector_number)} ·{' '}
                   {getFinish(sift.game, row.finish)}
                 </Text>
+                <Text size="sm" c="dimmed" className={classes.numeric}>
+                  Position {row.position}
+                </Text>
               </Stack>
               <Text
                 className={classes.price}
-                fw={600}
                 c={state === 'review' ? 'yellow.9' : undefined}
               >
                 {row.purchase_price === null

@@ -78,13 +78,13 @@ export function SiftDetailPage() {
                 <Text size="sm" c="dimmed">
                   Cards
                 </Text>
-                <Text fw={600}>{sift.row_count}</Text>
+                <Text fw={500}>{sift.row_count}</Text>
               </Stack>
               <Stack gap={4}>
                 <Text size="sm" c="dimmed">
                   Minimum price
                 </Text>
-                <Text fw={600}>
+                <Text fw={500}>
                   {sift.price_currency} {sift.price_threshold} or above
                 </Text>
               </Stack>

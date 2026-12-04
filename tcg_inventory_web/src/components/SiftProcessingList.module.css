@@ -20,8 +20,8 @@
 
 .row {
   display: grid;
-  grid-template-areas: 'image position card price';
-  grid-template-columns: 64px minmax(80px, 108px) minmax(0, 1fr) auto;
+  grid-template-areas: 'image card price';
+  grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.25rem 1rem;
   padding: 1rem;
@@ -52,11 +52,6 @@
   display: block;
 }
 
-.position {
-  grid-area: position;
-  min-width: 0;
-}
-
 .card {
   grid-area: card;
   min-width: 0;
@@ -80,24 +75,17 @@
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
   padding: 0.75rem 1rem;
-  background: var(--mantine-color-blue-0);
-  border-bottom: 1px solid var(--mantine-color-blue-1);
+  background: var(--mantine-color-gray-0);
+  border-bottom: 1px solid var(--mantine-color-gray-2);
 }
 
 @media (max-width: 48em) {
   .row {
     grid-template-areas:
-      'image position'
       'image card'
       'image price';
     grid-template-columns: 64px minmax(0, 1fr);
     gap: 0.5rem 0.75rem;
-  }
-
-  .position {
-    flex-direction: row;
-    align-items: center;
-    gap: 0.75rem;
   }
 
   .price {
