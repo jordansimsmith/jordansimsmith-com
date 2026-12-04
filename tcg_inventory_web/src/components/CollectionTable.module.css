@@ -189,6 +189,36 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
+  .sifts tbody tr {
+    grid-template-areas:
+      'filename filename'
+      'game game'
+      'cards price'
+      'created created';
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .sifts [data-field='filename'] {
+    grid-area: filename;
+  }
+
+  .sifts [data-field='game'] {
+    grid-area: game;
+  }
+
+  .sifts [data-field='cards'] {
+    grid-area: cards;
+  }
+
+  .sifts [data-field='price'] {
+    grid-area: price;
+    justify-content: flex-end;
+  }
+
+  .sifts [data-field='created'] {
+    grid-area: created;
+  }
+
   .scans [data-field='created'] {
     grid-area: created;
     white-space: nowrap;

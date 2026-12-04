@@ -65,6 +65,14 @@ describe('AppShellLayout', () => {
     ).toBe('page');
   });
 
+  it.each(['/sifts', '/sifts/fake-sift-1'])('highlights Sift on %s', (path) => {
+    renderShell(path);
+
+    expect(
+      screen.getByRole('link', { name: 'Sift' }).getAttribute('aria-current'),
+    ).toBe('page');
+  });
+
   it('closes the mobile navigation after a destination is selected', async () => {
     const user = userEvent.setup();
     renderShell('/inventory');

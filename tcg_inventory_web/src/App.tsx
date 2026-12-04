@@ -21,6 +21,8 @@ import { GamesProvider } from './GamesProvider';
 import { PublishStatusProvider } from './PublishStatusProvider';
 import { PublishPage } from './pages/PublishPage';
 import { PricingPage } from './pages/PricingPage';
+import { SiftsPage } from './pages/SiftsPage';
+import { SiftDetailPage } from './pages/SiftDetailPage';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const session = getSession();
@@ -62,6 +64,8 @@ export function App() {
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/imports" element={<ImportsPage />} />
           <Route path="/imports/:importId" element={<ImportDetailPage />} />
+          <Route path="/sifts" element={<SiftsPage />} />
+          <Route path="/sifts/:siftId" element={<SiftDetailPage />} />
           <Route path="/scans" element={<ScanPage />} />
           <Route path="/scans/:scanId" element={<ScanDetailPage />} />
           <Route path="/orders" element={<OrdersPage />} />

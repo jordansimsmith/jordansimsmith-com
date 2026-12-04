@@ -6,6 +6,7 @@ import {
   IconChartBar,
   IconCoin,
   IconFileImport,
+  IconFilter,
   IconPackage,
   IconSettings,
   IconUpload,
@@ -22,6 +23,7 @@ const WORKSPACE_LINKS = [
   { label: 'Pricing', to: '/pricing', icon: IconCoin },
   { label: 'Scans', to: '/scans', icon: IconCamera },
   { label: 'Imports', to: '/imports', icon: IconFileImport },
+  { label: 'Sift', to: '/sifts', icon: IconFilter },
   { label: 'Orders', to: '/orders', icon: IconPackage },
   { label: 'Reports', to: '/reports', icon: IconChartBar },
 ];

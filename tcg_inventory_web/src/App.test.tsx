@@ -251,4 +251,41 @@ describe('App', () => {
       '0.25',
     );
   });
+
+  it.each(['/sifts', '/sifts/fake-sift-1'])(
+    'protects the sift route %s',
+    (path) => {
+      renderActualApp(path);
+
+      expect(screen.getByLabelText(/username/i)).toBeDefined();
+    },
+  );
+
+  it('opens sift history from the sidebar and follows a detail link', async () => {
+    const user = userEvent.setup();
+    setAuth();
+    renderActualApp('/inventory');
+    await screen.findByRole('heading', { level: 1, name: 'Inventory' });
+
+    await user.click(screen.getByRole('link', { name: 'Sift' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Sift' }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('link', { name: 'Sift' }).getAttribute('aria-current'),
+    ).toBe('page');
+    await user.click(
+      await screen.findByRole('link', { name: 'manabox-mixed-prices.csv' }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'manabox-mixed-prices.csv' }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('link', { name: 'Sift' }).getAttribute('aria-current'),
+    ).toBe('page');
+    await user.click(screen.getByRole('link', { name: 'Back to sifts' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Sift' }),
+    ).toBeDefined();
+  });
 });
