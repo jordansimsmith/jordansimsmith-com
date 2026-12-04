@@ -3,6 +3,7 @@ package com.jordansimsmith.tcginventory.games.server;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.tcginventory.games.client.FindGamesRequest;
@@ -25,6 +26,9 @@ public class RegisteredGamesTest {
             RegisteredGames.POKEMON_ENGLISH,
             RegisteredGames.POKEMON_JAPANESE);
     assertThat(response.games().get(0).externalSource()).isEqualTo("scryfall");
+    assertThat(RegisteredGames.MAGIC_THE_GATHERING.siftingEnabled()).isTrue();
+    assertThat(RegisteredGames.POKEMON_ENGLISH.siftingEnabled()).isFalse();
+    assertThat(RegisteredGames.POKEMON_JAPANESE.siftingEnabled()).isFalse();
     assertThat(response.games())
         .extracting(Game::language)
         .contains(Language.ENGLISH, Language.JAPANESE);
@@ -48,6 +52,24 @@ public class RegisteredGamesTest {
                 0.54,
                 0.58,
                 0.35));
+  }
+
+  @Test
+  void gameShouldSerializeSiftingCapabilityInTheApiContract() {
+    var objectMapper = new ObjectMapper();
+
+    assertThat(
+            objectMapper
+                .valueToTree(RegisteredGames.MAGIC_THE_GATHERING)
+                .get("sifting_enabled")
+                .booleanValue())
+        .isTrue();
+    assertThat(
+            objectMapper
+                .valueToTree(RegisteredGames.POKEMON_ENGLISH)
+                .get("sifting_enabled")
+                .booleanValue())
+        .isFalse();
   }
 
   @Test

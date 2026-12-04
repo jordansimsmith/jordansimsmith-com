@@ -18,6 +18,7 @@ public class RegisteredGames {
           Language.ENGLISH,
           true,
           true,
+          true,
           "normal",
           List.of(
               new Finish("normal", "Normal"),
@@ -34,6 +35,7 @@ public class RegisteredGames {
           "tcgplayer",
           Language.ENGLISH,
           true,
+          false,
           false,
           "normal",
           List.of(
@@ -54,6 +56,7 @@ public class RegisteredGames {
           "tcgplayer",
           Language.JAPANESE,
           true,
+          false,
           false,
           "normal",
           List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),

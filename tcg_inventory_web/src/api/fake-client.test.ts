@@ -33,6 +33,7 @@ describe('createFakeClient', () => {
           language: 'en',
           scanning_enabled: true,
           csv_import_enabled: true,
+          sifting_enabled: true,
           default_finish_id: 'normal',
           scan_review_image_regions: [
             {
@@ -64,6 +65,7 @@ describe('createFakeClient', () => {
           language: 'en',
           scanning_enabled: true,
           csv_import_enabled: false,
+          sifting_enabled: false,
           default_finish_id: 'normal',
           scan_review_image_regions: [
             {
@@ -103,6 +105,7 @@ describe('createFakeClient', () => {
           language: 'ja',
           scanning_enabled: true,
           csv_import_enabled: false,
+          sifting_enabled: false,
           default_finish_id: 'normal',
           scan_review_image_regions: [
             {
@@ -499,6 +502,7 @@ describe('createFakeClient pokemon inventory', () => {
       language: 'en',
       scanning_enabled: true,
       csv_import_enabled: false,
+      sifting_enabled: false,
       default_finish_id: 'normal',
       finishes: [
         { id: 'normal', display_name: 'Normal' },

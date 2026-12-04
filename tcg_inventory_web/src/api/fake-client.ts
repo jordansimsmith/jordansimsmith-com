@@ -85,6 +85,7 @@ const FAKE_GAMES: Game[] = [
     language: 'en',
     scanning_enabled: true,
     csv_import_enabled: true,
+    sifting_enabled: true,
     default_finish_id: 'normal',
     finishes: [
       { id: 'normal', display_name: 'Normal' },
@@ -116,6 +117,7 @@ const FAKE_GAMES: Game[] = [
     language: 'en',
     scanning_enabled: true,
     csv_import_enabled: false,
+    sifting_enabled: false,
     default_finish_id: 'normal',
     finishes: [
       { id: 'normal', display_name: 'Normal' },
@@ -155,6 +157,7 @@ const FAKE_GAMES: Game[] = [
     language: 'ja',
     scanning_enabled: true,
     csv_import_enabled: false,
+    sifting_enabled: false,
     default_finish_id: 'normal',
     finishes: [
       { id: 'normal', display_name: 'Normal' },

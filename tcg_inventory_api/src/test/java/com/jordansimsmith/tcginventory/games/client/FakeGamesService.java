@@ -18,6 +18,7 @@ public class FakeGamesService implements GamesService {
           Language.ENGLISH,
           true,
           true,
+          true,
           "normal",
           List.of(
               new Finish("normal", "Normal"),
@@ -33,6 +34,7 @@ public class FakeGamesService implements GamesService {
           "tcgplayer",
           Language.ENGLISH,
           true,
+          false,
           false,
           "normal",
           List.of(
@@ -52,6 +54,7 @@ public class FakeGamesService implements GamesService {
           "tcgplayer",
           Language.JAPANESE,
           true,
+          false,
           false,
           "normal",
           List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),
