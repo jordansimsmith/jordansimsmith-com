@@ -148,8 +148,8 @@ export function SiftProcessingList({ sift }: { sift: SiftDetail }) {
                 c={state === 'review' ? 'yellow.9' : undefined}
               >
                 {row.purchase_price === null
-                  ? 'Purchase price unavailable'
-                  : `${sift.price_currency} ${row.purchase_price}`}
+                  ? 'Price unavailable'
+                  : `${sift.price_currency} ${Number(row.purchase_price).toFixed(2)}`}
               </Text>
             </Box>
           );

@@ -33,6 +33,9 @@ describe('SiftProcessingList', () => {
   });
 
   it('shows matching and unpriced cards with the complete counts and skip instructions', () => {
+    // arrange
+    sift.rows[1].purchase_price = '0.3';
+
     // act
     renderList();
 
@@ -52,7 +55,7 @@ describe('SiftProcessingList', () => {
     expect(screen.queryByText('Ponder')).toBeNull();
     const opt = screen.getByRole('listitem', { name: 'Card 2: Opt' });
     expect(within(opt).getByText('Pull')).toBeDefined();
-    expect(within(opt).getByText('USD 0.25')).toBeDefined();
+    expect(within(opt).getByText('USD 0.30')).toBeDefined();
     expect(within(opt).getByText('Dominaria')).toBeDefined();
     expect(within(opt).getByText('DOM#60 · Normal')).toBeDefined();
     expect(screen.getByText('DOM#168 · Foil')).toBeDefined();
@@ -60,9 +63,7 @@ describe('SiftProcessingList', () => {
       name: 'Card 6: Mystic Remora',
     });
     expect(within(review).getByText('Review')).toBeDefined();
-    expect(
-      within(review).getByText('Purchase price unavailable'),
-    ).toBeDefined();
+    expect(within(review).getByText('Price unavailable')).toBeDefined();
     const image = opt.querySelector('img')!;
     expect(image.getAttribute('src')).toBe(sift.rows[1].image_urls.small);
     expect(image.getAttribute('loading')).toBe('lazy');

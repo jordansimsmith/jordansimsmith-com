@@ -85,7 +85,8 @@ export function SiftDetailPage() {
                   Minimum price
                 </Text>
                 <Text fw={500}>
-                  {sift.price_currency} {sift.price_threshold} or above
+                  {sift.price_currency}{' '}
+                  {Number(sift.price_threshold).toFixed(2)} or above
                 </Text>
               </Stack>
             </Group>

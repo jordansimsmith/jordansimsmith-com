@@ -6,9 +6,10 @@ import classes from './CollectionTable.module.css';
 
 interface SiftTableProps {
   sifts: SiftSummary[];
+  onOpen: (sift: SiftSummary) => void;
 }
 
-export function SiftTable({ sifts }: SiftTableProps) {
+export function SiftTable({ sifts, onOpen }: SiftTableProps) {
   const { getGame } = useGames();
 
   return (
@@ -30,7 +31,11 @@ export function SiftTable({ sifts }: SiftTableProps) {
       </Table.Thead>
       <Table.Tbody>
         {sifts.map((sift) => (
-          <Table.Tr key={sift.sift_id}>
+          <Table.Tr
+            key={sift.sift_id}
+            onClick={() => onOpen(sift)}
+            style={{ cursor: 'pointer' }}
+          >
             <Table.Td data-field="filename" fw={500}>
               <Anchor
                 component={Link}
@@ -38,6 +43,7 @@ export function SiftTable({ sifts }: SiftTableProps) {
                 size="sm"
                 c="inherit"
                 underline="never"
+                onClick={(event) => event.stopPropagation()}
               >
                 {sift.filename ?? sift.sift_id}
               </Anchor>
@@ -49,7 +55,7 @@ export function SiftTable({ sifts }: SiftTableProps) {
               {sift.row_count}
             </Table.Td>
             <Table.Td data-field="price" data-label="Minimum price" ta="right">
-              {sift.price_currency} {sift.price_threshold}
+              {sift.price_currency} {Number(sift.price_threshold).toFixed(2)}
             </Table.Td>
             <Table.Td data-field="created" data-label="Created">
               {new Date(sift.created_at * 1000).toLocaleString(undefined, {

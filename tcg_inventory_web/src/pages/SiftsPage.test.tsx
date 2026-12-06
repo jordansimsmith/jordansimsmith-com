@@ -140,9 +140,14 @@ describe('SiftsPage', () => {
     );
   });
 
-  it.each(['0.25', '1.50', '0'])(
+  it.each([
+    ['0.25', '0.25'],
+    ['0.3', '0.30'],
+    ['1.50', '1.50'],
+    ['0', '0.00'],
+  ])(
     'creates a sift at threshold %s and opens its detail page',
-    async (threshold) => {
+    async (threshold, formattedThreshold) => {
       const user = userEvent.setup();
       renderPage();
       await screen.findByRole('link', { name: 'manabox-mixed-prices.csv' });
@@ -166,11 +171,15 @@ describe('SiftsPage', () => {
         threshold,
       );
       expect(apiClient.getSift).toHaveBeenCalledWith('fake-sift-3');
-      expect(screen.getByText(`USD ${threshold} or above`)).toBeDefined();
+      expect(
+        screen.getByText(`USD ${formattedThreshold} or above`),
+      ).toBeDefined();
       await user.click(screen.getByRole('link', { name: 'Back to sifts' }));
       expect(
         await screen.findByRole('link', { name: 'bulk.csv' }),
       ).toBeDefined();
+      const row = screen.getByRole('link', { name: 'bulk.csv' }).closest('tr')!;
+      expect(within(row).getByText(`USD ${formattedThreshold}`)).toBeDefined();
     },
   );
 
@@ -334,18 +343,34 @@ describe('SiftsPage', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
 
-  it('opens history links using the keyboard', async () => {
-    const user = userEvent.setup();
-    renderPage();
-    const link = await screen.findByRole('link', {
-      name: 'manabox-mixed-prices.csv',
-    });
-    link.focus();
-    await user.keyboard('{Enter}');
-    expect(
-      await screen.findByRole('heading', { name: 'manabox-mixed-prices.csv' }),
-    ).toBeDefined();
-  });
+  it.each(['row', 'cell', 'link', 'keyboard'])(
+    'opens history by activating the %s',
+    async (target) => {
+      const user = userEvent.setup();
+      renderPage();
+      const link = await screen.findByRole('link', {
+        name: 'manabox-mixed-prices.csv',
+      });
+      const row = link.closest('tr')!;
+      if (target === 'keyboard') {
+        link.focus();
+        await user.keyboard('{Enter}');
+      } else {
+        await user.click(
+          target === 'row'
+            ? row
+            : target === 'cell'
+              ? within(row).getByText('Magic: The Gathering')
+              : link,
+        );
+      }
+      expect(
+        await screen.findByRole('heading', {
+          name: 'manabox-mixed-prices.csv',
+        }),
+      ).toBeDefined();
+    },
+  );
 
   it('shows an empty state and uses the sift ID for absent filenames', async () => {
     vi.mocked(apiClient.findSifts).mockResolvedValueOnce({

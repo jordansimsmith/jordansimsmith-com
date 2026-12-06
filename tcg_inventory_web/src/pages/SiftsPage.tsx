@@ -221,7 +221,12 @@ export function SiftsPage() {
             />
           )}
           {!loading && !error && sifts.length > 0 && (
-            <SiftTable sifts={sifts} />
+            <SiftTable
+              sifts={sifts}
+              onOpen={(sift) =>
+                navigate(`/sifts/${encodeURIComponent(sift.sift_id)}`)
+              }
+            />
           )}
         </CollectionSurface>
       </Stack>
