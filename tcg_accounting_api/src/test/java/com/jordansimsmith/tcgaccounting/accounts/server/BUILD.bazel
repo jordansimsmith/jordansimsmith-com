@@ -1,0 +1,42 @@
+load("@contrib_rules_jvm//java:defs.bzl", "JUNIT5_DEPS", "java_test_suite")
+
+java_test_suite(
+    name = "unit-tests",
+    srcs = ["FinancialYearsTest.java"],
+    runner = "junit5",
+    test_suffixes = ["Test.java"],
+    runtime_deps = JUNIT5_DEPS,
+    deps = [
+        "//lib/time:test-lib",
+        "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/client",
+        "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/server",
+        "@maven//:org_assertj_assertj_core",
+        "@maven//:org_junit_jupiter_junit_jupiter_api",
+    ],
+)
+
+java_test_suite(
+    name = "integration-tests",
+    srcs = ["AccountsServiceIntegrationTest.java"],
+    env = {
+        "AWS_ACCESS_KEY_ID": "fake",
+        "AWS_SECRET_ACCESS_KEY": "fake",
+        "AWS_REGION": "ap-southeast-2",
+    },
+    runner = "junit5",
+    test_suffixes = ["IntegrationTest.java"],
+    runtime_deps = JUNIT5_DEPS,
+    deps = [
+        "//lib/dynamodb:test-lib",
+        "//lib/service",
+        "//lib/time:test-lib",
+        "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/client",
+        "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/server",
+        "@maven//:org_assertj_assertj_core",
+        "@maven//:org_junit_jupiter_junit_jupiter_api",
+        "@maven//:org_testcontainers_junit_jupiter",
+        "@maven//:software_amazon_awssdk_dynamodb",
+        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
+        "@maven//:software_amazon_awssdk_regions",
+    ],
+)

@@ -124,6 +124,18 @@
       "artifacts": {}
     },
     {
+      "path": "tcg_accounting_api/infra",
+      "artifacts": {
+        "api": "//tcg_accounting_api:tcg-accounting-api-handler_deploy.jar"
+      }
+    },
+    {
+      "path": "tcg_accounting_web/infra",
+      "artifacts": {
+        "build": "//tcg_accounting_web:build"
+      }
+    },
+    {
       "path": "tcg_inventory_api/infra",
       "artifacts": {
         "api": "//tcg_inventory_api:tcg-inventory-api-handler_deploy.jar",

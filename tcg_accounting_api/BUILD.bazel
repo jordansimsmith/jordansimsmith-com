@@ -1,0 +1,56 @@
+load("@contrib_rules_jvm//java:defs.bzl", "JUNIT5_DEPS", "java_test_suite")
+load("@rules_java//java:defs.bzl", "java_binary", "java_library")
+
+java_library(
+    name = "lib",
+    srcs = glob(
+        ["src/main/java/com/jordansimsmith/tcgaccounting/*.java"],
+        exclude = ["src/main/java/com/jordansimsmith/tcgaccounting/TcgAccountingApiHandler.java"],
+    ),
+    visibility = ["//visibility:private"],
+    deps = [
+        "//lib/dynamodb:lib",
+        "//lib/http:lib",
+        "//lib/json:lib",
+        "//lib/time:lib",
+        "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/client",
+        "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/server",
+        "//third_party/dagger",
+        "@maven//:com_fasterxml_jackson_core_jackson_databind",
+    ],
+)
+
+java_binary(
+    name = "tcg-accounting-api-handler",
+    srcs = ["src/main/java/com/jordansimsmith/tcgaccounting/TcgAccountingApiHandler.java"],
+    create_executable = False,
+    resources = ["src/main/resources/logback.xml"],
+    deps = [
+        ":lib",
+        "//lib/http:lib",
+        "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/client",
+        "@maven//:ch_qos_logback_logback_classic",
+        "@maven//:ch_qos_logback_logback_core",
+        "@maven//:com_amazonaws_aws_lambda_java_core",
+        "@maven//:com_amazonaws_aws_lambda_java_events",
+    ],
+)
+
+java_test_suite(
+    name = "unit-tests",
+    srcs = ["src/test/java/com/jordansimsmith/tcgaccounting/TcgAccountingApiHandlerTest.java"],
+    runner = "junit5",
+    test_suffixes = ["Test.java"],
+    runtime_deps = JUNIT5_DEPS,
+    deps = [
+        ":lib",
+        ":tcg-accounting-api-handler",
+        "//lib/http:lib",
+        "//lib/service",
+        "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/client",
+        "@maven//:com_amazonaws_aws_lambda_java_events",
+        "@maven//:com_fasterxml_jackson_core_jackson_databind",
+        "@maven//:org_assertj_assertj_core",
+        "@maven//:org_junit_jupiter_junit_jupiter_api",
+    ],
+)

@@ -1,0 +1,74 @@
+package com.jordansimsmith.tcgaccounting.accounts.server;
+
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
+
+@DynamoDbBean
+public class FinancialYearItem {
+  public static final String PK = "pk";
+  public static final String SK = "sk";
+  public static final String USER = "user";
+  public static final String FINANCIAL_YEAR = "financial_year";
+
+  private String pk;
+  private String sk;
+  private String user;
+  private Integer financialYear;
+
+  @DynamoDbPartitionKey
+  @DynamoDbAttribute(PK)
+  public String getPk() {
+    return pk;
+  }
+
+  public void setPk(String pk) {
+    this.pk = pk;
+  }
+
+  @DynamoDbSortKey
+  @DynamoDbAttribute(SK)
+  public String getSk() {
+    return sk;
+  }
+
+  public void setSk(String sk) {
+    this.sk = sk;
+  }
+
+  @DynamoDbAttribute(USER)
+  public String getUser() {
+    return user;
+  }
+
+  public void setUser(String user) {
+    this.user = user;
+  }
+
+  @DynamoDbAttribute(FINANCIAL_YEAR)
+  public Integer getFinancialYear() {
+    return financialYear;
+  }
+
+  public void setFinancialYear(Integer financialYear) {
+    this.financialYear = financialYear;
+  }
+
+  public static String formatPk(String user) {
+    return "USER#" + user + "#ACCOUNTS";
+  }
+
+  public static String formatSk(int financialYear) {
+    return "YEAR#" + financialYear;
+  }
+
+  public static FinancialYearItem create(String user, int financialYear) {
+    var item = new FinancialYearItem();
+    item.setPk(formatPk(user));
+    item.setSk(formatSk(financialYear));
+    item.setUser(user);
+    item.setFinancialYear(financialYear);
+    return item;
+  }
+}
