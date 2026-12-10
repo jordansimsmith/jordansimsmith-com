@@ -32,7 +32,6 @@ import dagger.Module;
 import dagger.Provides;
 import java.net.URI;
 import java.net.http.HttpClient;
-import java.util.concurrent.ThreadLocalRandom;
 import javax.inject.Named;
 import javax.inject.Singleton;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -55,14 +54,7 @@ public class FetchTcgModule {
         dynamoDb.table(tableName, TableSchema.fromBean(FetchTcgAccountItem.class));
     var accountRepository = new FetchTcgAccountRepository(accountTable);
     var httpClient = HttpClient.newHttpClient();
-    Runnable pacer =
-        () -> {
-          try {
-            Thread.sleep(ThreadLocalRandom.current().nextLong(500, 1000));
-          } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-          }
-        };
+    var pacer = new FetchTcgRequestPacer();
     var tokenExchange = new HttpFetchTcgTokenExchange(firebaseTokenUri, httpClient, objectMapper);
     var fetchTcgClient = new HttpFetchTcgClient(fetchTcgBaseUri, httpClient, objectMapper, pacer);
     var credentialStore = new FetchTcgCredentialStore(secrets, objectMapper);
