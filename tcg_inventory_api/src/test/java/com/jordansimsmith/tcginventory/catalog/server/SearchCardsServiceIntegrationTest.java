@@ -129,7 +129,11 @@ public class SearchCardsServiceIntegrationTest {
     var repository = new CatalogRepository(table, dynamoDb);
     var store =
         new CatalogSnapshotStore(
-            s3, BUCKET, repository, new TcgCsvCatalogArtifactCodec(new ObjectMapper()));
+            s3,
+            BUCKET,
+            repository,
+            new TcgCsvCatalogArtifactCodec(new ObjectMapper()),
+            new CatalogSnapshotCodec(new ObjectMapper()));
     clock = new FakeClock();
     clock.setTime(Instant.parse("2026-10-07T21:00:00Z"));
     var pokemon = new TcgCsvPrintingLookup(repository, store, clock);

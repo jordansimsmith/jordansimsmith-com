@@ -24,16 +24,24 @@ public class RegisteredGamesTest {
         .containsExactly(
             RegisteredGames.MAGIC_THE_GATHERING,
             RegisteredGames.POKEMON_ENGLISH,
-            RegisteredGames.POKEMON_JAPANESE);
+            RegisteredGames.POKEMON_JAPANESE,
+            RegisteredGames.POKEMON_CHINESE);
     assertThat(response.games().get(0).externalSource()).isEqualTo("scryfall");
     assertThat(RegisteredGames.MAGIC_THE_GATHERING.siftingEnabled()).isTrue();
     assertThat(RegisteredGames.POKEMON_ENGLISH.siftingEnabled()).isFalse();
     assertThat(RegisteredGames.POKEMON_JAPANESE.siftingEnabled()).isFalse();
     assertThat(response.games())
         .extracting(Game::language)
-        .contains(Language.ENGLISH, Language.JAPANESE);
+        .contains(Language.ENGLISH, Language.JAPANESE, Language.SIMPLIFIED_CHINESE);
     assertThat(RegisteredGames.POKEMON_ENGLISH.scanningEnabled()).isTrue();
     assertThat(RegisteredGames.POKEMON_ENGLISH.csvImportEnabled()).isFalse();
+    assertThat(RegisteredGames.POKEMON_CHINESE.scanningEnabled()).isFalse();
+    assertThat(RegisteredGames.POKEMON_CHINESE.csvImportEnabled()).isFalse();
+    assertThat(RegisteredGames.POKEMON_CHINESE.siftingEnabled()).isFalse();
+    assertThat(RegisteredGames.POKEMON_CHINESE.externalSource()).isEqualTo("fetchtcg");
+    assertThat(RegisteredGames.POKEMON_CHINESE.finishes())
+        .containsExactly(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil"));
+    assertThat(RegisteredGames.POKEMON_CHINESE.scanReviewImageRegions()).isEmpty();
     assertThat(RegisteredGames.POKEMON_JAPANESE.scanningEnabled()).isTrue();
     assertThat(RegisteredGames.POKEMON_JAPANESE.csvImportEnabled()).isFalse();
     assertThat(RegisteredGames.POKEMON_JAPANESE.finishes())

@@ -5,6 +5,7 @@ import com.jordansimsmith.http.HttpResponseFactory;
 import com.jordansimsmith.http.RequestContextFactory;
 import com.jordansimsmith.tcginventory.catalog.client.CatalogService;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessageHandler;
+import com.jordansimsmith.tcginventory.catalog.server.FetchTcgCatalogRefreshMessageHandler;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.tcginventory.imports.client.ImportService;
@@ -60,6 +61,8 @@ public interface TcgInventoryFactory {
   CatalogService catalogService();
 
   CatalogRefreshMessageHandler catalogRefreshMessageHandler();
+
+  FetchTcgCatalogRefreshMessageHandler fetchTcgCatalogRefreshMessageHandler();
 
   ScanService scanService();
 

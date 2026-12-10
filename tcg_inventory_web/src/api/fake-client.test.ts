@@ -146,6 +146,20 @@ describe('createFakeClient', () => {
             { id: 'holofoil', display_name: 'Holofoil' },
           ],
         },
+        {
+          id: 'pokemon_cn',
+          display_name: 'Pokémon (CN)',
+          language: 'zh-Hans',
+          scanning_enabled: false,
+          csv_import_enabled: false,
+          sifting_enabled: false,
+          default_finish_id: 'normal',
+          finishes: [
+            { id: 'normal', display_name: 'Normal' },
+            { id: 'holofoil', display_name: 'Holofoil' },
+          ],
+          scan_review_image_regions: [],
+        },
       ],
     });
   });

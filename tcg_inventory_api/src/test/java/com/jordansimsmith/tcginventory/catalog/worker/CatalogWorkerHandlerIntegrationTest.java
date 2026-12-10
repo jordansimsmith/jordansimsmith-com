@@ -20,6 +20,7 @@ import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessage;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessageHandler;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRepository;
+import com.jordansimsmith.tcginventory.catalog.server.CatalogSnapshotCodec;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogSnapshotItem;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogSnapshotStore;
 import com.jordansimsmith.tcginventory.catalog.server.GetCardService;
@@ -99,13 +100,15 @@ public class CatalogWorkerHandlerIntegrationTest {
             factory.s3Client(),
             BUCKET,
             repository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()));
+            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
+            new CatalogSnapshotCodec(factory.objectMapper()));
     tcgCsvClient = spy(new FakeTcgCsvClient());
     handler =
         new CatalogWorkerHandler(
             factory.objectMapper(),
             new CatalogRefreshMessageHandler(
-                tcgCsvClient, new TcgCsvCatalogNormalizer(), store, repository, factory.clock()));
+                tcgCsvClient, new TcgCsvCatalogNormalizer(), store, repository, factory.clock()),
+            factory.fetchTcgCatalogRefreshMessageHandler());
   }
 
   @Test
@@ -146,7 +149,8 @@ public class CatalogWorkerHandlerIntegrationTest {
             factory.s3Client(),
             BUCKET,
             readerRepository,
-            new TcgCsvCatalogArtifactCodec(new ObjectMapper()));
+            new TcgCsvCatalogArtifactCodec(new ObjectMapper()),
+            new CatalogSnapshotCodec(new ObjectMapper()));
     var lookup = new TcgCsvPrintingLookup(readerRepository, readerStore, factory.clock());
     var service = new GetCardService(factory.gamesService(), null, lookup);
     assertThatThrownBy(

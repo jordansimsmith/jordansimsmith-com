@@ -83,7 +83,8 @@ public class CatalogSnapshotStoreIntegrationTest {
             factory.s3Client(),
             BUCKET,
             repository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()));
+            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
+            new CatalogSnapshotCodec(factory.objectMapper()));
   }
 
   @Test
@@ -282,7 +283,8 @@ public class CatalogSnapshotStoreIntegrationTest {
             factory.s3Client(),
             "missing-catalog-bucket",
             repository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()));
+            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
+            new CatalogSnapshotCodec(factory.objectMapper()));
 
     // act/assert
     assertThatThrownBy(
@@ -322,7 +324,8 @@ public class CatalogSnapshotStoreIntegrationTest {
             conflictingS3Client,
             BUCKET,
             repository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()));
+            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
+            new CatalogSnapshotCodec(factory.objectMapper()));
     var candidate = snapshot("pokemon", "2026-10-08T20:06:09Z", "Raichu", 26);
 
     // act/assert
@@ -356,7 +359,8 @@ public class CatalogSnapshotStoreIntegrationTest {
             factory.s3Client(),
             BUCKET,
             failingRepository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()));
+            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
+            new CatalogSnapshotCodec(factory.objectMapper()));
     var retry = snapshot("pokemon", "2026-10-08T20:06:09Z", "Raichu", 26);
 
     // act/assert
@@ -395,7 +399,8 @@ public class CatalogSnapshotStoreIntegrationTest {
             factory.s3Client(),
             BUCKET,
             lostAcknowledgementRepository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()));
+            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
+            new CatalogSnapshotCodec(factory.objectMapper()));
     var snapshot = snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25);
 
     // act/assert
@@ -435,7 +440,8 @@ public class CatalogSnapshotStoreIntegrationTest {
             factory.s3Client(),
             BUCKET,
             repositoryWithStaleRead,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()));
+            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
+            new CatalogSnapshotCodec(factory.objectMapper()));
 
     // act/assert
     assertThatThrownBy(() -> retryingStore.createSnapshot(snapshot))

@@ -14,6 +14,7 @@ java_binary(
         "@maven//:ch_qos_logback_logback_core",
     ],
     deps = [
+        "//lib/service",
         "//tcg_inventory_api:lib",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/catalog/server",
         "@maven//:com_amazonaws_aws_lambda_java_core",

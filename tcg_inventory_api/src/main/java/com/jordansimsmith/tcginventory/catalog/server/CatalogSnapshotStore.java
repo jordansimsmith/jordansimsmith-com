@@ -16,16 +16,19 @@ public class CatalogSnapshotStore {
   private final String bucket;
   private final CatalogRepository catalogRepository;
   private final TcgCsvCatalogArtifactCodec artifactCodec;
+  private final CatalogSnapshotCodec catalogSnapshotCodec;
 
   public CatalogSnapshotStore(
       S3Client s3Client,
       String bucket,
       CatalogRepository catalogRepository,
-      TcgCsvCatalogArtifactCodec artifactCodec) {
+      TcgCsvCatalogArtifactCodec artifactCodec,
+      CatalogSnapshotCodec catalogSnapshotCodec) {
     this.s3Client = s3Client;
     this.bucket = bucket;
     this.catalogRepository = catalogRepository;
     this.artifactCodec = artifactCodec;
+    this.catalogSnapshotCodec = catalogSnapshotCodec;
   }
 
   public CatalogSnapshotItem createSnapshot(TcgCsvCatalogSnapshot snapshot) throws IOException {
@@ -36,24 +39,7 @@ public class CatalogSnapshotStore {
 
     var candidateBytes = artifactCodec.encodeGzip(snapshot);
     var s3Key = key(snapshot.game(), snapshot.snapshotId());
-    byte[] storedBytes;
-    try {
-      s3Client.putObject(
-          PutObjectRequest.builder()
-              .bucket(bucket)
-              .key(s3Key)
-              .contentType("application/gzip")
-              .ifNoneMatch("*")
-              .build(),
-          RequestBody.fromBytes(candidateBytes));
-      storedBytes = candidateBytes;
-    } catch (S3Exception e) {
-      if (e.statusCode() != 412) {
-        throw e;
-      }
-      storedBytes = getObject(s3Key);
-    }
-
+    var storedBytes = createArtifact(s3Key, candidateBytes);
     var storedSnapshot = artifactCodec.decodeGzip(storedBytes);
     var item =
         CatalogSnapshotItem.create(
@@ -61,6 +47,29 @@ public class CatalogSnapshotStore {
             storedSnapshot.snapshotId(),
             Instant.ofEpochSecond(storedSnapshot.sourceUpdatedAt()),
             Instant.ofEpochSecond(storedSnapshot.createdAt()),
+            null,
+            s3Key,
+            checksum(storedBytes));
+    return catalogRepository.createSnapshot(item);
+  }
+
+  public CatalogSnapshotItem createSnapshot(CatalogSnapshot snapshot, Instant scheduledAt)
+      throws IOException {
+    var existing = catalogRepository.getSnapshot(snapshot.game(), snapshot.snapshotId());
+    if (existing != null) {
+      return existing;
+    }
+
+    var s3Key = catalogKey(snapshot.game(), snapshot.snapshotId());
+    var storedBytes = createArtifact(s3Key, catalogSnapshotCodec.encodeGzip(snapshot));
+    var storedSnapshot = catalogSnapshotCodec.decodeGzip(storedBytes);
+    var item =
+        CatalogSnapshotItem.create(
+            storedSnapshot.game(),
+            storedSnapshot.snapshotId(),
+            null,
+            Instant.ofEpochSecond(storedSnapshot.createdAt()),
+            scheduledAt,
             s3Key,
             checksum(storedBytes));
     return catalogRepository.createSnapshot(item);
@@ -72,6 +81,29 @@ public class CatalogSnapshotStore {
 
   public static String key(String game, String snapshotId) {
     return "catalogs/tcgcsv/%s/snapshots/%s.json.gz".formatted(game, snapshotId);
+  }
+
+  public static String catalogKey(String game, String snapshotId) {
+    return "catalogs/%s/snapshots/%s/snapshot.json.gz".formatted(game, snapshotId);
+  }
+
+  private byte[] createArtifact(String s3Key, byte[] candidateBytes) {
+    try {
+      s3Client.putObject(
+          PutObjectRequest.builder()
+              .bucket(bucket)
+              .key(s3Key)
+              .contentType("application/gzip")
+              .ifNoneMatch("*")
+              .build(),
+          RequestBody.fromBytes(candidateBytes));
+      return candidateBytes;
+    } catch (S3Exception e) {
+      if (e.statusCode() != 412) {
+        throw e;
+      }
+      return getObject(s3Key);
+    }
   }
 
   private byte[] getObject(String s3Key) {

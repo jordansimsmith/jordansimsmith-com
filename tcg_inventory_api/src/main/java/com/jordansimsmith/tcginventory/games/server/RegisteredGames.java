@@ -74,8 +74,21 @@ public class RegisteredGames {
                   0.58,
                   0.35)));
 
+  public static final Game POKEMON_CHINESE =
+      new Game(
+          "pokemon_cn",
+          "Pokémon (CN)",
+          "fetchtcg",
+          Language.SIMPLIFIED_CHINESE,
+          false,
+          false,
+          false,
+          "normal",
+          List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),
+          List.of());
+
   private static final List<Game> GAMES =
-      List.of(MAGIC_THE_GATHERING, POKEMON_ENGLISH, POKEMON_JAPANESE);
+      List.of(MAGIC_THE_GATHERING, POKEMON_ENGLISH, POKEMON_JAPANESE, POKEMON_CHINESE);
 
   private static final Map<String, Game> GAMES_BY_ID =
       GAMES.stream().collect(Collectors.toUnmodifiableMap(Game::id, Function.identity()));

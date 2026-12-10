@@ -13,6 +13,8 @@ import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardListingsRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardListingsResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardsRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardsResponse;
+import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsRequest;
+import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindOffersRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindOffersResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindSetsRequest;
@@ -68,6 +70,7 @@ public class FetchTcgModule {
     var getAccountService = new GetAccountService(accountRepository);
     var getCardService = new GetCardService(fetchTcgClient);
     var findCardsService = new FindCardsService(fetchTcgClient);
+    var findCatalogCardsService = new FindCatalogCardsService(fetchTcgClient);
     var findSetsService = new FindSetsService();
     var findCardListingsService = new FindCardListingsService(fetchTcgClient);
     var findOffersService = new FindOffersService(tokenProvider, fetchTcgClient);
@@ -101,6 +104,12 @@ public class FetchTcgModule {
       public FindCardsResponse findCards(RequestContext ctx, FindCardsRequest request)
           throws ServiceException {
         return findCardsService.findCards(ctx, request);
+      }
+
+      @Override
+      public FindCatalogCardsResponse findCatalogCards(
+          RequestContext ctx, FindCatalogCardsRequest request) throws ServiceException {
+        return findCatalogCardsService.findCatalogCards(ctx, request);
       }
 
       @Override

@@ -1,6 +1,7 @@
 package com.jordansimsmith.tcginventory.fetchtcg.client;
 
 import com.jordansimsmith.service.RequestContext;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,8 @@ public final class FakeFetchTcgService implements FetchTcgService {
   private final Map<String, List<CardSet>> sets = new HashMap<>();
   private final Map<String, List<CardSearchResult>> searchResults = new HashMap<>();
   private final Map<String, Integer> listingIds = new HashMap<>();
+  private final Map<String, FindCatalogCardsResponse> catalogPages = new HashMap<>();
+  private final List<FindCatalogCardsRequest> catalogRequests = new ArrayList<>();
   private int nextListingId = 900000;
   private int nextImageId = 1;
 
@@ -54,6 +57,22 @@ public final class FakeFetchTcgService implements FetchTcgService {
         start >= allCards.size() ? List.<CardSearchResult>of() : allCards.subList(start, end);
     var nextContinuation = end < allCards.size() ? Integer.toString(page + 1) : null;
     return new FindCardsResponse(cards, nextContinuation);
+  }
+
+  @Override
+  public FindCatalogCardsResponse findCatalogCards(
+      RequestContext ctx, FindCatalogCardsRequest request) {
+    catalogRequests.add(request);
+    return catalogPages.get(request.gameId() + "#" + request.continuation());
+  }
+
+  public void seedCatalogPage(
+      String gameId, String continuation, FindCatalogCardsResponse response) {
+    catalogPages.put(gameId + "#" + continuation, response);
+  }
+
+  public List<FindCatalogCardsRequest> getCatalogRequests() {
+    return List.copyOf(catalogRequests);
   }
 
   @Override
@@ -143,6 +162,8 @@ public final class FakeFetchTcgService implements FetchTcgService {
   }
 
   public void reset() {
+    catalogPages.clear();
+    catalogRequests.clear();
     sellerUsernames.clear();
     cards.clear();
     listings.clear();

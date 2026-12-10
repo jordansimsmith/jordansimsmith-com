@@ -2,7 +2,7 @@ import { createFakeClient } from './fake-client';
 import { createHttpClient } from './http-client';
 
 export type GameId = string;
-export type GameLanguage = 'en' | 'ja';
+export type GameLanguage = 'en' | 'ja' | 'zh-Hans';
 export type Finish = string;
 
 export interface GameFinish {

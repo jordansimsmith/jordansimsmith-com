@@ -22,7 +22,8 @@ scanner intake with Normal, Holofoil, or Reverse Holofoil selected for each
 scan. Japanese Pokémon supports Normal and Holofoil scanner intake, including
 the stamp and foil crop previews used to review printings. Pokémon shares the
 inventory, pricing, publishing, order, and reporting workflows, and CSV intake
-remains disabled.
+remains disabled. Simplified Chinese Pokémon is registered with scanning, CSV
+import, and sifting disabled while its catalog snapshots are being prepared.
 
 ## Local development, build, and deployment
 

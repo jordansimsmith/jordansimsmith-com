@@ -159,7 +159,7 @@ public class TcgInventoryE2ETest {
     // assert
     assertThat(gamesResponse.statusCode()).isEqualTo(200);
     var registeredGames = objectMapper.readTree(gamesResponse.body()).get("games");
-    assertThat(registeredGames).hasSize(3);
+    assertThat(registeredGames).hasSize(4);
     assertThat(registeredGames.get(0).get("id").asText()).isEqualTo("mtg");
     assertThat(registeredGames.get(1).get("id").asText()).isEqualTo("pokemon");
     assertThat(registeredGames.get(2))
@@ -167,6 +167,13 @@ public class TcgInventoryE2ETest {
             objectMapper.readTree(
                 """
                 {"id":"pokemon_jp","display_name":"Pokémon (JP)","external_source":"tcgplayer","language":"ja","scanning_enabled":true,"csv_import_enabled":false,"sifting_enabled":false,"default_finish_id":"normal","finishes":[{"id":"normal","display_name":"Normal"},{"id":"holofoil","display_name":"Holofoil"}],"scan_review_image_regions":[{"id":"set_and_number","display_name":"Set and number","x":0.0,"y":0.85,"width":0.5,"height":0.15},{"id":"artwork_stamps_left","display_name":"Left artwork stamps","x":0.0,"y":0.3,"width":0.48,"height":0.28},{"id":"artwork_stamps_right","display_name":"Right artwork stamps","x":0.52,"y":0.3,"width":0.48,"height":0.28},{"id":"lower_right_stamp_and_foil","display_name":"Lower-right stamp and foil","x":0.42,"y":0.54,"width":0.58,"height":0.35}]}
+                """));
+
+    assertThat(registeredGames.get(3))
+        .isEqualTo(
+            objectMapper.readTree(
+                """
+                {"id":"pokemon_cn","display_name":"Pokémon (CN)","external_source":"fetchtcg","language":"zh-Hans","scanning_enabled":false,"csv_import_enabled":false,"sifting_enabled":false,"default_finish_id":"normal","finishes":[{"id":"normal","display_name":"Normal"},{"id":"holofoil","display_name":"Holofoil"}],"scan_review_image_regions":[]}
                 """));
 
     // arrange / act - create and read a sift

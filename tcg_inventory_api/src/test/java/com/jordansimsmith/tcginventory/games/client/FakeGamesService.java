@@ -72,12 +72,26 @@ public class FakeGamesService implements GamesService {
                   0.58,
                   0.35)));
 
+  public static final Game POKEMON_CHINESE =
+      new Game(
+          "pokemon_cn",
+          "Pokémon (CN)",
+          "fetchtcg",
+          Language.SIMPLIFIED_CHINESE,
+          false,
+          false,
+          false,
+          "normal",
+          List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),
+          List.of());
+
   private final Map<String, Game> gamesById = new LinkedHashMap<>();
 
   public FakeGamesService() {
     seed(MAGIC_THE_GATHERING);
     seed(POKEMON_ENGLISH);
     seed(POKEMON_JAPANESE);
+    seed(POKEMON_CHINESE);
   }
 
   public void seed(Game game) {

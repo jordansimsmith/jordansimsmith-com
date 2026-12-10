@@ -6,7 +6,9 @@ public enum Language {
   @JsonProperty("en")
   ENGLISH("en"),
   @JsonProperty("ja")
-  JAPANESE("ja");
+  JAPANESE("ja"),
+  @JsonProperty("zh-Hans")
+  SIMPLIFIED_CHINESE("zh-Hans");
 
   private final String code;
 

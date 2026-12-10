@@ -14,8 +14,10 @@ import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
 import com.jordansimsmith.tcginventory.catalog.client.GetCardResponse;
 import com.jordansimsmith.tcginventory.catalog.client.SearchCardsRequest;
 import com.jordansimsmith.tcginventory.catalog.client.SearchCardsResponse;
+import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.time.Clock;
+import com.jordansimsmith.ulid.UlidGenerator;
 import dagger.Module;
 import dagger.Provides;
 import java.net.URI;
@@ -30,6 +32,19 @@ import software.amazon.awssdk.services.s3.S3Client;
 
 @Module
 public class CatalogModule {
+  @Provides
+  @Singleton
+  FetchTcgCatalogRefreshMessageHandler fetchTcgCatalogRefreshMessageHandler(
+      CatalogSnapshotStore store,
+      CatalogRepository repository,
+      Clock clock,
+      UlidGenerator ulidGenerator,
+      FetchTcgService fetchTcg,
+      GamesService games) {
+    return new FetchTcgCatalogRefreshMessageHandler(
+        fetchTcg, games, new FetchTcgCatalogNormalizer(), store, repository, clock, ulidGenerator);
+  }
+
   @Provides
   @Singleton
   CatalogService catalogService(
@@ -103,7 +118,11 @@ public class CatalogModule {
       CatalogRepository repository,
       ObjectMapper objectMapper) {
     return new CatalogSnapshotStore(
-        s3, bucket, repository, new TcgCsvCatalogArtifactCodec(objectMapper));
+        s3,
+        bucket,
+        repository,
+        new TcgCsvCatalogArtifactCodec(objectMapper),
+        new CatalogSnapshotCodec(objectMapper));
   }
 
   @Provides

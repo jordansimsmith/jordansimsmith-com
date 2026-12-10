@@ -28,6 +28,8 @@ intake. Pokémon supports scanner intake with one finish per scan and uses
 TCGplayer printings from the published TCGCSV snapshot. Pokémon CSV intake
 remains disabled. The review catalog uses Scryfall for Magic.
 
+Simplified Chinese Pokémon (`pokemon_cn`) is also registered.
+
 ## Build and deployment
 
 The REST API runs on API Gateway with one Java 21 Lambda for all HTTP routes and
