@@ -69,6 +69,26 @@ function isGenerationActive(report: ReportResponse): boolean {
   );
 }
 
+function emptyGameReport(game: GameId): ReportGame {
+  return {
+    game,
+    unique_card_names: 0,
+    totals: {
+      inventory_value: '0',
+      in_stock_units: 0,
+      sku_count: 0,
+      reserved_units: 0,
+      sold_units: 0,
+      revenue_to_date: '0',
+      unpriced_units: 0,
+    },
+    top_hits: [],
+    top_sets: [],
+    aging_bands: [],
+    price_buckets: [],
+  };
+}
+
 function formatCurrency(value: string | number): string {
   return currencyFormat.format(
     typeof value === 'number' ? value : parseFloat(value),
@@ -695,12 +715,9 @@ export function ReportsPage() {
                 ))}
               </Tabs.List>
               {games.map((game) => {
-                const gameReport = report.report.games.find(
-                  (entry) => entry.game === game.id,
-                );
-                if (!gameReport) {
-                  throw new Error(`Report is missing ${game.id} breakdown`);
-                }
+                const gameReport =
+                  report.report.games.find((entry) => entry.game === game.id) ??
+                  emptyGameReport(game.id);
                 return (
                   <Tabs.Panel key={game.id} value={game.id} pt="md">
                     <GameBreakdown gameReport={gameReport} />

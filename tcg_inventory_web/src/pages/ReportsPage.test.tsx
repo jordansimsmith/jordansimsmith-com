@@ -31,6 +31,21 @@ const REGISTERED_GAMES: Game[] = [
   },
 ];
 
+const POKEMON_CN_GAME: Game = {
+  id: 'pokemon_cn',
+  display_name: 'Pokémon (CN)',
+  language: 'zh-Hans',
+  scanning_enabled: false,
+  csv_import_enabled: false,
+  sifting_enabled: false,
+  default_finish_id: 'normal',
+  finishes: [
+    { id: 'normal', display_name: 'Normal' },
+    { id: 'holofoil', display_name: 'Holofoil' },
+  ],
+  scan_review_image_regions: [],
+};
+
 const baseTotals: ReportTotals = {
   inventory_value: '2894.35',
   in_stock_units: 9412,
@@ -283,6 +298,28 @@ describe('ReportsPage', () => {
     expect(summary.queryByText('Unpriced')).toBeNull();
     expect(screen.getByText('Largest sets in stock')).toBeDefined();
     expect(screen.queryByText('No sets with cards in stock.')).toBeNull();
+  });
+
+  it('reportsPageShouldRenderEmptyBreakdownWhenGameReportIsMissing', async () => {
+    vi.spyOn(clientModule.apiClient, 'getReport').mockResolvedValue({
+      ...baseReport,
+      report: { ...baseReport.report, games: [baseGameReport] },
+    });
+
+    renderReportsPage([POKEMON_CN_GAME]);
+    await act(async () => {});
+
+    expect(screen.getByRole('tab', { name: 'Pokémon (CN)' })).toBeDefined();
+    const summary = screen.getByRole('region', {
+      name: 'Pokémon (CN) inventory summary',
+    });
+    expect(within(summary).getAllByText('$0.00')).toHaveLength(2);
+    expect(within(summary).getByText('0 units in stock')).toBeDefined();
+    expect(within(summary).getByText('0 units sold')).toBeDefined();
+    expect(screen.getByText('No priced cards in stock.')).toBeDefined();
+    expect(screen.getByText('No sets with cards in stock.')).toBeDefined();
+    expect(screen.getByText('No cards in stock.')).toBeDefined();
+    expect(screen.getByText('No in-stock cards have a price.')).toBeDefined();
   });
 
   it('shouldShowTopSetsEmptyMessageWhenEmpty', async () => {
