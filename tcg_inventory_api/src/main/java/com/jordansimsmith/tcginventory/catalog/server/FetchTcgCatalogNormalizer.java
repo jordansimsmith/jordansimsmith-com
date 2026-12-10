@@ -61,6 +61,7 @@ public class FetchTcgCatalogNormalizer {
         card.collectorNumber(),
         List.of(finish),
         Map.of(finish, new CatalogSnapshot.FetchTcgCard(card.id(), card.set().id())),
+        card.externalReferences(),
         List.of(getAlternativeGroupId(card.name())),
         normalizeImages(card));
   }
@@ -103,7 +104,7 @@ public class FetchTcgCatalogNormalizer {
     return new CatalogSnapshot(
         2,
         game.id(),
-        game.externalSource(),
+        "fetchtcg",
         "fetchtcg",
         snapshotId,
         startedAt.getEpochSecond(),

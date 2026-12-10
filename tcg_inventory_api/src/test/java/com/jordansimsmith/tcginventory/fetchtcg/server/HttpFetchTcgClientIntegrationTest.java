@@ -36,6 +36,7 @@ public class HttpFetchTcgClientIntegrationTest {
   private String retryAfter;
   private String printVersionCode = "MBP";
   private String printFinish = "foil";
+  private String expectedProviderGameId = "pkcn";
   private boolean invalidPagination;
   private boolean missingOptionalMetadata;
 
@@ -50,7 +51,8 @@ public class HttpFetchTcgClientIntegrationTest {
           requestedPages.add(offset);
           assertThat(exchange.getRequestMethod()).isEqualTo("POST");
           assertThat(exchange.getRequestURI().getQuery()).isEqualTo("currencyCode=NZD");
-          assertThat(request.required("gameIds").get(0).textValue()).isEqualTo("pkcn");
+          assertThat(request.required("gameIds").get(0).textValue())
+              .isEqualTo(expectedProviderGameId);
           assertThat(request.required("pageSize").intValue()).isEqualTo(100);
           assertThat(request.has("sort")).isFalse();
           var responseStatus = failures-- > 0 ? status : 200;
@@ -240,6 +242,42 @@ public class HttpFetchTcgClientIntegrationTest {
             });
   }
 
+  @Test
+  void findCatalogCardsShouldMapEverySupportedGamesFinishIds() throws ServiceException {
+    // arrange
+    var mappings =
+        List.of(
+            new String[] {"mtg", "mtg", "normal", "normal"},
+            new String[] {"mtg", "mtg", "foil", "foil"},
+            new String[] {"pokemon", "poke", "normal", "normal"},
+            new String[] {"pokemon", "poke", "holo", "holofoil"},
+            new String[] {"pokemon", "poke", "rev-holo", "reverse_holofoil"},
+            new String[] {"pokemon", "poke", "1st-ed-hf", "holofoil"},
+            new String[] {"pokemon", "poke", "unl-hf", "holofoil"},
+            new String[] {"pokemon_jp", "pkjp", "normal", "normal"},
+            new String[] {"pokemon_jp", "pkjp", "foil", "holofoil"},
+            new String[] {"pokemon_jp", "pkjp", "1st Edition", "normal"},
+            new String[] {"pokemon_jp", "pkjp", "unl", "normal"},
+            new String[] {"pokemon_jp", "pkjp", "1st Edition Holofoil", "holofoil"},
+            new String[] {"pokemon_jp", "pkjp", "Unlimited Holofoil", "holofoil"},
+            new String[] {"pokemon_cn", "pkcn", "normal", "normal"},
+            new String[] {"pokemon_cn", "pkcn", "foil", "holofoil"});
+
+    // act / assert
+    for (var mapping : mappings) {
+      var gameId = mapping[0];
+      expectedProviderGameId = mapping[1];
+      printFinish = mapping[2];
+      var card =
+          service
+              .findCatalogCards(ctx, new FindCatalogCardsRequest(gameId, 100, null))
+              .cards()
+              .getFirst();
+
+      assertThat(card.finishId()).isEqualTo(mapping[3]);
+    }
+  }
+
   private JsonNode page(int offset) {
     var body = objectMapper.createObjectNode();
     var page = body.putObject("searchResults");
@@ -256,11 +294,11 @@ public class HttpFetchTcgClientIntegrationTest {
       var id = offset * 100 + index;
       var row = rows.addObject();
       row.put("id", "pkcn:" + id).put("name", "Bulbasaur").put("cardCode", "001/151");
-      row.putObject("game").put("id", "pkcn");
+      row.putObject("game").put("id", expectedProviderGameId);
       row.putObject("set")
           .put("id", 5548)
           .put("displayName", "Collect 151")
-          .put("gameId", "pkcn")
+          .put("gameId", expectedProviderGameId)
           .putNull("setCode");
       row.putObject("printVersion").put("code", printVersionCode).put("name", printVersionCode);
       row.putObject("printFinish").put("name", printFinish);

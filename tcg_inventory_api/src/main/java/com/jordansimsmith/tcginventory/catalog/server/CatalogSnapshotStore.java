@@ -32,7 +32,7 @@ public class CatalogSnapshotStore {
   }
 
   public CatalogSnapshotItem createSnapshot(TcgCsvCatalogSnapshot snapshot) throws IOException {
-    var existing = catalogRepository.getSnapshot(snapshot.game(), snapshot.snapshotId());
+    var existing = catalogRepository.getSnapshot(snapshot.game(), snapshot.snapshotId(), 1);
     if (existing != null) {
       return existing;
     }
@@ -43,6 +43,7 @@ public class CatalogSnapshotStore {
     var storedSnapshot = artifactCodec.decodeGzip(storedBytes);
     var item =
         CatalogSnapshotItem.create(
+            1,
             storedSnapshot.game(),
             storedSnapshot.snapshotId(),
             Instant.ofEpochSecond(storedSnapshot.sourceUpdatedAt()),
@@ -55,7 +56,7 @@ public class CatalogSnapshotStore {
 
   public CatalogSnapshotItem createSnapshot(CatalogSnapshot snapshot, Instant scheduledAt)
       throws IOException {
-    var existing = catalogRepository.getSnapshot(snapshot.game(), snapshot.snapshotId());
+    var existing = catalogRepository.getSnapshot(snapshot.game(), snapshot.snapshotId(), 2);
     if (existing != null) {
       return existing;
     }
@@ -65,6 +66,7 @@ public class CatalogSnapshotStore {
     var storedSnapshot = catalogSnapshotCodec.decodeGzip(storedBytes);
     var item =
         CatalogSnapshotItem.create(
+            2,
             storedSnapshot.game(),
             storedSnapshot.snapshotId(),
             null,

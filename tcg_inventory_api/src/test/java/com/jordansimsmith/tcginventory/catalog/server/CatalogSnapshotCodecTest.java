@@ -22,14 +22,12 @@ public class CatalogSnapshotCodecTest {
       throws Exception {
     // arrange
     for (var game : List.of("mtg", "pokemon")) {
-      var externalSource = game.equals("mtg") ? "scryfall" : "tcgplayer";
-      var externalId = game.equals("mtg") ? "1a2f00da-1c4d-45d4-af34-9216a34bff2a" : "511042";
       var foil = game.equals("mtg") ? "foil" : "holofoil";
       var image = new CatalogSnapshot.Image(null, "https://images.example/front.png");
       var back = new CatalogSnapshot.Image(null, "https://images.example/back.png");
       var product =
           new CatalogSnapshot.Product(
-              externalId,
+              "fetch-card-id",
               "Card",
               "en",
               "2587",
@@ -40,13 +38,14 @@ public class CatalogSnapshotCodecTest {
                   new CatalogSnapshot.FetchTcgCard("fetch:normal", "2587"),
                   foil,
                   new CatalogSnapshot.FetchTcgCard("fetch:foil", "2587")),
+              Map.of(game.equals("mtg") ? "scryfallId" : "tcgId", "external-id"),
               List.of("catalog:name:Card"),
               new CatalogSnapshot.Images(image, back));
       var snapshot =
           new CatalogSnapshot(
               2,
               game,
-              externalSource,
+              "fetchtcg",
               "fetchtcg",
               "snapshot",
               1,
@@ -68,6 +67,10 @@ public class CatalogSnapshotCodecTest {
         assertThat(json.required("products").get(0).required("images").has("front")).isTrue();
         assertThat(json.required("products").get(0).required("images").has("back")).isTrue();
         assertThat(json.required("sets").get(0).required("set_code").isNull()).isTrue();
+        assertThat(json.required("products").get(0).required("external_references"))
+            .isEqualTo(
+                objectMapper.readTree(
+                    "{\"" + (game.equals("mtg") ? "scryfallId" : "tcgId") + "\":\"external-id\"}"));
       }
     }
   }

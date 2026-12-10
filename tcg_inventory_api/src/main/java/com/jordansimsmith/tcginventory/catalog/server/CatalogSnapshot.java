@@ -37,6 +37,7 @@ public record CatalogSnapshot(
       @JsonProperty("collector_number") String collectorNumber,
       @JsonProperty("available_finishes") List<String> availableFinishes,
       @JsonProperty("fetchtcg_cards") Map<String, FetchTcgCard> fetchTcgCards,
+      @JsonProperty("external_references") Map<String, String> externalReferences,
       @JsonProperty("alternative_group_ids") List<String> alternativeGroupIds,
       @JsonProperty("images") Images images) {}
 

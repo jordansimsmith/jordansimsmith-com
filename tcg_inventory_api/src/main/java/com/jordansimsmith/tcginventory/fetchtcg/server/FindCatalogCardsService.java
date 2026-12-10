@@ -13,7 +13,30 @@ public class FindCatalogCardsService {
   private record CatalogGame(String fetchTcgGameId, Map<String, String> finishIds) {}
 
   private static final Map<String, CatalogGame> CATALOG_GAMES =
-      Map.of("pokemon_cn", new CatalogGame("pkcn", Map.of("normal", "normal", "foil", "holofoil")));
+      Map.of(
+          "mtg",
+          new CatalogGame("mtg", Map.of("normal", "normal", "foil", "foil")),
+          "pokemon",
+          new CatalogGame(
+              "poke",
+              Map.of(
+                  "normal", "normal",
+                  "holo", "holofoil",
+                  "rev-holo", "reverse_holofoil",
+                  "1st-ed-hf", "holofoil",
+                  "unl-hf", "holofoil")),
+          "pokemon_jp",
+          new CatalogGame(
+              "pkjp",
+              Map.of(
+                  "normal", "normal",
+                  "foil", "holofoil",
+                  "1st Edition", "normal",
+                  "unl", "normal",
+                  "1st Edition Holofoil", "holofoil",
+                  "Unlimited Holofoil", "holofoil")),
+          "pokemon_cn",
+          new CatalogGame("pkcn", Map.of("normal", "normal", "foil", "holofoil")));
 
   private final HttpFetchTcgClient client;
 

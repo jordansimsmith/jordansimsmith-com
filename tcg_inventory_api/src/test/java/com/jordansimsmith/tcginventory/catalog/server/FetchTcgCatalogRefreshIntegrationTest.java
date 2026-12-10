@@ -33,7 +33,7 @@ public class FetchTcgCatalogRefreshIntegrationTest {
   @Container private static final S3Container s3Container = new S3Container();
   private final RequestContext ctx = new RequestContext("catalog-worker");
   private final CatalogRefreshMessage message =
-      new CatalogRefreshMessage("pokemon_cn", "2026-12-10T23:00:00Z");
+      new CatalogRefreshMessage("pokemon_cn", "2026-12-10T23:00:00Z", 2);
   private TcgInventoryTestFactory factory;
   private FakeFetchTcgService fetchTcg;
   private CatalogRepository repository;
@@ -80,7 +80,7 @@ public class FetchTcgCatalogRefreshIntegrationTest {
   void handleMessageShouldCaptureAllPagesAndPublishOnceThroughExistingRegistry() throws Exception {
     // act
     handler.handleMessage(ctx, message);
-    var item = repository.getLatestSnapshot("pokemon_cn");
+    var item = repository.getLatestSnapshot("pokemon_cn", 2);
     var artifact =
         factory
             .s3Client()
@@ -110,6 +110,8 @@ public class FetchTcgCatalogRefreshIntegrationTest {
             });
     assertThat(snapshot.snapshotId()).isEqualTo("FAKE_ULID_0000000001");
     assertThat(item.getSnapshotId()).isEqualTo(snapshot.snapshotId());
+    assertThat(item.getPk()).isEqualTo("CATALOG#v2#pokemon_cn");
+    assertThat(item.getSchemaVersion()).isEqualTo(2);
     assertThat(item.getS3Key())
         .isEqualTo("catalogs/v2/pokemon_cn/snapshots/FAKE_ULID_0000000001/snapshot.json.gz");
     assertThat(item.getScheduledAt()).isEqualTo(Instant.parse(message.scheduledAt()));
@@ -125,7 +127,8 @@ public class FetchTcgCatalogRefreshIntegrationTest {
   void handleMessageShouldSkipDuplicateDeliveryWithSubsecondScheduledTime()
       throws IOException, ServiceException {
     // arrange
-    var preciseMessage = new CatalogRefreshMessage("pokemon_cn", "2026-12-10T23:00:00.123456789Z");
+    var preciseMessage =
+        new CatalogRefreshMessage("pokemon_cn", "2026-12-10T23:00:00.123456789Z", 2);
 
     // act
     handler.handleMessage(ctx, preciseMessage);
@@ -133,7 +136,7 @@ public class FetchTcgCatalogRefreshIntegrationTest {
 
     // assert
     assertThat(fetchTcg.getCatalogRequests()).hasSize(22);
-    assertThat(repository.getLatestSnapshot("pokemon_cn").getScheduledAt())
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 2).getScheduledAt())
         .isEqualTo(Instant.parse("2026-12-10T23:00:00Z"));
   }
 
@@ -144,11 +147,11 @@ public class FetchTcgCatalogRefreshIntegrationTest {
     handler.handleMessage(ctx, message);
 
     // act
-    handler.handleMessage(ctx, new CatalogRefreshMessage("pokemon_cn", "2026-12-09T23:00:00Z"));
+    handler.handleMessage(ctx, new CatalogRefreshMessage("pokemon_cn", "2026-12-09T23:00:00Z", 2));
 
     // assert
     assertThat(fetchTcg.getCatalogRequests()).hasSize(22);
-    assertThat(repository.getLatestSnapshot("pokemon_cn").getScheduledAt())
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 2).getScheduledAt())
         .isEqualTo(Instant.parse(message.scheduledAt()));
   }
 
@@ -162,7 +165,7 @@ public class FetchTcgCatalogRefreshIntegrationTest {
     assertThatThrownBy(() -> handler.handleMessage(ctx, message))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("totals changed");
-    assertThat(repository.getLatestSnapshot("pokemon_cn")).isNull();
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 2)).isNull();
     assertThat(factory.s3Client().listObjectsV2(request -> request.bucket(BUCKET)).contents())
         .isEmpty();
 
@@ -175,7 +178,7 @@ public class FetchTcgCatalogRefreshIntegrationTest {
     // assert
     assertThat(fetchTcg.getCatalogRequests()).hasSize(43);
     assertThat(fetchTcg.getCatalogRequests().get(21).continuation()).isNull();
-    assertThat(repository.getLatestSnapshot("pokemon_cn").getSnapshotId())
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 2).getSnapshotId())
         .isEqualTo("FAKE_ULID_0000000002");
   }
 

@@ -71,6 +71,11 @@ public class CatalogSnapshotStoreIntegrationTest {
         .contents()
         .forEach(
             object -> s3Client.deleteObject(request -> request.bucket(BUCKET).key(object.key())));
+    s3Client
+        .listObjectsV2(request -> request.bucket(BUCKET).prefix("catalogs/v2/"))
+        .contents()
+        .forEach(
+            object -> s3Client.deleteObject(request -> request.bucket(BUCKET).key(object.key())));
     snapshotTable =
         factory
             .dynamoDbEnhancedClient()
@@ -219,19 +224,44 @@ public class CatalogSnapshotStoreIntegrationTest {
             "pk",
             "sk",
             "game",
+            "schema_version",
             "snapshot_id",
             "source_updated_at",
             "created_at",
             "s3_key",
             "checksum_sha256");
-    assertThat(repository.getSnapshot("pokemon", snapshot.snapshotId())).isNotNull();
+    assertThat(repository.getSnapshot("pokemon", snapshot.snapshotId(), 1)).isNotNull();
     assertThat(store.getSnapshot(item)).isEqualTo(snapshot);
+  }
+
+  @Test
+  void createSnapshotShouldKeepV1AndV2RegistryEntriesIndependent() throws Exception {
+    // arrange
+    var snapshotId = "2026-10-07T20:06:09Z";
+
+    // act
+    var v1Item = store.createSnapshot(snapshot("pokemon", snapshotId, "Pikachu", 25));
+    var v2Item =
+        store.createSnapshot(
+            fetchSnapshot("pokemon", snapshotId), Instant.parse("2026-10-08T01:00:00Z"));
+
+    // assert
+    assertThat(v1Item.getPk()).isEqualTo("CATALOG#pokemon");
+    assertThat(v1Item.getSchemaVersion()).isEqualTo(1);
+    assertThat(v2Item.getPk()).isEqualTo("CATALOG#v2#pokemon");
+    assertThat(v2Item.getSchemaVersion()).isEqualTo(2);
+    assertThat(repository.getSnapshot("pokemon", snapshotId, 1).getPk()).isEqualTo(v1Item.getPk());
+    assertThat(repository.getSnapshot("pokemon", snapshotId, 2).getPk()).isEqualTo(v2Item.getPk());
+    assertThat(repository.getLatestSnapshot("pokemon", 1).getPk()).isEqualTo(v1Item.getPk());
+    assertThat(repository.getLatestSnapshot("pokemon", 2).getPk()).isEqualTo(v2Item.getPk());
+    assertThat(v2Item.getS3Key())
+        .isEqualTo("catalogs/v2/pokemon/snapshots/" + snapshotId + "/snapshot.json.gz");
   }
 
   @Test
   void getLatestSnapshotShouldReturnNullWhenNothingHasBeenPublished() {
     // act
-    var latestSnapshot = repository.getLatestSnapshot("pokemon");
+    var latestSnapshot = repository.getLatestSnapshot("pokemon", 1);
 
     // assert
     assertThat(latestSnapshot).isNull();
@@ -292,7 +322,7 @@ public class CatalogSnapshotStoreIntegrationTest {
                 failingStore.createSnapshot(
                     snapshot("pokemon", "2026-10-08T20:06:09Z", "Raichu", 26)))
         .isInstanceOf(RuntimeException.class);
-    assertThat(repository.getLatestSnapshot("pokemon").getSnapshotId())
+    assertThat(repository.getLatestSnapshot("pokemon", 1).getSnapshotId())
         .isEqualTo(published.getSnapshotId());
   }
 
@@ -331,9 +361,9 @@ public class CatalogSnapshotStoreIntegrationTest {
     // act/assert
     assertThatThrownBy(() -> conflictingStore.createSnapshot(candidate))
         .isInstanceOfSatisfying(S3Exception.class, e -> assertThat(e.statusCode()).isEqualTo(409));
-    assertThat(repository.getLatestSnapshot("pokemon").getSnapshotId())
+    assertThat(repository.getLatestSnapshot("pokemon", 1).getSnapshotId())
         .isEqualTo(published.getSnapshotId());
-    assertThat(repository.getSnapshot("pokemon", candidate.snapshotId())).isNull();
+    assertThat(repository.getSnapshot("pokemon", candidate.snapshotId(), 1)).isNull();
 
     // act
     var retriedItem = store.createSnapshot(candidate);
@@ -367,7 +397,7 @@ public class CatalogSnapshotStoreIntegrationTest {
     assertThatThrownBy(() -> failingStore.createSnapshot(retry))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("registry unavailable");
-    assertThat(repository.getLatestSnapshot("pokemon").getSnapshotId())
+    assertThat(repository.getLatestSnapshot("pokemon", 1).getSnapshotId())
         .isEqualTo(published.getSnapshotId());
 
     // act
@@ -413,7 +443,7 @@ public class CatalogSnapshotStoreIntegrationTest {
 
     // assert
     assertThat(item.getSnapshotId()).isEqualTo(snapshot.snapshotId());
-    assertThat(repository.getLatestSnapshot("pokemon").getSnapshotId())
+    assertThat(repository.getLatestSnapshot("pokemon", 1).getSnapshotId())
         .isEqualTo(snapshot.snapshotId());
   }
 
@@ -427,12 +457,13 @@ public class CatalogSnapshotStoreIntegrationTest {
           private boolean returnStaleRead = true;
 
           @Override
-          public CatalogSnapshotItem getSnapshot(String game, String snapshotId) {
+          public CatalogSnapshotItem getSnapshot(
+              String game, String snapshotId, int schemaVersion) {
             if (returnStaleRead) {
               returnStaleRead = false;
               return null;
             }
-            return super.getSnapshot(game, snapshotId);
+            return super.getSnapshot(game, snapshotId, schemaVersion);
           }
         };
     var retryingStore =
@@ -481,9 +512,9 @@ public class CatalogSnapshotStoreIntegrationTest {
     var delayed = store.createSnapshot(oldestPokemon);
 
     // assert
-    assertThat(repository.getLatestSnapshot("pokemon").getSnapshotId())
+    assertThat(repository.getLatestSnapshot("pokemon", 1).getSnapshotId())
         .isEqualTo(newestPokemon.snapshotId());
-    assertThat(repository.getLatestSnapshot("mtg").getSnapshotId())
+    assertThat(repository.getLatestSnapshot("mtg", 1).getSnapshotId())
         .isEqualTo(sameTimeMtg.snapshotId());
     assertThat(delayed.getSnapshotId()).isEqualTo(oldestPokemon.snapshotId());
   }
@@ -506,6 +537,31 @@ public class CatalogSnapshotStoreIntegrationTest {
         List.of(new TcgCsvCatalogSnapshot.Group(1, "BASE", "Base Set")),
         List.of(
             new TcgCsvCatalogSnapshot.Product(productId, productName, 1, "58", List.of("normal"))));
+  }
+
+  private static CatalogSnapshot fetchSnapshot(String game, String snapshotId) {
+    return new CatalogSnapshot(
+        2,
+        game,
+        "fetchtcg",
+        "fetchtcg",
+        snapshotId,
+        1,
+        2,
+        new CatalogSnapshot.SourceMetadata("mtg", "/v1/advanced-search", 100, 1, 1, 1),
+        List.of(new CatalogSnapshot.CardSet("set-id", "SET", "Set")),
+        List.of(
+            new CatalogSnapshot.Product(
+                "fetch-card-id",
+                "Pikachu",
+                "en",
+                "set-id",
+                "25",
+                List.of("normal"),
+                Map.of("normal", new CatalogSnapshot.FetchTcgCard("fetch-card-id", "set-id")),
+                Map.of("tcgId", "25"),
+                List.of("catalog:name:Pikachu"),
+                new CatalogSnapshot.Images(null, null))));
   }
 
   private static String checksum(byte[] bytes) throws Exception {

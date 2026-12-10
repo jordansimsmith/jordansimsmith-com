@@ -194,7 +194,7 @@ public class TcgCsvPrintingLookup {
     }
 
     try {
-      var latest = repository.getLatestSnapshot(game.id());
+      var latest = repository.getLatestSnapshot(game.id(), 1);
       if (latest == null || latest.getSnapshotId() == null || latest.getSnapshotId().isBlank()) {
         throw new ServiceUnavailableException(UNAVAILABLE);
       }

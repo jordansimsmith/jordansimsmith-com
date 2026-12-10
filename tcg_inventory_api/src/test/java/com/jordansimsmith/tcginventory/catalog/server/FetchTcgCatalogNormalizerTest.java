@@ -40,7 +40,7 @@ public class FetchTcgCatalogNormalizerTest {
               null,
               null,
               null,
-              Map.of(),
+              Map.of("tcgId", "shared-product-id"),
               code.equals("standard") ? 1 : 255647));
     }
     var page = new FindCatalogCardsResponse(cards, 0, 100, 1, 3, null);
@@ -70,6 +70,11 @@ public class FetchTcgCatalogNormalizerTest {
     assertThat(snapshot.products())
         .extracting(CatalogSnapshot.Product::externalId)
         .containsExactly("pkcn:001_MBP", "pkcn:001_PBP", "pkcn:001_standard");
+    assertThat(snapshot.products())
+        .allSatisfy(
+            product ->
+                assertThat(product.externalReferences())
+                    .containsEntry("tcgId", "shared-product-id"));
     assertThat(snapshot.game()).isEqualTo(FakeGamesService.POKEMON_CHINESE.id());
     assertThat(snapshot.externalSource())
         .isEqualTo(FakeGamesService.POKEMON_CHINESE.externalSource());

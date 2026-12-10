@@ -68,10 +68,23 @@ public class CatalogWorkerHandler implements RequestHandler<SQSEvent, Void> {
     var message =
         objectMapper.readValue(
             event.getRecords().getFirst().getBody(), CatalogRefreshMessage.class);
-    if ("pokemon_cn".equals(message.game())) {
-      fetchTcgMessageHandler.handleMessage(new RequestContext("catalog-worker"), message);
+    if (message.schemaVersion() == null || message.schemaVersion() == 1) {
+      handleTcgCsvMessage(message);
+    } else if (message.schemaVersion() == 2) {
+      handleFetchTcgMessage(message);
     } else {
-      messageHandler.handleMessage(message);
+      throw new IllegalArgumentException(
+          "unsupported catalog schema version: " + message.schemaVersion());
     }
+  }
+
+  private void handleTcgCsvMessage(CatalogRefreshMessage message)
+      throws IOException, InterruptedException {
+    messageHandler.handleMessage(message);
+  }
+
+  private void handleFetchTcgMessage(CatalogRefreshMessage message)
+      throws IOException, ServiceException {
+    fetchTcgMessageHandler.handleMessage(new RequestContext("catalog-worker"), message);
   }
 }

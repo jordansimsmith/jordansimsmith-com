@@ -113,7 +113,7 @@ locals {
       dlq                         = true
       content_based_deduplication = false
       max_receive_count           = 5
-      visibility_timeout_seconds  = 5400
+      visibility_timeout_seconds  = 10800
     }
   }
 
@@ -175,7 +175,7 @@ module "java_api" {
     catalog_worker = {
       handler  = "com.jordansimsmith.tcginventory.catalog.worker.CatalogWorkerHandler"
       artifact = var.artifacts["catalog_worker"]
-      timeout  = 900
+      timeout  = 1800
     }
   }
 
@@ -602,9 +602,99 @@ resource "aws_scheduler_schedule" "catalog_refresh_pokemon_cn" {
     input    = <<-JSON
       {
         "QueueUrl": "${module.sqs_queue["catalog"].queue_url}",
-        "MessageBody": "{\"game\":\"pokemon_cn\",\"scheduled_at\":\"<aws.scheduler.scheduled-time>\"}",
-        "MessageGroupId": "pokemon_cn",
-        "MessageDeduplicationId": "pokemon_cn#<aws.scheduler.scheduled-time>"
+        "MessageBody": "{\"game\":\"pokemon_cn\",\"scheduled_at\":\"<aws.scheduler.scheduled-time>\",\"schema_version\":2}",
+        "MessageGroupId": "catalog_v2",
+        "MessageDeduplicationId": "v2#pokemon_cn#<aws.scheduler.scheduled-time>"
+      }
+    JSON
+
+    retry_policy {
+      maximum_event_age_in_seconds = 3600
+      maximum_retry_attempts       = 5
+    }
+  }
+}
+
+resource "aws_scheduler_schedule" "catalog_refresh_v2_mtg" {
+  name                         = "${local.application_id}_refresh_v2_mtg_catalog"
+  description                  = "Queues the daily Magic v2 catalog snapshot"
+  schedule_expression          = "cron(0 0 * * ? *)"
+  schedule_expression_timezone = "UTC"
+  depends_on                   = [aws_iam_role_policy_attachment.catalog_scheduler_sqs]
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = "arn:aws:scheduler:::aws-sdk:sqs:sendMessage"
+    role_arn = aws_iam_role.catalog_scheduler.arn
+    input    = <<-JSON
+      {
+        "QueueUrl": "${module.sqs_queue["catalog"].queue_url}",
+        "MessageBody": "{\"game\":\"mtg\",\"scheduled_at\":\"<aws.scheduler.scheduled-time>\",\"schema_version\":2}",
+        "MessageGroupId": "catalog_v2",
+        "MessageDeduplicationId": "v2#mtg#<aws.scheduler.scheduled-time>"
+      }
+    JSON
+
+    retry_policy {
+      maximum_event_age_in_seconds = 3600
+      maximum_retry_attempts       = 5
+    }
+  }
+}
+
+resource "aws_scheduler_schedule" "catalog_refresh_v2_pokemon" {
+  name                         = "${local.application_id}_refresh_v2_pokemon_catalog"
+  description                  = "Queues the daily English Pokémon v2 catalog snapshot"
+  schedule_expression          = "cron(0 1 * * ? *)"
+  schedule_expression_timezone = "UTC"
+  depends_on                   = [aws_iam_role_policy_attachment.catalog_scheduler_sqs]
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = "arn:aws:scheduler:::aws-sdk:sqs:sendMessage"
+    role_arn = aws_iam_role.catalog_scheduler.arn
+    input    = <<-JSON
+      {
+        "QueueUrl": "${module.sqs_queue["catalog"].queue_url}",
+        "MessageBody": "{\"game\":\"pokemon\",\"scheduled_at\":\"<aws.scheduler.scheduled-time>\",\"schema_version\":2}",
+        "MessageGroupId": "catalog_v2",
+        "MessageDeduplicationId": "v2#pokemon#<aws.scheduler.scheduled-time>"
+      }
+    JSON
+
+    retry_policy {
+      maximum_event_age_in_seconds = 3600
+      maximum_retry_attempts       = 5
+    }
+  }
+}
+
+resource "aws_scheduler_schedule" "catalog_refresh_v2_pokemon_jp" {
+  name                         = "${local.application_id}_refresh_v2_pokemon_jp_catalog"
+  description                  = "Queues the daily Japanese Pokémon v2 catalog snapshot"
+  schedule_expression          = "cron(30 1 * * ? *)"
+  schedule_expression_timezone = "UTC"
+  depends_on                   = [aws_iam_role_policy_attachment.catalog_scheduler_sqs]
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = "arn:aws:scheduler:::aws-sdk:sqs:sendMessage"
+    role_arn = aws_iam_role.catalog_scheduler.arn
+    input    = <<-JSON
+      {
+        "QueueUrl": "${module.sqs_queue["catalog"].queue_url}",
+        "MessageBody": "{\"game\":\"pokemon_jp\",\"scheduled_at\":\"<aws.scheduler.scheduled-time>\",\"schema_version\":2}",
+        "MessageGroupId": "catalog_v2",
+        "MessageDeduplicationId": "v2#pokemon_jp#<aws.scheduler.scheduled-time>"
       }
     JSON
 

@@ -31,9 +31,12 @@ import com.jordansimsmith.tcginventory.catalog.server.TcgCsvCatalogNormalizer;
 import com.jordansimsmith.tcginventory.catalog.server.TcgCsvCatalogSnapshot;
 import com.jordansimsmith.tcginventory.catalog.server.TcgCsvClient;
 import com.jordansimsmith.tcginventory.catalog.server.TcgCsvPrintingLookup;
+import com.jordansimsmith.tcginventory.fetchtcg.client.CatalogCard;
+import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsResponse;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -88,6 +91,11 @@ public class CatalogWorkerHandlerIntegrationTest {
         .contents()
         .forEach(
             object -> s3Client.deleteObject(request -> request.bucket(BUCKET).key(object.key())));
+    s3Client
+        .listObjectsV2(request -> request.bucket(BUCKET).prefix("catalogs/v2/"))
+        .contents()
+        .forEach(
+            object -> s3Client.deleteObject(request -> request.bucket(BUCKET).key(object.key())));
     var table =
         factory
             .dynamoDbEnhancedClient()
@@ -122,7 +130,7 @@ public class CatalogWorkerHandlerIntegrationTest {
     handler.handleRequest(event(REFRESH_BODY), null);
 
     // assert
-    var latest = repository.getLatestSnapshot("pokemon");
+    var latest = repository.getLatestSnapshot("pokemon", 1);
     assertThat(latest).isNotNull();
     var snapshot = store.getSnapshot(latest);
     assertThat(snapshot.sourceMarker()).isEqualTo(CURRENT_MARKER.sourceMarker());
@@ -174,8 +182,8 @@ public class CatalogWorkerHandlerIntegrationTest {
     handler.handleRequest(event(JAPANESE_REFRESH_BODY), null);
 
     // assert
-    var english = repository.getLatestSnapshot("pokemon");
-    var japanese = repository.getLatestSnapshot("pokemon_jp");
+    var english = repository.getLatestSnapshot("pokemon", 1);
+    var japanese = repository.getLatestSnapshot("pokemon_jp", 1);
     assertThat(japanese.getPk()).isEqualTo("CATALOG#pokemon_jp");
     assertThat(japanese.getSnapshotId()).isEqualTo(english.getSnapshotId());
     assertThat(japanese.getS3Key())
@@ -199,6 +207,50 @@ public class CatalogWorkerHandlerIntegrationTest {
   }
 
   @Test
+  void handleRequestShouldRouteVersion2MessagesToFetchTcg() throws Exception {
+    // arrange
+    var fetchTcg = factory.fakeFetchTcgService();
+    fetchTcg.seedCatalogPage(
+        "pokemon_cn",
+        null,
+        new FindCatalogCardsResponse(
+            List.of(
+                new CatalogCard(
+                    "fetch-cn-card",
+                    "Bulbasaur",
+                    "pkcn",
+                    new CatalogCard.CatalogSet("1001", "C151", "Collect 151"),
+                    "001/151",
+                    "normal",
+                    new CatalogCard.PrintVersion("standard", "standard"),
+                    null,
+                    null,
+                    null,
+                    null,
+                    Map.of(),
+                    null)),
+            0,
+            100,
+            1,
+            1,
+            null));
+    var message =
+        """
+        {"game":"pokemon_cn","scheduled_at":"2026-12-10T00:00:00Z","schema_version":2}
+        """;
+
+    // act
+    handler.handleRequest(event(message), null);
+
+    // assert
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(2);
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 1)).isNull();
+    var v2Item = repository.getLatestSnapshot("pokemon_cn", 2);
+    assertThat(v2Item.getS3Key()).contains("catalogs/v2/pokemon_cn/snapshots/");
+    assertThat(tcgCsvClient.updateMarkerCalls()).isZero();
+  }
+
+  @Test
   void handleRequestShouldSkipDuplicateDeliveryAfterPublication() {
     // arrange
 
@@ -207,7 +259,7 @@ public class CatalogWorkerHandlerIntegrationTest {
     handler.handleRequest(event(REFRESH_BODY), null);
 
     // assert
-    assertThat(repository.getLatestSnapshot("pokemon")).isNotNull();
+    assertThat(repository.getLatestSnapshot("pokemon", 1)).isNotNull();
     assertThat(tcgCsvClient.updateMarkerCalls()).isEqualTo(3);
     assertThat(tcgCsvClient.groupCalls()).isEqualTo(1);
     assertThat(tcgCsvClient.productCalls()).isEqualTo(1);
@@ -239,7 +291,7 @@ public class CatalogWorkerHandlerIntegrationTest {
 
     // assert
     assertThat(tcgCsvClient.groupCalls()).isZero();
-    assertThat(repository.getLatestSnapshot("pokemon").getSnapshotId())
+    assertThat(repository.getLatestSnapshot("pokemon", 1).getSnapshotId())
         .isEqualTo(NEXT_MARKER.updatedAt().toString());
   }
 
@@ -256,7 +308,7 @@ public class CatalogWorkerHandlerIntegrationTest {
                 + CURRENT_MARKER.updatedAt()
                 + " -> "
                 + NEXT_MARKER.updatedAt());
-    assertThat(repository.getLatestSnapshot("pokemon_jp")).isNull();
+    assertThat(repository.getLatestSnapshot("pokemon_jp", 1)).isNull();
   }
 
   @Test
@@ -268,7 +320,7 @@ public class CatalogWorkerHandlerIntegrationTest {
 
     // act / assert
     assertThatThrownBy(() -> handler.handleRequest(event(REFRESH_BODY), null)).hasCause(failure);
-    assertThat(repository.getLatestSnapshot("pokemon")).isNull();
+    assertThat(repository.getLatestSnapshot("pokemon", 1)).isNull();
 
     // act
     handler.handleRequest(event(REFRESH_BODY), null);
@@ -276,7 +328,7 @@ public class CatalogWorkerHandlerIntegrationTest {
     // assert
     assertThat(tcgCsvClient.groupCalls()).isEqualTo(2);
     assertThat(tcgCsvClient.productCalls()).isEqualTo(1);
-    assertThat(repository.getLatestSnapshot("pokemon")).isNotNull();
+    assertThat(repository.getLatestSnapshot("pokemon", 1)).isNotNull();
   }
 
   @Test
@@ -292,7 +344,7 @@ public class CatalogWorkerHandlerIntegrationTest {
                     event(
                         new ObjectMapper()
                             .writeValueAsString(
-                                new CatalogRefreshMessage("pokemon", "not-a-timestampZ"))),
+                                new CatalogRefreshMessage("pokemon", "not-a-timestampZ", null))),
                     null))
         .hasCauseInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(
@@ -302,7 +354,7 @@ public class CatalogWorkerHandlerIntegrationTest {
                         new ObjectMapper()
                             .writeValueAsString(
                                 new CatalogRefreshMessage(
-                                    "pokemon-japanese", "2026-10-08T21:00:00Z"))),
+                                    "pokemon-japanese", "2026-10-08T21:00:00Z", null))),
                     null))
         .hasCauseInstanceOf(IllegalArgumentException.class);
     assertThat(tcgCsvClient.updateMarkerCalls()).isZero();
@@ -319,7 +371,7 @@ public class CatalogWorkerHandlerIntegrationTest {
         event(
             new ObjectMapper()
                 .writeValueAsString(
-                    new CatalogRefreshMessage("pokemon", "2026-10-08T22:00:00+01:00")));
+                    new CatalogRefreshMessage("pokemon", "2026-10-08T22:00:00+01:00", null)));
 
     // act / assert
     assertThatThrownBy(() -> handler.handleRequest(emptyEvent, null))
@@ -337,7 +389,7 @@ public class CatalogWorkerHandlerIntegrationTest {
       throws IOException {
     // arrange
     handler.handleRequest(event(JAPANESE_REFRESH_BODY), null);
-    var previous = repository.getLatestSnapshot("pokemon_jp");
+    var previous = repository.getLatestSnapshot("pokemon_jp", 1);
     var previousSnapshot = store.getSnapshot(previous);
     tcgCsvClient.setUpdateMarkers(NEXT_MARKER);
     var failure = DynamoDbException.builder().message("registry unavailable").build();
@@ -347,7 +399,7 @@ public class CatalogWorkerHandlerIntegrationTest {
     // act / assert
     assertThatThrownBy(() -> handler.handleRequest(event(JAPANESE_REFRESH_BODY), null))
         .hasCause(failure);
-    var latest = repository.getLatestSnapshot("pokemon_jp");
+    var latest = repository.getLatestSnapshot("pokemon_jp", 1);
     assertThat(latest.getSnapshotId()).isEqualTo(previous.getSnapshotId());
     assertThat(store.getSnapshot(latest)).isEqualTo(previousSnapshot);
     assertThat(factory.s3Client().headObject(request -> request.bucket(BUCKET).key(key)))
@@ -358,7 +410,7 @@ public class CatalogWorkerHandlerIntegrationTest {
     handler.handleRequest(event(JAPANESE_REFRESH_BODY), null);
 
     // assert
-    var item = repository.getLatestSnapshot("pokemon_jp");
+    var item = repository.getLatestSnapshot("pokemon_jp", 1);
     assertThat(item.getS3Key()).isEqualTo(key);
     assertThat(item.getCreatedAt()).isEqualTo(factory.clock().now().minusSeconds(1));
     assertThat(tcgCsvClient.groupCalls()).isEqualTo(3);

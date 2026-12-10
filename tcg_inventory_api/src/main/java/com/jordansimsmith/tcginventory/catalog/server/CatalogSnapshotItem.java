@@ -14,6 +14,7 @@ public class CatalogSnapshotItem {
   public static final String PK = "pk";
   public static final String SK = "sk";
   public static final String GAME = "game";
+  public static final String SCHEMA_VERSION = "schema_version";
   public static final String SNAPSHOT_ID = "snapshot_id";
   public static final String SOURCE_UPDATED_AT = "source_updated_at";
   public static final String SCHEDULED_AT = "scheduled_at";
@@ -26,6 +27,7 @@ public class CatalogSnapshotItem {
   private String pk;
   private String sk;
   private String game;
+  private int schemaVersion;
   private String snapshotId;
   private Instant sourceUpdatedAt;
   private Instant scheduledAt;
@@ -60,6 +62,15 @@ public class CatalogSnapshotItem {
 
   public void setGame(String game) {
     this.game = game;
+  }
+
+  @DynamoDbAttribute(SCHEMA_VERSION)
+  public int getSchemaVersion() {
+    return schemaVersion;
+  }
+
+  public void setSchemaVersion(int schemaVersion) {
+    this.schemaVersion = schemaVersion;
   }
 
   @DynamoDbAttribute(SNAPSHOT_ID)
@@ -125,11 +136,16 @@ public class CatalogSnapshotItem {
     return CATALOG_PREFIX + game;
   }
 
+  public static String formatPk(String game, int schemaVersion) {
+    return schemaVersion == 1 ? formatPk(game) : CATALOG_PREFIX + "v" + schemaVersion + "#" + game;
+  }
+
   public static String formatSk(String snapshotId) {
     return SNAPSHOT_PREFIX + snapshotId;
   }
 
   public static CatalogSnapshotItem create(
+      int schemaVersion,
       String game,
       String snapshotId,
       @Nullable Instant sourceUpdatedAt,
@@ -138,9 +154,10 @@ public class CatalogSnapshotItem {
       String s3Key,
       String checksumSha256) {
     var item = new CatalogSnapshotItem();
-    item.setPk(formatPk(game));
+    item.setPk(formatPk(game, schemaVersion));
     item.setSk(formatSk(snapshotId));
     item.setGame(game);
+    item.setSchemaVersion(schemaVersion);
     item.setSnapshotId(snapshotId);
     item.setSourceUpdatedAt(sourceUpdatedAt);
     item.setCreatedAt(createdAt);

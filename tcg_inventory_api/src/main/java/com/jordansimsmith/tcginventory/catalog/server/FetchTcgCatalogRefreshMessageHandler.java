@@ -51,7 +51,7 @@ public class FetchTcgCatalogRefreshMessageHandler {
   public void handleMessage(RequestContext ctx, CatalogRefreshMessage message)
       throws IOException, ServiceException {
     var scheduledAt = Instant.parse(message.scheduledAt());
-    var latest = repository.getLatestSnapshot(message.game());
+    var latest = repository.getLatestSnapshot(message.game(), 2);
     if (latest != null
         && latest.getScheduledAt().getEpochSecond() >= scheduledAt.getEpochSecond()) {
       LOGGER.info(

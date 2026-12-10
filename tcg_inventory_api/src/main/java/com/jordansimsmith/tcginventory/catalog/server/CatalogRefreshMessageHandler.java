@@ -51,7 +51,7 @@ public class CatalogRefreshMessageHandler {
 
     var startedAt = clock.now();
     var marker = tcgCsvClient.getUpdateMarker();
-    var latest = catalogRepository.getLatestSnapshot(game);
+    var latest = catalogRepository.getLatestSnapshot(game, 1);
     if (latest != null && !latest.getSourceUpdatedAt().isBefore(marker.updatedAt())) {
       LOGGER.info(
           "catalog refresh outcome=skipped game={} scheduled_at={} source_updated_at={}"

@@ -19,27 +19,27 @@ public class CatalogRepository {
   }
 
   @Nullable
-  public CatalogSnapshotItem getSnapshot(String game, String snapshotId) {
+  public CatalogSnapshotItem getSnapshot(String game, String snapshotId, int schemaVersion) {
     return catalogSnapshotTable.getItem(
         request ->
             request
                 .key(
                     Key.builder()
-                        .partitionValue(CatalogSnapshotItem.formatPk(game))
+                        .partitionValue(CatalogSnapshotItem.formatPk(game, schemaVersion))
                         .sortValue(CatalogSnapshotItem.formatSk(snapshotId))
                         .build())
                 .consistentRead(true));
   }
 
   @Nullable
-  public CatalogSnapshotItem getLatestSnapshot(String game) {
+  public CatalogSnapshotItem getLatestSnapshot(String game, int schemaVersion) {
     return catalogSnapshotTable
         .query(
             QueryEnhancedRequest.builder()
                 .queryConditional(
                     QueryConditional.sortBeginsWith(
                         Key.builder()
-                            .partitionValue(CatalogSnapshotItem.formatPk(game))
+                            .partitionValue(CatalogSnapshotItem.formatPk(game, schemaVersion))
                             .sortValue(CatalogSnapshotItem.SNAPSHOT_PREFIX)
                             .build()))
                 .scanIndexForward(false)
