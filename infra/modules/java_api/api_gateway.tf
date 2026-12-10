@@ -12,7 +12,7 @@ locals {
 
   # the shared authorizer is owned by the auth_api service and referenced
   # by convention through its stable live alias
-  authorizer_uri = "arn:aws:apigateway:${data.aws_region.current.name}:lambda:path/2015-03-31/functions/arn:aws:lambda:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:function:auth_api_auth:live/invocations"
+  authorizer_uri = "arn:aws:apigateway:${data.aws_region.current.region}:lambda:path/2015-03-31/functions/arn:aws:lambda:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:function:auth_api_auth:live/invocations"
 
   resource_paths = toset(flatten([
     for endpoint in var.endpoints : [

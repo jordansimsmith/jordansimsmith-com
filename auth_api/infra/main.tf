@@ -8,7 +8,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.61"
+      version = "= 6.75.0"
     }
   }
 
@@ -68,7 +68,7 @@ resource "aws_lambda_permission" "api_gateway" {
   function_name = module.java_lambda.lambda_functions["auth"].function_name
   qualifier     = aws_lambda_alias.live.name
   principal     = "apigateway.amazonaws.com"
-  source_arn    = "arn:aws:execute-api:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:*"
+  source_arn    = "arn:aws:execute-api:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*"
 
   lifecycle {
     create_before_destroy = true
