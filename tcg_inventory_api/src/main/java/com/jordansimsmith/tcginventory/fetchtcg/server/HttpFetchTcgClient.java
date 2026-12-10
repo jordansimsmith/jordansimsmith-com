@@ -527,7 +527,7 @@ public class HttpFetchTcgClient {
       @JsonProperty("set") ProviderCatalogSet set,
       @JsonProperty("cardCode") String cardCode,
       @JsonProperty("printFinish") ProviderCatalogFinish printFinish,
-      @JsonProperty("printVersion") ProviderCatalogPrintVersion printVersion,
+      @JsonProperty("printVersion") @Nullable ProviderCatalogPrintVersion printVersion,
       @JsonProperty("frontImageSmallUrl") @Nullable String frontImageSmallUrl,
       @JsonProperty("frontImageLargeUrl") @Nullable String frontImageLargeUrl,
       @JsonProperty("backImageSmallUrl") @Nullable String backImageSmallUrl,

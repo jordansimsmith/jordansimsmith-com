@@ -11,7 +11,7 @@ public record CatalogCard(
     @JsonProperty("set") CatalogSet set,
     @JsonProperty("collector_number") String collectorNumber,
     @JsonProperty("finish_id") String finishId,
-    @JsonProperty("print_version") PrintVersion printVersion,
+    @JsonProperty("print_version") @Nullable PrintVersion printVersion,
     @JsonProperty("front_image_small_url") @Nullable String frontImageSmallUrl,
     @JsonProperty("front_image_large_url") @Nullable String frontImageLargeUrl,
     @JsonProperty("back_image_small_url") @Nullable String backImageSmallUrl,

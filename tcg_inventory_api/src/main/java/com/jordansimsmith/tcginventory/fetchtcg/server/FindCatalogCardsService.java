@@ -84,7 +84,7 @@ public class FindCatalogCardsService {
         new CatalogCard.CatalogSet(set.id(), set.setCode(), set.displayName()),
         card.cardCode(),
         normalizeFinish(game, card),
-        new CatalogCard.PrintVersion(version.code(), version.name()),
+        version == null ? null : new CatalogCard.PrintVersion(version.code(), version.name()),
         normalizeImageUrl(card.frontImageSmallUrl()),
         normalizeImageUrl(card.frontImageLargeUrl()),
         normalizeImageUrl(card.backImageSmallUrl()),
