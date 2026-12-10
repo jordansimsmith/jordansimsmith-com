@@ -84,7 +84,7 @@ public class CatalogSnapshotStore {
   }
 
   public static String catalogKey(String game, String snapshotId) {
-    return "catalogs/%s/snapshots/%s/snapshot.json.gz".formatted(game, snapshotId);
+    return "catalogs/v2/%s/snapshots/%s/snapshot.json.gz".formatted(game, snapshotId);
   }
 
   private byte[] createArtifact(String s3Key, byte[] candidateBytes) {

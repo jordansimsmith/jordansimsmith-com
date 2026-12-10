@@ -110,13 +110,15 @@ public class FetchTcgCatalogRefreshIntegrationTest {
             });
     assertThat(snapshot.snapshotId()).isEqualTo("FAKE_ULID_0000000001");
     assertThat(item.getSnapshotId()).isEqualTo(snapshot.snapshotId());
+    assertThat(item.getS3Key())
+        .isEqualTo("catalogs/v2/pokemon_cn/snapshots/FAKE_ULID_0000000001/snapshot.json.gz");
     assertThat(item.getScheduledAt()).isEqualTo(Instant.parse(message.scheduledAt()));
     assertThat(item.getSourceUpdatedAt()).isNull();
     assertThat(item.getChecksumSha256())
         .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(artifact)));
     assertThat(factory.s3Client().listObjectsV2(request -> request.bucket(BUCKET)).contents())
         .extracting(object -> object.key())
-        .containsExactly(CatalogSnapshotStore.catalogKey("pokemon_cn", snapshot.snapshotId()));
+        .containsExactly("catalogs/v2/pokemon_cn/snapshots/FAKE_ULID_0000000001/snapshot.json.gz");
   }
 
   @Test
