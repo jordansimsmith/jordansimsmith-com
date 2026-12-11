@@ -113,7 +113,9 @@ public class FetchTcgCatalogRefreshMessageHandler {
 
   private void dispatchContinuation(CatalogRefreshMessage message, CatalogSnapshot snapshot) {
     queue.send(
-        message, "catalog_v2", snapshot.snapshotId() + "#" + snapshot.sourceMetadata().pageCount());
+        message,
+        "catalog_v2",
+        message.game() + "#" + snapshot.snapshotId() + "#" + snapshot.sourceMetadata().pageCount());
   }
 
   private void logProgress(String game, String snapshotId, FindCatalogCardsResponse page) {

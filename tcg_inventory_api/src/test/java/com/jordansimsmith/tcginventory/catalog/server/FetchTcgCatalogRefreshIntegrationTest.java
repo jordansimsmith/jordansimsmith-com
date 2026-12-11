@@ -231,6 +231,8 @@ public class FetchTcgCatalogRefreshIntegrationTest {
     assertThat(repository.getLatestSnapshot("pokemon_cn", 2)).isNull();
     assertThat(factory.fakeCatalogQueue().getSends().getFirst().messageGroupId())
         .isEqualTo("catalog_v2");
+    assertThat(factory.fakeCatalogQueue().getSends().getFirst().messageDeduplicationId())
+        .isEqualTo("pokemon_cn#" + first.snapshotId() + "#100");
 
     // act
     factory.fakeClock().setTime(factory.clock().now().plusSeconds(300));
@@ -242,6 +244,8 @@ public class FetchTcgCatalogRefreshIntegrationTest {
     assertThat(fetchTcg.getCatalogRequests()).hasSize(200);
     assertThat(second.snapshot().products()).hasSize(20000);
     assertThat(second.snapshot().captureStartedAt()).isEqualTo(first.captureStartedAt());
+    assertThat(factory.fakeCatalogQueue().getSends().getLast().messageDeduplicationId())
+        .isEqualTo("pokemon_cn#" + first.snapshotId() + "#200");
     assertThatThrownBy(() -> store.updateSnapshot(first, null)).isInstanceOf(S3Exception.class);
     assertThatThrownBy(() -> store.updateSnapshot(first, firstStored.eTag()))
         .isInstanceOfSatisfying(
