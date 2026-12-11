@@ -62,6 +62,10 @@ public class CatalogSnapshotStore {
     return artifactCodec.decodeGzip(getObject(item.getS3Key()));
   }
 
+  public CatalogSnapshot getPublishedSnapshot(CatalogSnapshotItem item) throws IOException {
+    return catalogSnapshotCodec.decodeGzip(getObject(item.getS3Key()));
+  }
+
   @Nullable
   public StoredSnapshot getSnapshot(String game, String snapshotId) throws IOException {
     try {

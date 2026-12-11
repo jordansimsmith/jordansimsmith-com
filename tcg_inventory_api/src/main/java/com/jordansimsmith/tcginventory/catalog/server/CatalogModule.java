@@ -34,6 +34,13 @@ import software.amazon.awssdk.services.s3.S3Client;
 public class CatalogModule {
   @Provides
   @Singleton
+  CatalogSnapshotReader catalogSnapshotReader(
+      CatalogRepository repository, CatalogSnapshotStore store, Clock clock) {
+    return new CatalogSnapshotReader(repository, store, clock);
+  }
+
+  @Provides
+  @Singleton
   FetchTcgCatalogRefreshMessageHandler fetchTcgCatalogRefreshMessageHandler(
       CatalogSnapshotStore store,
       CatalogRepository repository,

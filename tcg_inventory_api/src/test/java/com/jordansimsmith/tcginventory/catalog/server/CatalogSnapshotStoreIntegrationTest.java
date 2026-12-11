@@ -2,6 +2,10 @@ package com.jordansimsmith.tcginventory.catalog.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
@@ -29,6 +33,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
@@ -50,6 +55,7 @@ public class CatalogSnapshotStoreIntegrationTest {
   private TcgInventoryTestFactory factory;
   private CatalogSnapshotStore store;
   private CatalogRepository repository;
+  private CatalogSnapshotReader reader;
   private DynamoDbTable<CatalogSnapshotItem> snapshotTable;
 
   @BeforeAll
@@ -90,6 +96,156 @@ public class CatalogSnapshotStoreIntegrationTest {
             repository,
             new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
             new CatalogSnapshotCodec(factory.objectMapper()));
+    reader = factory.catalogSnapshotReader();
+  }
+
+  @Test
+  void catalogSnapshotReaderShouldLoadAndIndexSnapshotFromRegistryKey() throws Exception {
+    // arrange
+    var snapshot = fetchSnapshot("pokemon", "2026-10-07T20:06:09Z");
+    var s3Key = "catalogs/v2/custom/published-snapshot.json.gz";
+    var bytes = new CatalogSnapshotCodec(factory.objectMapper()).encodeGzip(snapshot);
+    factory
+        .s3Client()
+        .putObject(
+            request -> request.bucket(BUCKET).key(s3Key).contentType("application/gzip"),
+            RequestBody.fromBytes(bytes));
+    repository.createSnapshot(
+        CatalogSnapshotItem.create(
+            2,
+            snapshot.game(),
+            snapshot.snapshotId(),
+            null,
+            Instant.ofEpochSecond(snapshot.createdAt()),
+            Instant.parse("2026-10-08T01:00:00Z"),
+            s3Key,
+            "checksum"));
+
+    // act
+    var indexed = reader.getSnapshot("pokemon");
+
+    // assert
+    assertThat(indexed.snapshot()).isEqualTo(snapshot);
+    assertThat(indexed.setsById()).containsEntry("set-id", snapshot.sets().getFirst());
+    assertThat(indexed.productsById())
+        .containsEntry("fetch-card-id", snapshot.products().getFirst());
+    assertThatThrownBy(() -> indexed.productsById().clear())
+        .isInstanceOf(UnsupportedOperationException.class);
+  }
+
+  @Test
+  void catalogSnapshotReaderShouldIgnoreV1AndUnpublishedPartialSnapshots() throws Exception {
+    // arrange
+    store.createSnapshot(snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25));
+    store.updateSnapshot(fetchSnapshot("pokemon", "2026-10-08T20:06:09Z"), null);
+
+    // act/assert
+    assertThatThrownBy(() -> reader.getSnapshot("pokemon"))
+        .isInstanceOf(ServiceUnavailableException.class)
+        .hasMessage("catalog is temporarily unavailable");
+  }
+
+  @Test
+  void catalogSnapshotReaderShouldChoosePublishedSnapshotWhileNewerCaptureIsPartial()
+      throws Exception {
+    // arrange
+    var published = fetchSnapshot("pokemon", "2026-10-07T20:06:09Z");
+    publishV2Snapshot(published);
+    store.updateSnapshot(fetchSnapshot("pokemon", "2026-10-08T20:06:09Z"), null);
+
+    // act
+    var indexed = reader.getSnapshot("pokemon");
+
+    // assert
+    assertThat(indexed.snapshot().snapshotId()).isEqualTo(published.snapshotId());
+  }
+
+  @Test
+  void catalogSnapshotReaderShouldCacheByGameAndRefreshAtFiveMinutes() throws Exception {
+    // arrange
+    var firstPokemon = fetchSnapshot("pokemon", "2026-10-07T20:06:09Z");
+    var mtg = fetchSnapshot("mtg", "2026-10-07T20:06:09Z");
+    publishV2Snapshot(firstPokemon);
+    publishV2Snapshot(mtg);
+    var latestPokemon = spy(repository);
+    var snapshotStore = spy(store);
+    var cache = new CatalogSnapshotReader(latestPokemon, snapshotStore, factory.clock());
+    var pokemonSnapshot = cache.getSnapshot("pokemon");
+    var mtgSnapshot = cache.getSnapshot("mtg");
+    factory.fakeClock().setTime(factory.clock().now().plusSeconds(299));
+
+    // act
+    var cachedPokemon = cache.getSnapshot("pokemon");
+    publishV2Snapshot(fetchSnapshot("pokemon", "2026-10-08T20:06:09Z"));
+    factory.fakeClock().setTime(factory.clock().now().plusSeconds(1));
+    var refreshedPokemon = cache.getSnapshot("pokemon");
+    var cachedMtg = cache.getSnapshot("mtg");
+
+    // assert
+    assertThat(cachedPokemon).isSameAs(pokemonSnapshot);
+    assertThat(refreshedPokemon.snapshot().snapshotId()).isEqualTo("2026-10-08T20:06:09Z");
+    assertThat(cachedMtg).isSameAs(mtgSnapshot);
+    verify(latestPokemon, times(2)).getLatestSnapshot("pokemon", 2);
+    verify(latestPokemon, times(2)).getLatestSnapshot("mtg", 2);
+    verify(snapshotStore, times(3)).getPublishedSnapshot(any(CatalogSnapshotItem.class));
+  }
+
+  @Test
+  void catalogSnapshotReaderShouldFailRatherThanServeExpiredCacheOnUnreadableRefresh()
+      throws Exception {
+    // arrange
+    var first = fetchSnapshot("pokemon", "2026-10-07T20:06:09Z");
+    publishV2Snapshot(first);
+    var cached = reader.getSnapshot("pokemon");
+    factory.fakeClock().setTime(factory.clock().now().plusSeconds(300));
+    var unreadable = fetchSnapshot("pokemon", "2026-10-08T20:06:09Z");
+    var unreadableItem = publishV2Snapshot(unreadable);
+    factory
+        .s3Client()
+        .putObject(
+            request -> request.bucket(BUCKET).key(unreadableItem.getS3Key()),
+            RequestBody.fromBytes(gzip("{not json".getBytes(StandardCharsets.UTF_8))));
+
+    // act/assert
+    assertThatThrownBy(() -> reader.getSnapshot("pokemon"))
+        .isInstanceOf(ServiceUnavailableException.class)
+        .hasMessage("catalog is temporarily unavailable")
+        .hasCauseInstanceOf(IOException.class);
+
+    // act
+    factory
+        .s3Client()
+        .putObject(
+            request -> request.bucket(BUCKET).key(unreadableItem.getS3Key()),
+            RequestBody.fromBytes(
+                new CatalogSnapshotCodec(factory.objectMapper()).encodeGzip(unreadable)));
+    var refreshed = reader.getSnapshot("pokemon");
+
+    // assert
+    assertThat(refreshed.snapshot()).isEqualTo(unreadable);
+    assertThat(cached.snapshot().snapshotId()).isEqualTo(first.snapshotId());
+  }
+
+  @Test
+  void catalogSnapshotReaderShouldReturnUnavailableWhenPublishedArtifactIsMissing() {
+    // arrange
+    var snapshot = fetchSnapshot("pokemon", "2026-10-07T20:06:09Z");
+    repository.createSnapshot(
+        CatalogSnapshotItem.create(
+            2,
+            snapshot.game(),
+            snapshot.snapshotId(),
+            null,
+            Instant.ofEpochSecond(snapshot.createdAt()),
+            Instant.parse("2026-10-08T01:00:00Z"),
+            "catalogs/v2/pokemon/snapshots/missing/snapshot.json.gz",
+            "checksum"));
+
+    // act/assert
+    assertThatThrownBy(() -> reader.getSnapshot("pokemon"))
+        .isInstanceOf(ServiceUnavailableException.class)
+        .hasMessage("catalog is temporarily unavailable")
+        .hasCauseInstanceOf(SdkException.class);
   }
 
   @Test
@@ -563,6 +719,11 @@ public class CatalogSnapshotStoreIntegrationTest {
                 Map.of("tcgId", "25"),
                 List.of("catalog:name:Pikachu"),
                 new CatalogSnapshot.Images(null, null))));
+  }
+
+  private CatalogSnapshotItem publishV2Snapshot(CatalogSnapshot snapshot) throws IOException {
+    store.updateSnapshot(snapshot, null);
+    return store.publishSnapshot(snapshot, Instant.parse(snapshot.snapshotId()));
   }
 
   private static String checksum(byte[] bytes) throws Exception {

@@ -8,6 +8,7 @@ import com.jordansimsmith.s3.S3TestModule;
 import com.jordansimsmith.secrets.FakeSecrets;
 import com.jordansimsmith.secrets.SecretsTestModule;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessage;
+import com.jordansimsmith.tcginventory.catalog.server.CatalogSnapshotReader;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FakeFetchTcgService;
 import com.jordansimsmith.tcginventory.imports.server.ImportMessage;
 import com.jordansimsmith.tcginventory.inventory.client.FakeInventoryService;
@@ -58,6 +59,8 @@ public interface TcgInventoryTestFactory extends TcgInventoryFactory {
   FakeQueueClient<ImportMessage> fakeImportsQueue();
 
   FakeFetchTcgService fakeFetchTcgService();
+
+  CatalogSnapshotReader catalogSnapshotReader();
 
   FakePhotosService fakePhotosService();
 

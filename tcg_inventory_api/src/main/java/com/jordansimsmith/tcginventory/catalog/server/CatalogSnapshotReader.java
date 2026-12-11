@@ -1,0 +1,77 @@
+package com.jordansimsmith.tcginventory.catalog.server;
+
+import com.jordansimsmith.service.ServiceUnavailableException;
+import com.jordansimsmith.time.Clock;
+import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+import software.amazon.awssdk.core.exception.SdkException;
+
+public class CatalogSnapshotReader {
+  public record IndexedSnapshot(
+      CatalogSnapshot snapshot,
+      Map<String, CatalogSnapshot.CardSet> setsById,
+      Map<String, CatalogSnapshot.Product> productsById) {}
+
+  private record CacheEntry(String snapshotId, Instant checkedAt, IndexedSnapshot snapshot) {}
+
+  private static final Duration REGISTRY_CHECK_INTERVAL = Duration.ofMinutes(5);
+  private static final String UNAVAILABLE = "catalog is temporarily unavailable";
+
+  private final CatalogRepository repository;
+  private final CatalogSnapshotStore store;
+  private final Clock clock;
+  private final Map<String, CacheEntry> cacheByGame = new HashMap<>();
+
+  public CatalogSnapshotReader(
+      CatalogRepository repository, CatalogSnapshotStore store, Clock clock) {
+    this.repository = repository;
+    this.store = store;
+    this.clock = clock;
+  }
+
+  public synchronized IndexedSnapshot getSnapshot(String game) throws ServiceUnavailableException {
+    var cached = cacheByGame.get(game);
+    var now = clock.now();
+    if (cached != null && now.isBefore(cached.checkedAt().plus(REGISTRY_CHECK_INTERVAL))) {
+      return cached.snapshot();
+    }
+
+    try {
+      var latest = repository.getLatestSnapshot(game, 2);
+      if (latest == null
+          || latest.getSnapshotId() == null
+          || latest.getSnapshotId().isBlank()
+          || latest.getS3Key() == null
+          || latest.getS3Key().isBlank()) {
+        throw new ServiceUnavailableException(UNAVAILABLE);
+      }
+      if (cached != null && latest.getSnapshotId().equals(cached.snapshotId())) {
+        cacheByGame.put(game, new CacheEntry(cached.snapshotId(), clock.now(), cached.snapshot()));
+        return cached.snapshot();
+      }
+
+      var snapshot = store.getPublishedSnapshot(latest);
+      var indexed = index(snapshot);
+      cacheByGame.put(game, new CacheEntry(latest.getSnapshotId(), clock.now(), indexed));
+      return indexed;
+    } catch (IOException | SdkException | IllegalArgumentException e) {
+      throw new ServiceUnavailableException(UNAVAILABLE, e);
+    }
+  }
+
+  private IndexedSnapshot index(CatalogSnapshot snapshot) {
+    var setsById =
+        snapshot.sets().stream()
+            .collect(Collectors.toUnmodifiableMap(CatalogSnapshot.CardSet::setId, set -> set));
+    var productsById =
+        snapshot.products().stream()
+            .collect(
+                Collectors.toUnmodifiableMap(
+                    CatalogSnapshot.Product::externalId, product -> product));
+    return new IndexedSnapshot(snapshot, setsById, productsById);
+  }
+}
