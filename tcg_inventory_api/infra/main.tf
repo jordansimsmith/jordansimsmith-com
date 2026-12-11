@@ -735,6 +735,12 @@ resource "aws_iam_policy" "lambda_secretsmanager" {
 
 data "aws_iam_policy_document" "lambda_s3" {
   statement {
+    effect    = "Allow"
+    resources = [aws_s3_bucket.tcg_inventory.arn]
+    actions   = ["s3:ListBucket"]
+  }
+
+  statement {
     effect = "Allow"
 
     resources = [
