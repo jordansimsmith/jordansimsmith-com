@@ -816,7 +816,9 @@ export function ScanReview({
                 rowSuggestion?.name ??
                 'Manual selection required';
               const rowMetadata = rowSelection
-                ? `${rowSelection.card.set_code.toUpperCase()} · ${rowSelection.card.collector_number}`
+                ? rowSelection.card.set_code
+                  ? `${rowSelection.card.set_code.toUpperCase()} · ${rowSelection.card.collector_number}`
+                  : `${rowSelection.card.set_name} · #${rowSelection.card.collector_number}`
                 : row.filename;
               return (
                 <button

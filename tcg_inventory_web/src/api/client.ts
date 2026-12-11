@@ -76,7 +76,7 @@ export interface Sku {
   game: GameId;
   external_id: string;
   name: string;
-  set_code: string;
+  set_code: string | null;
   set_name: string;
   collector_number: string;
   finish: Finish;
@@ -296,7 +296,7 @@ export interface CatalogCard {
   game: GameId;
   external_id: string;
   name: string;
-  set_code: string;
+  set_code: string | null;
   set_name: string;
   collector_number: string;
   image_urls: ImageUrls;
@@ -411,7 +411,8 @@ export interface FindOrdersParams {
 
 export interface OrderNeighborCard {
   name: string;
-  set_code: string;
+  set_code: string | null;
+  set_name: string;
   collector_number: string;
   finish: Finish;
   condition: Condition;
@@ -424,7 +425,8 @@ export interface OrderUnit {
   current_location: string | null;
   external_id: string;
   name: string;
-  set_code: string;
+  set_code: string | null;
+  set_name: string;
   collector_number: string;
   finish: Finish;
   condition: Condition;
@@ -436,7 +438,8 @@ export interface OrderUnit {
 export interface OrderLine {
   game: GameId;
   name: string;
-  set_code: string;
+  set_code: string | null;
+  set_name: string;
   collector_number: string;
   finish: Finish;
   condition: Condition;
@@ -499,7 +502,7 @@ export interface ReportTotals {
 }
 
 export interface ReportTopSet {
-  set_code: string;
+  set_code: string | null;
   set_name: string;
   in_stock_units: number;
 }
@@ -529,7 +532,8 @@ export interface ReportIntakeVsSales {
 export interface ReportTopHit {
   sku_id: string;
   name: string;
-  set_code: string;
+  set_code: string | null;
+  set_name?: string | null;
   collector_number: string;
   finish: string;
   condition: string;

@@ -1,6 +1,10 @@
 export function formatSetNumber(
-  setCode: string,
+  setCode: string | null,
   collectorNumber: string,
+  setName?: string,
 ): string {
-  return `${setCode.toUpperCase()}#${collectorNumber}`;
+  if (setCode) {
+    return `${setCode.toUpperCase()}#${collectorNumber}`;
+  }
+  return setName ? `${setName} · #${collectorNumber}` : `#${collectorNumber}`;
 }

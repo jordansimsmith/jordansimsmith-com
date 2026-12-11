@@ -89,6 +89,21 @@ class AppraisalResolverTest {
   }
 
   @Test
+  void resolverShouldReturnReviewWhenSetCodeIsMissing() throws Exception {
+    // arrange
+    var row = row("Lightning Bolt", "normal", "printing");
+    row.setSetCode(null);
+
+    // act
+    var result = resolver(new FakeFetchTcgService()).resolve(CTX, row);
+
+    // assert
+    assertThat(result)
+        .isEqualTo(
+            new AppraisalResult(AppraisalResult.Decision.REVIEW, "unmapped set", null, null));
+  }
+
+  @Test
   void cardMatcherUsesTheProvidedGame() throws Exception {
     var fetchTcgService = new FakeFetchTcgService();
     fetchTcgService.seedSearchResult(

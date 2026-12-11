@@ -82,7 +82,7 @@ function unitDescription(
   getFinish: (gameId: GameId, finish: Finish) => string,
 ): string {
   const parts = [
-    `${unit.set_code.toUpperCase()} #${unit.collector_number}`,
+    `${unit.set_code ? unit.set_code.toUpperCase() : unit.set_name} #${unit.collector_number}`,
     unit.condition,
     getFinish(unit.game, unit.finish),
   ];
@@ -108,7 +108,7 @@ function neighborDescription(
 ): string {
   const parts = [
     card.name,
-    `${card.set_code.toUpperCase()} #${card.collector_number}`,
+    `${card.set_code ? card.set_code.toUpperCase() : card.set_name} #${card.collector_number}`,
     card.condition,
     getFinish(gameId, card.finish),
   ];

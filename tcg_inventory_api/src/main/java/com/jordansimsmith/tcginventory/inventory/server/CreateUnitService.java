@@ -41,7 +41,6 @@ public class CreateUnitService {
           request.externalId(),
           request.finish(),
           request.name(),
-          request.setCode(),
           request.setName(),
           request.collectorNumber()
         };
@@ -49,6 +48,9 @@ public class CreateUnitService {
       if (field == null || field.isBlank()) {
         throw new BadRequestException("unit identity and metadata are required");
       }
+    }
+    if (request.setCode() != null && request.setCode().isBlank()) {
+      throw new BadRequestException("unit identity and metadata are required");
     }
 
     if (request.condition() == null) {

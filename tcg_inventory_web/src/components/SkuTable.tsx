@@ -44,7 +44,7 @@ export function SkuTable({ skus, onOpen }: SkuTableProps) {
               />
             </Table.Td>
             <Table.Td title={sku.set_name} data-field="set" data-label="Set">
-              {sku.set_code.toUpperCase()}
+              {sku.set_code?.toUpperCase() ?? sku.set_name}
             </Table.Td>
             <Table.Td data-field="collector" data-label="Number">
               {sku.collector_number}

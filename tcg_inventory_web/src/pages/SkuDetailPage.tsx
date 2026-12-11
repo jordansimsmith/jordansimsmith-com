@@ -281,7 +281,7 @@ export function SkuDetailPage() {
           <>
             <PageHeader
               title={sku.name}
-              description={`${sku.set_name} (${sku.set_code.toUpperCase()}) · #${sku.collector_number}`}
+              description={`${sku.set_name}${sku.set_code ? ` (${sku.set_code.toUpperCase()})` : ''} · #${sku.collector_number}`}
               actions={
                 <Button variant="subtle" onClick={() => navigate('/inventory')}>
                   Back to inventory

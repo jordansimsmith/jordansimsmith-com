@@ -110,7 +110,7 @@ public class ReportAccumulator {
     if (skuInStockCount > 0) {
       inStockCardNames.add(sku.name());
       setMap
-          .computeIfAbsent(sku.setCode(), k -> new SetAccumulator(sku.setName()))
+          .computeIfAbsent(setKey(sku), k -> new SetAccumulator(sku.setCode(), sku.setName()))
           .addUnits(skuInStockCount);
 
       if (price != null) {
@@ -119,6 +119,7 @@ public class ReportAccumulator {
                 sku.skuId(),
                 sku.name(),
                 sku.setCode(),
+                sku.setName(),
                 sku.collectorNumber(),
                 sku.finish(),
                 sku.condition().name(),
@@ -167,12 +168,13 @@ public class ReportAccumulator {
             Comparator.<Map.Entry<String, SetAccumulator>>comparingInt(
                     e -> e.getValue().inStockUnits)
                 .reversed()
-                .thenComparing(e -> e.getValue().setName))
+                .thenComparing(e -> e.getValue().setName)
+                .thenComparing(e -> e.getValue().setCode, Comparator.nullsFirst(String::compareTo)))
         .limit(TOP_SETS_LIMIT)
         .map(
             e ->
                 new ReportPayload.TopSet(
-                    e.getKey(), e.getValue().setName, e.getValue().inStockUnits))
+                    e.getValue().setCode, e.getValue().setName, e.getValue().inStockUnits))
         .toList();
   }
 
@@ -205,6 +207,7 @@ public class ReportAccumulator {
                     h.skuId(),
                     h.name(),
                     h.setCode(),
+                    h.setName(),
                     h.collectorNumber(),
                     h.finish(),
                     h.condition(),
@@ -260,6 +263,10 @@ public class ReportAccumulator {
     return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
   }
 
+  private static String setKey(Sku sku) {
+    return sku.setCode() == null ? "name#" + sku.setName() : "code#" + sku.setCode();
+  }
+
   private static int bucketIndex(BigDecimal price) {
     if (price.compareTo(BUCKET_0_50) < 0) {
       return 0;
@@ -291,10 +298,12 @@ public class ReportAccumulator {
   }
 
   private static class SetAccumulator {
+    final String setCode;
     final String setName;
     int inStockUnits;
 
-    SetAccumulator(String setName) {
+    SetAccumulator(String setCode, String setName) {
+      this.setCode = setCode;
       this.setName = setName;
     }
 
@@ -307,6 +316,7 @@ public class ReportAccumulator {
       String skuId,
       String name,
       String setCode,
+      String setName,
       String collectorNumber,
       String finish,
       String condition,

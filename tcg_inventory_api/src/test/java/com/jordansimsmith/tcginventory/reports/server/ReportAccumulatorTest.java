@@ -335,6 +335,29 @@ public class ReportAccumulatorTest {
   }
 
   @Test
+  void toTopSetsShouldGroupMissingCodesBySetName() {
+    // arrange
+    var accumulator = new ReportAccumulator(GENERATION_TIME);
+    accumulator.addSku(
+        createSku("sku1", "1.00", null, "Set Alpha"),
+        List.of(createUnit("in_stock"), createUnit("in_stock")));
+    accumulator.addSku(
+        createSku("sku2", "1.00", null, "Set Alpha"), List.of(createUnit("in_stock")));
+    accumulator.addSku(
+        createSku("sku3", "1.00", null, "Set Beta"), List.of(createUnit("in_stock")));
+
+    // act
+    var topSets = accumulator.toTopSets();
+
+    // assert
+    assertThat(topSets).hasSize(2);
+    assertThat(topSets.get(0).setCode()).isNull();
+    assertThat(topSets.get(0).setName()).isEqualTo("Set Alpha");
+    assertThat(topSets.get(0).inStockUnits()).isEqualTo(3);
+    assertThat(topSets.get(1).setName()).isEqualTo("Set Beta");
+  }
+
+  @Test
   void toTopSetsShouldExcludeNonInStockUnits() {
     // arrange
     var accumulator = new ReportAccumulator(GENERATION_TIME);
@@ -609,6 +632,7 @@ public class ReportAccumulatorTest {
     assertThat(hit.skuId()).isEqualTo("my-sku-id");
     assertThat(hit.name()).isEqualTo("Ragavan");
     assertThat(hit.setCode()).isEqualTo("mh2");
+    assertThat(hit.setName()).isEqualTo("Modern Horizons 2");
     assertThat(hit.collectorNumber()).isEqualTo("138");
     assertThat(hit.finish()).isEqualTo("foil");
     assertThat(hit.condition()).isEqualTo("LP");

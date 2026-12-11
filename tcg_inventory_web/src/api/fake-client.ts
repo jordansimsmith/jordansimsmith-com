@@ -526,7 +526,7 @@ interface FakeSku {
   game: GameId;
   external_id: string;
   name: string;
-  set_code: string;
+  set_code: string | null;
   set_name: string;
   collector_number: string;
   finish: Finish;
@@ -700,7 +700,7 @@ function toUnit(unit: FakeUnit): SkuUnit {
 function fakeImageUrls(
   externalId: string,
   name = 'Card preview',
-  setCode = 'TCG',
+  setCode: string | null = 'TCG',
 ): ImageUrls {
   const colors = ['#dbeafe', '#dcfce7', '#fef3c7', '#ede9fe'];
   const colorIndex =
@@ -723,7 +723,7 @@ function fakeImageUrls(
       <text x="244" y="438" text-anchor="middle" fill="#495057" font-family="sans-serif" font-size="18" font-weight="700" letter-spacing="2">FAKE MODE</text>
       <rect x="28" y="518" width="432" height="106" rx="6" fill="#f1f3f5" stroke="#dee2e6" />
       <text x="44" y="552" fill="#495057" font-family="sans-serif" font-size="16" font-weight="600">Card image preview</text>
-      <text x="44" y="586" fill="#868e96" font-family="sans-serif" font-size="14">${setCode.toUpperCase()} · Local fixture</text>
+      <text x="44" y="586" fill="#868e96" font-family="sans-serif" font-size="14">${setCode?.toUpperCase() ?? 'NO SET CODE'} · Local fixture</text>
     </svg>
   `.trim();
   const image = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -747,7 +747,7 @@ const SEED_REVIEW_REASONS = [
 interface FakeImportRow {
   position: number;
   name: string;
-  set_code: string;
+  set_code: string | null;
   set_name: string;
   collector_number: string;
   finish: Finish;
@@ -1898,6 +1898,7 @@ function toNeighborCard(unit: BlockUnit | null): OrderNeighborCard | null {
   return {
     name: unit.sku.name,
     set_code: unit.sku.set_code,
+    set_name: unit.sku.set_name,
     collector_number: unit.sku.collector_number,
     finish: unit.sku.finish,
     condition: unit.sku.condition,
@@ -1973,6 +1974,7 @@ function toOrderDetail(order: FakeOrder, skus: FakeSku[]): OrderDetail {
         name: sku.name,
         external_id: sku.external_id,
         set_code: sku.set_code,
+        set_name: sku.set_name,
         collector_number: sku.collector_number,
         finish: sku.finish,
         condition: sku.condition,
@@ -1999,6 +2001,7 @@ function toOrderDetail(order: FakeOrder, skus: FakeSku[]): OrderDetail {
       game: sku.game,
       name: sku.name,
       set_code: sku.set_code,
+      set_name: sku.set_name,
       collector_number: sku.collector_number,
       finish: sku.finish,
       condition: sku.condition,

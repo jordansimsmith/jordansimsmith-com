@@ -2,6 +2,7 @@ package com.jordansimsmith.tcginventory.reports.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import javax.annotation.Nullable;
 
 public record ReportPayload(
     @JsonProperty("totals") Totals totals,
@@ -28,7 +29,7 @@ public record ReportPayload(
       @JsonProperty("unpriced_units") int unpricedUnits) {}
 
   public record TopSet(
-      @JsonProperty("set_code") String setCode,
+      @JsonProperty("set_code") @Nullable String setCode,
       @JsonProperty("set_name") String setName,
       @JsonProperty("in_stock_units") int inStockUnits) {}
 
@@ -38,7 +39,8 @@ public record ReportPayload(
   public record TopHit(
       @JsonProperty("sku_id") String skuId,
       @JsonProperty("name") String name,
-      @JsonProperty("set_code") String setCode,
+      @JsonProperty("set_code") @Nullable String setCode,
+      @JsonProperty("set_name") @Nullable String setName,
       @JsonProperty("collector_number") String collectorNumber,
       @JsonProperty("finish") String finish,
       @JsonProperty("condition") String condition,

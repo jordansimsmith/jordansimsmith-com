@@ -116,17 +116,15 @@ public class CreateImportService {
     }
     var fields =
         new String[] {
-          row.externalId(),
-          row.name(),
-          row.setCode(),
-          row.setName(),
-          row.collectorNumber(),
-          row.finish()
+          row.externalId(), row.name(), row.setName(), row.collectorNumber(), row.finish()
         };
     for (var field : fields) {
       if (field == null || field.isBlank()) {
         throw new BadRequestException("row identity and metadata are required");
       }
+    }
+    if (row.setCode() != null && row.setCode().isBlank()) {
+      throw new BadRequestException("row identity and metadata are required");
     }
     if (row.condition() == null) {
       throw new BadRequestException("row condition is required");

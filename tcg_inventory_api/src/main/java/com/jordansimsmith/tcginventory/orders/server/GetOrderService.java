@@ -130,6 +130,7 @@ public class GetOrderService {
               sku.game(),
               sku.name(),
               sku.setCode(),
+              sku.setName(),
               sku.collectorNumber(),
               sku.finish(),
               sku.condition().name(),
@@ -163,6 +164,7 @@ public class GetOrderService {
                 sku.externalId(),
                 sku.name(),
                 sku.setCode(),
+                sku.setName(),
                 sku.collectorNumber(),
                 sku.finish(),
                 sku.condition().name(),
@@ -205,7 +207,12 @@ public class GetOrderService {
       return null;
     }
     return new NeighborCard(
-        sku.name(), sku.setCode(), sku.collectorNumber(), sku.finish(), sku.condition().name());
+        sku.name(),
+        sku.setCode(),
+        sku.setName(),
+        sku.collectorNumber(),
+        sku.finish(),
+        sku.condition().name());
   }
 
   @Nullable

@@ -127,7 +127,8 @@ function Crop({
 }
 
 function catalogSetLabel(card: CatalogCard): string {
-  return `${card.set_name} · ${card.set_code.toUpperCase()} #${card.collector_number}`;
+  const setCode = card.set_code ? ` · ${card.set_code.toUpperCase()}` : '';
+  return `${card.set_name}${setCode} #${card.collector_number}`;
 }
 
 function ProductThumbnail({ card }: { card: CatalogCard }) {

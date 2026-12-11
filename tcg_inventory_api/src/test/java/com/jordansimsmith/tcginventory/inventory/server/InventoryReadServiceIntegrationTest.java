@@ -904,7 +904,7 @@ class InventoryReadServiceIntegrationTest {
             "normal",
             Condition.NM,
             "Original",
-            "SET",
+            null,
             "Set",
             "1",
             new BigDecimal("2.5"),
@@ -955,6 +955,7 @@ class InventoryReadServiceIntegrationTest {
     assertThat(second.sequenceNumber()).isEqualTo(1);
     var sku = reads.getSku(ctx.user(), created.skuId());
     assertThat(sku.getName()).isEqualTo("Original");
+    assertThat(sku.getSetCode()).isNull();
     assertThat(sku.getSuggestedPrice()).isEqualTo("2.50");
     assertThat(sku.getFetchtcgSetId()).isEqualTo(42);
     assertThat(sku.getVersion()).isEqualTo(3);

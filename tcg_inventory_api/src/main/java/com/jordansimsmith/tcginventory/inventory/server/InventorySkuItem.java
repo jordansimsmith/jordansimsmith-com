@@ -113,6 +113,7 @@ public class InventorySkuItem {
   }
 
   @DynamoDbAttribute(SET_CODE)
+  @Nullable
   public String getSetCode() {
     return setCode;
   }

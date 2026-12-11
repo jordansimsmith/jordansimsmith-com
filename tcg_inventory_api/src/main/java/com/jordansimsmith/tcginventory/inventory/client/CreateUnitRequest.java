@@ -12,7 +12,7 @@ public record CreateUnitRequest(
     @JsonProperty("finish") String finish,
     @JsonProperty("condition") Condition condition,
     @JsonProperty("name") String name,
-    @JsonProperty("set_code") String setCode,
+    @JsonProperty("set_code") @Nullable String setCode,
     @JsonProperty("set_name") String setName,
     @JsonProperty("collector_number") String collectorNumber,
     @JsonProperty("price") @Nullable BigDecimal price,

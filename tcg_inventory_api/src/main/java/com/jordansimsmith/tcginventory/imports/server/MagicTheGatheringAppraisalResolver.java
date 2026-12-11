@@ -18,6 +18,9 @@ public class MagicTheGatheringAppraisalResolver implements AppraisalResolver {
 
   @Override
   public AppraisalResult resolve(RequestContext ctx, ImportRowItem row) throws ServiceException {
+    if (row.getSetCode() == null || row.getSetCode().isBlank()) {
+      return review("unmapped set");
+    }
     var fetchTcgFinish =
         switch (row.getFinish()) {
           case "normal" -> "normal";

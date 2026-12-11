@@ -244,8 +244,8 @@ class OrderReadServiceIntegrationTest {
     assertThat(response.units())
         .containsExactly(
             new OrderUnit(
-                "mtg", 7, "A0-7", "A0-6", "card-a", "Card A", "set", "1", "normal", "NM", "3.00",
-                null, null));
+                "mtg", 7, "A0-7", "A0-6", "card-a", "Card A", "set", "Set", "1", "normal", "NM",
+                "3.00", null, null));
   }
 
   @Test

@@ -261,12 +261,24 @@ class CreateImportServiceIntegrationTest {
   }
 
   @Test
-  void createImportShouldRejectRowsWithoutSetCodes() {
+  void createImportShouldAllowMissingSetCodeAndRejectBlankSetCodes() throws Exception {
     // arrange
     var context = new RequestContext("alice");
+    var row =
+        new CreateImportRow(
+            "opaque/bolt", "Lightning Bolt", null, "Magic 2010", "146", "normal", Condition.NM);
 
-    for (var setCode : Arrays.asList(null, "", "  ")) {
-      var row =
+    // act
+    var response =
+        service.createImport(
+            context,
+            new CreateImportRequest("operation-missing-set-code", "mtg", null, null, List.of(row)));
+
+    // assert
+    assertThat(reads.findRows("alice", response.importId()).getFirst().getSetCode()).isNull();
+
+    for (var setCode : Arrays.asList("", "  ")) {
+      var blankCodeRow =
           new CreateImportRow(
               "opaque/bolt",
               "Lightning Bolt",
@@ -281,12 +293,16 @@ class CreateImportServiceIntegrationTest {
               () ->
                   service.createImport(
                       context,
-                      new CreateImportRequest("operation-1", "mtg", null, null, List.of(row))))
+                      new CreateImportRequest(
+                          "operation-blank-set-code-" + setCode.length(),
+                          "mtg",
+                          null,
+                          null,
+                          List.of(blankCodeRow))))
           .isInstanceOf(BadRequestException.class)
           .hasMessage("row identity and metadata are required");
     }
-    assertThat(reads.getCreateImportOperation("alice", "operation-1")).isNull();
-    assertThat(queue.getSends()).isEmpty();
+    assertThat(queue.getSends()).hasSize(1);
   }
 
   @Test

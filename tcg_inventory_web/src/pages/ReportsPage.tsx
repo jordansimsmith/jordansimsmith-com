@@ -321,7 +321,11 @@ function TopHitsTable({
                   />
                 </Table.Td>
                 <Table.Td data-field="set" data-label="Set / no.">
-                  {formatSetNumber(hit.set_code, hit.collector_number)}
+                  {formatSetNumber(
+                    hit.set_code,
+                    hit.collector_number,
+                    hit.set_name ?? undefined,
+                  )}
                 </Table.Td>
                 <Table.Td data-field="finish" data-label="Finish">
                   {getFinish(game, hit.finish)}
@@ -410,7 +414,10 @@ function TopSetsList({ topSets }: { topSets: ReportTopSet[] }) {
           aria-label="Sets ranked by in-stock card count"
         >
           {topSets.map((set, index) => (
-            <li className={classes.topSetRow} key={set.set_code}>
+            <li
+              className={classes.topSetRow}
+              key={set.set_code ?? set.set_name}
+            >
               <Text size="xs" c="dimmed" className={classes.topSetRank}>
                 {index + 1}
               </Text>
@@ -418,9 +425,11 @@ function TopSetsList({ topSets }: { topSets: ReportTopSet[] }) {
                 <Text size="sm" fw={500}>
                   {set.set_name}
                 </Text>
-                <Text size="xs" c="dimmed" tt="uppercase">
-                  {set.set_code}
-                </Text>
+                {set.set_code && (
+                  <Text size="xs" c="dimmed" tt="uppercase">
+                    {set.set_code}
+                  </Text>
+                )}
               </div>
               <Text size="sm" className={classes.topSetCount}>
                 {set.in_stock_units.toLocaleString()}

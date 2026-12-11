@@ -9,7 +9,7 @@ public record Sku(
     @JsonProperty("game") String game,
     @JsonProperty("external_id") String externalId,
     @JsonProperty("name") String name,
-    @JsonProperty("set_code") String setCode,
+    @JsonProperty("set_code") @Nullable String setCode,
     @JsonProperty("set_name") String setName,
     @JsonProperty("collector_number") String collectorNumber,
     @JsonProperty("finish") String finish,
