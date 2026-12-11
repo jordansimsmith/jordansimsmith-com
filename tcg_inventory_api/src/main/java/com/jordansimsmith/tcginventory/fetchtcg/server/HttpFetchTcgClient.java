@@ -22,8 +22,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class HttpFetchTcgClient {
+  private static final Logger LOGGER = LoggerFactory.getLogger(HttpFetchTcgClient.class);
   private static final String USER_AGENT =
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
           + " (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
@@ -340,16 +343,32 @@ public class HttpFetchTcgClient {
         Thread.currentThread().interrupt();
         throw new ServiceUnavailableException("FetchTCG " + operation + " was interrupted");
       } catch (IOException e) {
+        LOGGER.warn(
+            "FetchTCG request failed operation={} method={} uri={} attempt={}",
+            operation,
+            request.method(),
+            request.uri(),
+            attempt + 1,
+            e);
         throw new ServiceUnavailableException(
             "FetchTCG " + operation + " is temporarily unavailable");
       }
 
       var statusCode = response.statusCode();
-      if (statusCode >= 500 && attempt < MAX_RETRIES) {
-        continue;
-      }
       if (statusCode >= 200 && statusCode < 300) {
         return response.body();
+      }
+      LOGGER.warn(
+          "FetchTCG request unsuccessful operation={} method={} uri={} attempt={}"
+              + " status_code={} response_body={}",
+          operation,
+          request.method(),
+          request.uri(),
+          attempt + 1,
+          statusCode,
+          response.body());
+      if (statusCode >= 500 && attempt < MAX_RETRIES) {
+        continue;
       }
       if (statusCode == 401 || statusCode == 403) {
         throw new FetchTcgAuthenticationException(statusCode);
