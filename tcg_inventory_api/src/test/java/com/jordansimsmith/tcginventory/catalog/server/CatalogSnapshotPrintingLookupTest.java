@@ -285,21 +285,39 @@ public class CatalogSnapshotPrintingLookupTest {
   }
 
   @Test
-  void getCardShouldNotInferEtchedEligibilityFromFoil() throws Exception {
+  void etchedShouldResolveThroughFoilSnapshotAlias() throws Exception {
     // arrange
     var game = FakeGamesService.MAGIC_THE_GATHERING;
-    seedSnapshot(
-        game,
-        "snapshot",
-        List.of(
-            product("a", "Lightning Bolt", "one", "foil", Map.of("scryfallId", "scryfall-id"))));
+    var fetchCard = new CatalogSnapshot.FetchTcgCard("fetch-id", "one");
+    var foilCard =
+        new CatalogSnapshot.Product(
+            "fetch-id",
+            "Lightning Bolt",
+            "en",
+            "one",
+            "number-fetch-id",
+            List.of("foil"),
+            Map.of("foil", fetchCard),
+            Map.of("scryfallId", "scryfall-id"),
+            List.of(FetchTcgCatalogNormalizer.getAlternativeGroupId("Lightning Bolt")),
+            new CatalogSnapshot.Images(
+                new CatalogSnapshot.Image(
+                    "https://images.example/small", "https://images.example/large"),
+                null));
+    seedSnapshot(game, "snapshot", List.of(foilCard));
 
     // act
     var card = lookup.getCard(game, "scryfall-id");
+    var search = lookup.searchCards(game, "Lightning Bolt", "etched", 20, null);
+    var alternatives = lookup.findCardAlternatives(game, "scryfall-id", "etched", 20, null);
+    var mappings = lookup.getFetchTcgCards(game, "scryfall-id");
 
     // assert
-    assertThat(card.availableFinishes()).containsExactly("foil");
-    assertThat(lookup.getFetchTcgCards(game, "scryfall-id")).containsOnlyKeys("foil");
+    assertThat(card.availableFinishes()).containsExactly("foil", "etched");
+    assertThat(search.cards()).extracting(Card::externalId).containsExactly("scryfall-id");
+    assertThat(alternatives.cards()).extracting(Card::externalId).containsExactly("scryfall-id");
+    assertThat(mappings.get("foil")).containsExactly(fetchCard);
+    assertThat(mappings.get("etched")).containsExactly(fetchCard);
   }
 
   @Test

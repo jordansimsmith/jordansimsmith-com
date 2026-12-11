@@ -28,6 +28,9 @@ import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 
 public class CatalogSnapshotPrintingLookup {
+  private static final Map<String, Map<String, String>> FINISH_ALIASES =
+      Map.of("mtg", Map.of("etched", "foil"));
+
   private final CatalogSnapshotReader reader;
 
   public CatalogSnapshotPrintingLookup(CatalogSnapshotReader reader) {
@@ -65,7 +68,7 @@ public class CatalogSnapshotPrintingLookup {
       if (products.stream()
           .anyMatch(
               product ->
-                  product.availableFinishes().contains(finish)
+                  supportsFinish(game, product, finish)
                       && product
                           .name()
                           .trim()
@@ -87,7 +90,7 @@ public class CatalogSnapshotPrintingLookup {
             .flatMap(product -> product.alternativeGroupIds().stream())
             .collect(Collectors.toSet());
     var matches = new ArrayList<String>();
-    if (supportsFinish(anchor, finish)) {
+    if (supportsFinish(game, anchor, finish)) {
       matches.add(externalId);
     }
     addAlternatives(game, snapshot, externalId, finish, groups, matches);
@@ -100,10 +103,13 @@ public class CatalogSnapshotPrintingLookup {
     var snapshot = reader.getSnapshot(game.id());
     var mappings = new TreeMap<String, List<CatalogSnapshot.FetchTcgCard>>();
     for (var product : getProducts(game, snapshot, externalId)) {
-      for (var entry : product.fetchTcgCards().entrySet()) {
-        var finish = entry.getKey();
-        var card = entry.getValue();
-        mappings.computeIfAbsent(finish, ignored -> new ArrayList<>()).add(card);
+      for (var finish : game.finishes()) {
+        var applicationFinish = finish.id();
+        var snapshotFinish = getSnapshotFinish(game, product, applicationFinish);
+        var card = product.fetchTcgCards().get(snapshotFinish);
+        if (card != null) {
+          mappings.computeIfAbsent(applicationFinish, ignored -> new ArrayList<>()).add(card);
+        }
       }
     }
     mappings.replaceAll(
@@ -131,7 +137,7 @@ public class CatalogSnapshotPrintingLookup {
           && products.stream()
               .anyMatch(
                   product ->
-                      product.availableFinishes().contains(finish)
+                      supportsFinish(game, product, finish)
                           && product.alternativeGroupIds().stream()
                               .anyMatch(alternativeGroups::contains))) {
         matches.add(externalId);
@@ -148,8 +154,23 @@ public class CatalogSnapshotPrintingLookup {
     return products;
   }
 
-  private boolean supportsFinish(List<CatalogSnapshot.Product> products, String finish) {
-    return products.stream().anyMatch(product -> product.availableFinishes().contains(finish));
+  private boolean supportsFinish(Game game, List<CatalogSnapshot.Product> products, String finish) {
+    return products.stream().anyMatch(product -> supportsFinish(game, product, finish));
+  }
+
+  private boolean supportsFinish(Game game, CatalogSnapshot.Product product, String finish) {
+    return product.availableFinishes().contains(getSnapshotFinish(game, product, finish));
+  }
+
+  private String getSnapshotFinish(
+      Game game, CatalogSnapshot.Product product, String applicationFinish) {
+    if (product.availableFinishes().contains(applicationFinish)) {
+      return applicationFinish;
+    }
+    var aliases = FINISH_ALIASES.get(game.id());
+    return aliases == null
+        ? applicationFinish
+        : aliases.getOrDefault(applicationFinish, applicationFinish);
   }
 
   private Card toCard(
@@ -162,7 +183,7 @@ public class CatalogSnapshotPrintingLookup {
     var finishes =
         game.finishes().stream()
             .map(Finish::id)
-            .filter(finish -> supportsFinish(products, finish))
+            .filter(finish -> supportsFinish(game, products, finish))
             .toList();
     return new Card(
         game.id(),

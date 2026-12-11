@@ -102,6 +102,45 @@ public class FetchTcgCatalogNormalizerTest {
   }
 
   @Test
+  void normalizeShouldPreserveFetchTcgFoilWithoutInventingEtched() {
+    // arrange
+    var card =
+        new CatalogCard(
+            "fetch-foil-card",
+            "Lightning Bolt",
+            "mtg",
+            new CatalogCard.CatalogSet("one", "SET", "Set"),
+            "1",
+            "foil",
+            null,
+            null,
+            null,
+            null,
+            null,
+            Map.of("scryfallId", "scryfall-card"),
+            null);
+    var page = new FindCatalogCardsResponse(List.of(card), 0, 100, 1, 1, null);
+    var start = Instant.parse("2026-12-10T00:00:00Z");
+
+    // act
+    var snapshot =
+        normalizer.normalize(
+            FakeGamesService.MAGIC_THE_GATHERING,
+            "snapshot",
+            start,
+            start.plusSeconds(60),
+            null,
+            List.of(page));
+
+    // assert
+    assertThat(snapshot.products()).hasSize(1);
+    assertThat(snapshot.products().getFirst().availableFinishes()).containsExactly("foil");
+    assertThat(snapshot.products().getFirst().fetchTcgCards())
+        .containsOnlyKeys("foil")
+        .containsEntry("foil", new CatalogSnapshot.FetchTcgCard("fetch-foil-card", "one"));
+  }
+
+  @Test
   void alternativeGroupIdShouldCarryForwardExactNormalizationForEveryGame() {
     // arrange
     var examples =
