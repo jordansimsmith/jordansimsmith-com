@@ -15,6 +15,7 @@ import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceUnavailableException;
 import com.jordansimsmith.tcginventory.TcgInventoryTestFactory;
 import com.jordansimsmith.tcginventory.catalog.client.CatalogPrinting;
+import com.jordansimsmith.tcginventory.catalog.client.FetchTcgCard;
 import com.jordansimsmith.tcginventory.catalog.client.FindCardsRequest;
 import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
 import java.io.ByteArrayOutputStream;
@@ -278,24 +279,26 @@ public class CatalogSnapshotStoreIntegrationTest {
   }
 
   @Test
-  void getCardShouldReadSnapshotPublishedByStoreAndShareItWithBulkLookup() throws Exception {
+  void getCardShouldReadV2SnapshotAndKeepBulkLookupOnV1() throws Exception {
     // arrange
     store.createSnapshot(snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25));
+    publishV2Snapshot(fetchSnapshot("pokemon", "2026-10-07T20:06:09Z"));
     var service = factory.catalogService();
 
     // act
     var card = service.getCard(new RequestContext("alice"), new GetCardRequest("pokemon", "25"));
-    store.createSnapshot(snapshot("pokemon", "2026-10-07T20:07:09Z", "Raichu", 26));
     var printings =
         service.findCards(
             new RequestContext("alice"), new FindCardsRequest("pokemon", List.of("25")));
 
     // assert
     assertThat(card.card().name()).isEqualTo("Pikachu");
-    assertThat(card.card().collectorNumber()).isEqualTo("58");
+    assertThat(card.card().collectorNumber()).isEqualTo("25");
     assertThat(card.card().availableFinishes()).containsExactly("normal");
     assertThat(card.card().imageUrls().small())
         .isEqualTo("https://tcgplayer-cdn.tcgplayer.com/product/25_200w.jpg");
+    assertThat(card.fetchTcgCards())
+        .containsEntry("normal", List.of(new FetchTcgCard("fetch-card-id", "set-id")));
     assertThat(printings.cards())
         .containsExactly(
             new CatalogPrinting(
@@ -306,6 +309,11 @@ public class CatalogSnapshotStoreIntegrationTest {
         .isInstanceOf(NotFoundException.class);
 
     // act / assert
+    var secondSnapshot =
+        fetchSnapshot("pokemon", "2026-10-07T20:07:09Z", "26", "fetch-card-26", "Raichu");
+    publishV2Snapshot(secondSnapshot);
+    store.createSnapshot(snapshot("pokemon", "2026-10-07T20:07:09Z", "Raichu", 26));
+
     var clock = factory.fakeClock();
     clock.setTime(clock.now().plusSeconds(300));
     assertThat(
@@ -337,7 +345,7 @@ public class CatalogSnapshotStoreIntegrationTest {
   @Test
   void getCardShouldReturnUnavailableWhenSnapshotArtifactIsUnreadable() throws Exception {
     // arrange
-    var item = store.createSnapshot(snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25));
+    var item = publishV2Snapshot(fetchSnapshot("pokemon", "2026-10-07T20:06:09Z"));
     factory
         .s3Client()
         .putObject(
@@ -705,6 +713,11 @@ public class CatalogSnapshotStoreIntegrationTest {
   }
 
   private static CatalogSnapshot fetchSnapshot(String game, String snapshotId) {
+    return fetchSnapshot(game, snapshotId, "25", "fetch-card-id", "Pikachu");
+  }
+
+  private static CatalogSnapshot fetchSnapshot(
+      String game, String snapshotId, String externalId, String fetchCardId, String name) {
     return new CatalogSnapshot(
         2,
         game,
@@ -718,15 +731,15 @@ public class CatalogSnapshotStoreIntegrationTest {
         List.of(new CatalogSnapshot.CardSet("set-id", "SET", "Set")),
         List.of(
             new CatalogSnapshot.Product(
-                "fetch-card-id",
-                "Pikachu",
+                fetchCardId,
+                name,
                 "en",
                 "set-id",
-                "25",
+                externalId,
                 List.of("normal"),
-                Map.of("normal", new CatalogSnapshot.FetchTcgCard("fetch-card-id", "set-id")),
-                Map.of("tcgId", "25"),
-                List.of("catalog:name:Pikachu"),
+                Map.of("normal", new CatalogSnapshot.FetchTcgCard(fetchCardId, "set-id")),
+                Map.of("tcgId", externalId),
+                List.of(FetchTcgCatalogNormalizer.getAlternativeGroupId(name)),
                 new CatalogSnapshot.Images(null, null))));
   }
 

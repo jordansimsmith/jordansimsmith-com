@@ -2,13 +2,16 @@ package com.jordansimsmith.tcginventory.catalog.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.tcginventory.catalog.client.Card;
 import com.jordansimsmith.tcginventory.catalog.client.CatalogPrinting;
+import com.jordansimsmith.tcginventory.catalog.client.FetchTcgCard;
 import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
 import com.jordansimsmith.tcginventory.games.client.Game;
 import com.jordansimsmith.time.FakeClock;
@@ -36,8 +39,10 @@ public class CatalogSnapshotPrintingLookupTest {
     seedSnapshot(game, "first", List.of(holo, normal, otherHolo));
 
     // act
-    var card = lookup.getCard(game, "123");
-    var mappings = lookup.getFetchTcgCards(game, "123");
+    var response = lookup.getCard(game, "123");
+    verify(repository).getLatestSnapshot(game.id(), 2);
+    verify(store).getPublishedSnapshot(any(CatalogSnapshotItem.class));
+    var card = response.card();
     seedSnapshot(game, "second", List.of(otherHolo, normal, holo));
     clock.setTime(clock.now().plusSeconds(300));
     var reordered = lookup.getCard(game, "123");
@@ -48,13 +53,12 @@ public class CatalogSnapshotPrintingLookupTest {
     assertThat(card.setName()).isEqualTo("First Set");
     assertThat(card.collectorNumber()).isEqualTo("number-a-normal");
     assertThat(card.availableFinishes()).containsExactly("normal", "holofoil");
-    assertThat(mappings.get("normal"))
-        .containsExactly(new CatalogSnapshot.FetchTcgCard("a-normal", "one"));
-    assertThat(mappings.get("holofoil"))
-        .containsExactly(
-            new CatalogSnapshot.FetchTcgCard("b-holo", "two"),
-            new CatalogSnapshot.FetchTcgCard("z-holo", "two"));
-    assertThat(reordered).isEqualTo(card);
+    assertThat(response.fetchTcgCards().get("normal"))
+        .containsExactly(new FetchTcgCard("a-normal", "one"));
+    assertThat(response.fetchTcgCards().get("holofoil"))
+        .containsExactly(new FetchTcgCard("b-holo", "two"), new FetchTcgCard("z-holo", "two"));
+    assertThat(reordered.card()).isEqualTo(card);
+    assertThat(reordered.fetchTcgCards()).isEqualTo(response.fetchTcgCards());
   }
 
   @Test
@@ -88,7 +92,7 @@ public class CatalogSnapshotPrintingLookupTest {
     // act
     for (var game : games) {
       seedSnapshot(game, "snapshot", List.of(product));
-      cards.add(lookup.getCard(game, externalIds.get(game.id())));
+      cards.add(lookup.getCard(game, externalIds.get(game.id())).card());
     }
 
     // assert
@@ -133,8 +137,6 @@ public class CatalogSnapshotPrintingLookupTest {
     assertThat(lookup.findCards(game, List.of())).isEmpty();
     assertThat(reader.getSnapshot(game.id()).productsById()).containsKey("c");
     assertThatThrownBy(() -> lookup.getCard(game, "c")).isInstanceOf(NotFoundException.class);
-    assertThatThrownBy(() -> lookup.getFetchTcgCards(game, "c"))
-        .isInstanceOf(NotFoundException.class);
   }
 
   @Test
@@ -221,8 +223,7 @@ public class CatalogSnapshotPrintingLookupTest {
   }
 
   @Test
-  void getFetchTcgCardsShouldDeduplicateIdenticalPairsWithoutLosingDistinctCandidates()
-      throws Exception {
+  void getCardShouldDeduplicateMappingsWithoutLosingDistinctCandidates() throws Exception {
     // arrange
     var game = FakeGamesService.POKEMON_ENGLISH;
     var first = product("a", "Pikachu", "one", "normal", Map.of("tcgId", "1"));
@@ -244,13 +245,11 @@ public class CatalogSnapshotPrintingLookupTest {
         List.of(alias, product("b", "Pikachu", "two", "normal", Map.of("tcgId", "1")), first));
 
     // act
-    var mappings = lookup.getFetchTcgCards(game, "1");
+    var mappings = lookup.getCard(game, "1").fetchTcgCards();
 
     // assert
     assertThat(mappings.get("normal"))
-        .containsExactly(
-            new CatalogSnapshot.FetchTcgCard("a", "one"),
-            new CatalogSnapshot.FetchTcgCard("b", "two"));
+        .containsExactly(new FetchTcgCard("a", "one"), new FetchTcgCard("b", "two"));
     assertThatThrownBy(() -> mappings.clear()).isInstanceOf(UnsupportedOperationException.class);
     assertThatThrownBy(() -> mappings.get("normal").clear())
         .isInstanceOf(UnsupportedOperationException.class);
@@ -275,13 +274,14 @@ public class CatalogSnapshotPrintingLookupTest {
     seedSnapshot(game, "snapshot", List.of(product));
 
     // act
-    var card = lookup.getCard(game, "fetch-id");
+    var response = lookup.getCard(game, "fetch-id");
+    var card = response.card();
 
     // assert
     assertThat(card.imageUrls().small()).isNull();
     assertThat(card.imageUrls().normal()).isNull();
-    assertThat(lookup.getFetchTcgCards(game, "fetch-id").get("normal"))
-        .containsExactly(new CatalogSnapshot.FetchTcgCard("fetch-id", "one"));
+    assertThat(response.fetchTcgCards().get("normal"))
+        .containsExactly(new FetchTcgCard("fetch-id", "one"));
   }
 
   @Test
@@ -307,17 +307,20 @@ public class CatalogSnapshotPrintingLookupTest {
     seedSnapshot(game, "snapshot", List.of(foilCard));
 
     // act
-    var card = lookup.getCard(game, "scryfall-id");
+    var response = lookup.getCard(game, "scryfall-id");
+    var card = response.card();
     var search = lookup.searchCards(game, "Lightning Bolt", "etched", 20, null);
     var alternatives = lookup.findCardAlternatives(game, "scryfall-id", "etched", 20, null);
-    var mappings = lookup.getFetchTcgCards(game, "scryfall-id");
+    var mappings = response.fetchTcgCards();
 
     // assert
     assertThat(card.availableFinishes()).containsExactly("foil", "etched");
     assertThat(search.cards()).extracting(Card::externalId).containsExactly("scryfall-id");
     assertThat(alternatives.cards()).extracting(Card::externalId).containsExactly("scryfall-id");
-    assertThat(mappings.get("foil")).containsExactly(fetchCard);
-    assertThat(mappings.get("etched")).containsExactly(fetchCard);
+    assertThat(mappings.get("foil"))
+        .containsExactly(new FetchTcgCard(fetchCard.cardId(), fetchCard.setId()));
+    assertThat(mappings.get("etched"))
+        .containsExactly(new FetchTcgCard(fetchCard.cardId(), fetchCard.setId()));
   }
 
   @Test
@@ -347,16 +350,15 @@ public class CatalogSnapshotPrintingLookupTest {
 
     // act
     var refreshed = lookup.getCard(game, "1");
-    var mappings = lookup.getFetchTcgCards(game, "1");
+    var mappings = refreshed.fetchTcgCards();
 
     // assert
-    assertThat(first.name()).isEqualTo("Old Name");
-    assertThat(refreshed.name()).isEqualTo("New Name");
-    assertThat(refreshed.setCode()).isEqualTo("TWO");
-    assertThat(refreshed.availableFinishes()).containsExactly("holofoil");
+    assertThat(first.card().name()).isEqualTo("Old Name");
+    assertThat(refreshed.card().name()).isEqualTo("New Name");
+    assertThat(refreshed.card().setCode()).isEqualTo("TWO");
+    assertThat(refreshed.card().availableFinishes()).containsExactly("holofoil");
     assertThat(mappings).containsOnlyKeys("holofoil");
-    assertThat(mappings.get("holofoil"))
-        .containsExactly(new CatalogSnapshot.FetchTcgCard("b", "two"));
+    assertThat(mappings.get("holofoil")).containsExactly(new FetchTcgCard("b", "two"));
   }
 
   @Test

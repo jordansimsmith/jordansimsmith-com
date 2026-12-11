@@ -157,7 +157,7 @@ function mockSuggestionLookup(
 ) {
   const detail = vi
     .spyOn(apiClient, 'getCard')
-    .mockResolvedValue({ card: selectedCard });
+    .mockResolvedValue({ card: selectedCard, fetchtcg_cards: {} });
   const findAlternatives = vi
     .spyOn(apiClient, 'findCardAlternatives')
     .mockResolvedValue({
@@ -434,7 +434,10 @@ describe('ScanReview', () => {
 
   it('keeps a valid product selectable after related-printing lookup fails', async () => {
     const user = userEvent.setup();
-    vi.spyOn(apiClient, 'getCard').mockResolvedValue({ card: firstCard });
+    vi.spyOn(apiClient, 'getCard').mockResolvedValue({
+      card: firstCard,
+      fetchtcg_cards: {},
+    });
     vi.spyOn(apiClient, 'findCardAlternatives').mockRejectedValue(
       new Error('catalog is temporarily unavailable'),
     );
@@ -529,6 +532,7 @@ describe('ScanReview', () => {
     vi.spyOn(apiClient, 'getCard').mockImplementation(
       async ({ external_id }) => ({
         card: external_id === firstCard.external_id ? firstCard : secondCard,
+        fetchtcg_cards: {},
       }),
     );
     vi.spyOn(apiClient, 'findCardAlternatives').mockImplementation(

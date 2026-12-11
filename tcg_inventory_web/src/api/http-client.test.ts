@@ -780,6 +780,9 @@ describe('http client catalog', () => {
         image_urls: { small: null, normal: null },
         available_finishes: ['normal'],
       },
+      fetchtcg_cards: {
+        normal: [{ card_id: 'fetch-card-id', set_id: 'fetch-set-id' }],
+      },
     };
     const json = vi.fn().mockResolvedValue(responseBody);
     fetchSpy.mockResolvedValue({ ok: true, json });

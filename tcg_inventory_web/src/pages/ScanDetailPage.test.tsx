@@ -267,6 +267,7 @@ describe('ScanDetailPage', () => {
       );
     vi.spyOn(clientModule.apiClient, 'getCard').mockResolvedValue({
       card: suggestedProduct,
+      fetchtcg_cards: {},
     });
     vi.spyOn(clientModule.apiClient, 'findCardAlternatives').mockResolvedValue({
       cards: [suggestedProduct],
@@ -304,6 +305,7 @@ describe('ScanDetailPage', () => {
       .mockResolvedValue(reviewableDetail());
     vi.spyOn(clientModule.apiClient, 'getCard').mockResolvedValue({
       card: suggestedProduct,
+      fetchtcg_cards: {},
     });
     vi.spyOn(clientModule.apiClient, 'findCardAlternatives').mockResolvedValue({
       cards: [suggestedProduct],

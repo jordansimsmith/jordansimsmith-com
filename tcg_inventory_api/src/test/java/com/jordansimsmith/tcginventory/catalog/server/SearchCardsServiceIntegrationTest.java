@@ -10,15 +10,17 @@ import com.jordansimsmith.s3.S3Container;
 import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
+import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.service.ServiceUnavailableException;
+import com.jordansimsmith.tcginventory.catalog.client.Card;
 import com.jordansimsmith.tcginventory.catalog.client.FindCardAlternativesRequest;
 import com.jordansimsmith.tcginventory.catalog.client.FindCardImagesRequest;
 import com.jordansimsmith.tcginventory.catalog.client.FindCardsRequest;
-import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
 import com.jordansimsmith.tcginventory.catalog.client.SearchCardsRequest;
 import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
 import com.jordansimsmith.tcginventory.games.client.Finish;
 import com.jordansimsmith.tcginventory.games.client.Game;
+import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
 import com.jordansimsmith.tcginventory.games.client.Language;
 import com.jordansimsmith.tcginventory.games.client.ScanReviewImageRegion;
 import com.jordansimsmith.time.FakeClock;
@@ -65,11 +67,12 @@ public class SearchCardsServiceIntegrationTest {
   private static S3Client s3;
 
   private SearchCardsService searchCardsService;
-  private GetCardService getCardService;
+  private TcgCsvPrintingLookup tcgCsvPrintingLookup;
   private FindCardAlternativesService findCardAlternativesService;
   private FindCardsService findCardsService;
   private FindCardImagesService findCardImagesService;
   private FakeClock clock;
+  private FakeGamesService games;
 
   @BeforeAll
   static void setUpBeforeClass() {
@@ -136,13 +139,13 @@ public class SearchCardsServiceIntegrationTest {
             new CatalogSnapshotCodec(new ObjectMapper()));
     clock = new FakeClock();
     clock.setTime(Instant.parse("2026-10-07T21:00:00Z"));
-    var pokemon = new TcgCsvPrintingLookup(repository, store, clock);
-    var games = new FakeGamesService();
+    tcgCsvPrintingLookup = new TcgCsvPrintingLookup(repository, store, clock);
+    games = new FakeGamesService();
     games.seed(japanesePokemonGame());
-    searchCardsService = new SearchCardsService(games, null, pokemon);
-    getCardService = new GetCardService(games, null, pokemon);
-    findCardAlternativesService = new FindCardAlternativesService(games, null, pokemon);
-    findCardsService = new FindCardsService(games, null, pokemon);
+    searchCardsService = new SearchCardsService(games, null, tcgCsvPrintingLookup);
+    findCardAlternativesService =
+        new FindCardAlternativesService(games, null, tcgCsvPrintingLookup);
+    findCardsService = new FindCardsService(games, null, tcgCsvPrintingLookup);
     findCardImagesService = new FindCardImagesService(games);
   }
 
@@ -151,7 +154,7 @@ public class SearchCardsServiceIntegrationTest {
     // arrange
     publishSnapshot(SNAPSHOT_ID, "Pikachu", 41);
     var context = new RequestContext("alice");
-    var detail = getCardService.getCard(context, new GetCardRequest("pokemon", "1"));
+    var detail = getTcgCsvCard("pokemon", "1");
     publishSnapshot("2026-10-07T20:07:09Z", "Raichu", 1);
 
     // act
@@ -169,8 +172,8 @@ public class SearchCardsServiceIntegrationTest {
                 "pokemon", "Pikachu", "normal", null, second.nextContinuation()));
 
     // assert
-    assertThat(detail.card().name()).isEqualTo("Pikachu 1");
-    assertThat(first.cards().getFirst()).isEqualTo(detail.card());
+    assertThat(detail.name()).isEqualTo("Pikachu 1");
+    assertThat(first.cards().getFirst()).isEqualTo(detail);
     assertThat(first.cards())
         .extracting(card -> card.externalId())
         .containsExactlyElementsOf(
@@ -381,7 +384,7 @@ public class SearchCardsServiceIntegrationTest {
     var context = new RequestContext("alice");
 
     // act
-    var detail = getCardService.getCard(context, new GetCardRequest("pokemon_jp", "566838"));
+    var detail = getTcgCsvCard("pokemon_jp", "566838");
     var bulk =
         findCardsService.findCards(
             context, new FindCardsRequest("pokemon_jp", List.of("566838", "missing")));
@@ -400,13 +403,13 @@ public class SearchCardsServiceIntegrationTest {
             context, new FindCardImagesRequest("pokemon_jp", List.of("566838")));
 
     // assert
-    assertThat(detail.card().game()).isEqualTo("pokemon_jp");
-    assertThat(detail.card().name()).isEqualTo("Snorlax (Master Ball)");
-    assertThat(detail.card().collectorNumber()).isEqualTo("143/165");
-    assertThat(detail.card().setCode()).isEqualTo("SV2a");
-    assertThat(detail.card().setName()).isEqualTo("Pokémon Card 151");
-    assertThat(detail.card().availableFinishes()).containsExactly("holofoil");
-    assertThat(detail.card().imageUrls().small())
+    assertThat(detail.game()).isEqualTo("pokemon_jp");
+    assertThat(detail.name()).isEqualTo("Snorlax (Master Ball)");
+    assertThat(detail.collectorNumber()).isEqualTo("143/165");
+    assertThat(detail.setCode()).isEqualTo("SV2a");
+    assertThat(detail.setName()).isEqualTo("Pokémon Card 151");
+    assertThat(detail.availableFinishes()).containsExactly("holofoil");
+    assertThat(detail.imageUrls().small())
         .isEqualTo("https://tcgplayer-cdn.tcgplayer.com/product/566838_200w.jpg");
     assertThat(bulk.cards()).extracting(card -> card.externalId()).containsExactly("566838");
     assertThat(holofoils.cards())
@@ -474,8 +477,7 @@ public class SearchCardsServiceIntegrationTest {
           .extracting(card -> card.externalId())
           .containsExactly("1", "2");
       for (var excludedId : List.of("3", "4", "5")) {
-        assertThatThrownBy(
-                () -> getCardService.getCard(context, new GetCardRequest(game, excludedId)))
+        assertThatThrownBy(() -> getTcgCsvCard(game, excludedId))
             .isInstanceOf(NotFoundException.class);
         assertThatThrownBy(
                 () ->
@@ -498,10 +500,9 @@ public class SearchCardsServiceIntegrationTest {
         SNAPSHOT_ID,
         List.of(group("JP Set")),
         List.of(product(1, "Japanese old")));
-    var context = new RequestContext("alice");
-    var englishOld = getCardService.getCard(context, new GetCardRequest("pokemon", "1"));
+    var englishOld = getTcgCsvCard("pokemon", "1");
     clock.setTime(clock.now().plusSeconds(120));
-    var japaneseOld = getCardService.getCard(context, new GetCardRequest("pokemon_jp", "1"));
+    var japaneseOld = getTcgCsvCard("pokemon_jp", "1");
     publishSnapshot(
         "pokemon",
         3,
@@ -517,18 +518,17 @@ public class SearchCardsServiceIntegrationTest {
 
     // act
     clock.setTime(clock.now().plusSeconds(180));
-    var englishNew = getCardService.getCard(context, new GetCardRequest("pokemon", "1"));
-    var japaneseStillCached =
-        getCardService.getCard(context, new GetCardRequest("pokemon_jp", "1"));
+    var englishNew = getTcgCsvCard("pokemon", "1");
+    var japaneseStillCached = getTcgCsvCard("pokemon_jp", "1");
     clock.setTime(clock.now().plusSeconds(120));
-    var japaneseNew = getCardService.getCard(context, new GetCardRequest("pokemon_jp", "1"));
+    var japaneseNew = getTcgCsvCard("pokemon_jp", "1");
 
     // assert
-    assertThat(englishOld.card().name()).isEqualTo("English old");
-    assertThat(japaneseOld.card().name()).isEqualTo("Japanese old");
-    assertThat(englishNew.card().name()).isEqualTo("English new");
-    assertThat(japaneseStillCached.card().name()).isEqualTo("Japanese old");
-    assertThat(japaneseNew.card().name()).isEqualTo("Japanese new");
+    assertThat(englishOld.name()).isEqualTo("English old");
+    assertThat(japaneseOld.name()).isEqualTo("Japanese old");
+    assertThat(englishNew.name()).isEqualTo("English new");
+    assertThat(japaneseStillCached.name()).isEqualTo("Japanese old");
+    assertThat(japaneseNew.name()).isEqualTo("Japanese new");
   }
 
   @Test
@@ -536,21 +536,17 @@ public class SearchCardsServiceIntegrationTest {
     // arrange
     publishSnapshot(
         "pokemon", 3, SNAPSHOT_ID, List.of(group("EN Set")), List.of(product(1, "English card")));
-    var context = new RequestContext("alice");
-
     // act / assert
-    assertThatThrownBy(() -> getCardService.getCard(context, new GetCardRequest("pokemon_jp", "1")))
+    assertThatThrownBy(() -> getTcgCsvCard("pokemon_jp", "1"))
         .isInstanceOf(ServiceUnavailableException.class);
-    assertThat(getCardService.getCard(context, new GetCardRequest("pokemon", "1")).card().name())
-        .isEqualTo("English card");
+    assertThat(getTcgCsvCard("pokemon", "1").name()).isEqualTo("English card");
     publishSnapshot(
         "pokemon_jp",
         85,
         SNAPSHOT_ID,
         List.of(group("JP Set")),
         List.of(product(1, "Japanese card")));
-    assertThat(getCardService.getCard(context, new GetCardRequest("pokemon_jp", "1")).card().name())
-        .isEqualTo("Japanese card");
+    assertThat(getTcgCsvCard("pokemon_jp", "1").name()).isEqualTo("Japanese card");
   }
 
   @Test
@@ -565,10 +561,8 @@ public class SearchCardsServiceIntegrationTest {
         SNAPSHOT_ID,
         List.of(group("Wrong category")),
         List.of(product(1, "Wrong card")));
-    var context = new RequestContext("alice");
-
     // act / assert
-    assertThatThrownBy(() -> getCardService.getCard(context, new GetCardRequest("pokemon_jp", "1")))
+    assertThatThrownBy(() -> getTcgCsvCard("pokemon_jp", "1"))
         .isInstanceOf(ServiceUnavailableException.class);
     publishSnapshot(
         "pokemon_jp",
@@ -578,7 +572,7 @@ public class SearchCardsServiceIntegrationTest {
         List.of(product(1, "Wrong source card")),
         "other_source",
         "tcgcsv");
-    assertThatThrownBy(() -> getCardService.getCard(context, new GetCardRequest("pokemon_jp", "1")))
+    assertThatThrownBy(() -> getTcgCsvCard("pokemon_jp", "1"))
         .isInstanceOf(ServiceUnavailableException.class);
     publishSnapshot(
         "pokemon_jp",
@@ -588,18 +582,16 @@ public class SearchCardsServiceIntegrationTest {
         List.of(product(1, "Wrong catalog card")),
         "tcgplayer",
         "other_catalog");
-    assertThatThrownBy(() -> getCardService.getCard(context, new GetCardRequest("pokemon_jp", "1")))
+    assertThatThrownBy(() -> getTcgCsvCard("pokemon_jp", "1"))
         .isInstanceOf(ServiceUnavailableException.class);
-    assertThat(getCardService.getCard(context, new GetCardRequest("pokemon", "1")).card().name())
-        .isEqualTo("English card");
+    assertThat(getTcgCsvCard("pokemon", "1").name()).isEqualTo("English card");
     publishSnapshot(
         "pokemon_jp",
         85,
         "2026-10-07T20:09:09Z",
         List.of(group("JP Set")),
         List.of(product(1, "Japanese corrected card")));
-    assertThat(getCardService.getCard(context, new GetCardRequest("pokemon_jp", "1")).card().name())
-        .isEqualTo("Japanese corrected card");
+    assertThat(getTcgCsvCard("pokemon_jp", "1").name()).isEqualTo("Japanese corrected card");
   }
 
   private static Game japanesePokemonGame() {
@@ -614,6 +606,11 @@ public class SearchCardsServiceIntegrationTest {
         "normal",
         List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),
         List.of(new ScanReviewImageRegion("set_and_number", "Set and number", 0, 0.88, 0.5, 0.12)));
+  }
+
+  private Card getTcgCsvCard(String gameId, String externalId) throws ServiceException {
+    var game = games.getGame(new RequestContext("test"), new GetGameRequest(gameId)).game();
+    return tcgCsvPrintingLookup.getCard(game, TcgCsvCatalogDefinition.forGame(gameId), externalId);
   }
 
   private static Map<String, Object> group(String name) {

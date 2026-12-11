@@ -278,11 +278,6 @@ java_test_suite(
     name = "e2e-tests",
     size = "large",
     srcs = E2E_TESTS,
-    env = {
-        "AWS_ACCESS_KEY_ID": "fake",
-        "AWS_SECRET_ACCESS_KEY": "fake",
-        "AWS_REGION": "ap-southeast-2",
-    },
     resources = [
         "src/test/resources/logback-test.xml",
     ],

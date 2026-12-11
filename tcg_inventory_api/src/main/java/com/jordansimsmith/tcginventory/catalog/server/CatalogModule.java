@@ -66,7 +66,8 @@ public class CatalogModule {
       Clock clock,
       @Named("scryfallBaseUri") URI scryfallBaseUri,
       CatalogRepository repository,
-      CatalogSnapshotStore snapshotStore) {
+      CatalogSnapshotStore snapshotStore,
+      CatalogSnapshotPrintingLookup snapshotLookup) {
     var findCardImagesService = new FindCardImagesService(gamesService);
     var httpClient =
         HttpClient.newBuilder()
@@ -75,7 +76,7 @@ public class CatalogModule {
             .build();
     var scryfall = new ScryfallPrintingLookup(scryfallBaseUri, httpClient, objectMapper);
     var tcgCsv = new TcgCsvPrintingLookup(repository, snapshotStore, clock);
-    var getCardService = new GetCardService(gamesService, scryfall, tcgCsv);
+    var getCardService = new GetCardService(gamesService, snapshotLookup);
     var findCardsService = new FindCardsService(gamesService, scryfall, tcgCsv);
     var searchCardsService = new SearchCardsService(gamesService, scryfall, tcgCsv);
     var findCardAlternativesService =

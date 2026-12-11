@@ -8,6 +8,7 @@ import java.util.Map;
 
 public class FakeCatalogService implements CatalogService {
   private final Map<CardKey, Card> cards = new HashMap<>();
+  private final Map<CardKey, Map<String, List<FetchTcgCard>>> fetchTcgCards = new HashMap<>();
   private final Map<CardKey, ImageUrls> cardImages = new HashMap<>();
   private final Map<FindCardAlternativesRequest, FindCardAlternativesResponse> alternatives =
       new HashMap<>();
@@ -16,11 +17,12 @@ public class FakeCatalogService implements CatalogService {
 
   @Override
   public GetCardResponse getCard(RequestContext ctx, GetCardRequest request) {
-    var card = cards.get(new CardKey(request.game(), request.externalId()));
+    var key = new CardKey(request.game(), request.externalId());
+    var card = cards.get(key);
     if (card == null) {
       throw new IllegalStateException("catalog card was not seeded");
     }
-    return new GetCardResponse(card);
+    return new GetCardResponse(card, fetchTcgCards.get(key));
   }
 
   @Override
@@ -69,8 +71,10 @@ public class FakeCatalogService implements CatalogService {
     return searchResults.getOrDefault(request, new SearchCardsResponse(List.of(), null));
   }
 
-  public void seedCard(Card card) {
-    cards.put(new CardKey(card.game(), card.externalId()), card);
+  public void seedCard(Card card, Map<String, List<FetchTcgCard>> mappings) {
+    var key = new CardKey(card.game(), card.externalId());
+    cards.put(key, card);
+    fetchTcgCards.put(key, Map.copyOf(mappings));
   }
 
   public void seedCardImages(String game, String externalId, ImageUrls images) {

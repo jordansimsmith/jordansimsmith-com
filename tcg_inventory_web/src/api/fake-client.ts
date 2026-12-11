@@ -2715,7 +2715,20 @@ export function createFakeClient(): ApiClient {
       if (!card) {
         throw new Error('card not found');
       }
-      return { card: copyCatalogCard(card) };
+      return {
+        card: copyCatalogCard(card),
+        fetchtcg_cards: Object.fromEntries(
+          card.available_finishes.map((finish) => [
+            finish,
+            [
+              {
+                card_id: `fake-${card.game}-${card.external_id}-${finish}`,
+                set_id: `fake-${card.game}-${card.set_name}`,
+              },
+            ],
+          ]),
+        ),
+      };
     },
 
     async findCardImages(

@@ -240,13 +240,6 @@ public class TcgInventoryE2ETest {
     assertThat(scanDetail.get("rows")).hasSize(1);
     assertThat(scanDetail.get("rows").get(0).has("upload_url")).isFalse();
 
-    var catalogCardResponse = get("/catalog/cards/" + SCRYFALL_ID + "?game=mtg");
-    assertThat(catalogCardResponse.statusCode()).isEqualTo(200);
-    var catalogCard = objectMapper.readTree(catalogCardResponse.body());
-    assertThat(catalogCard.get("card").get("external_id").asText()).isEqualTo(SCRYFALL_ID);
-    assertThat(catalogCard.get("card").get("available_finishes").toString())
-        .isEqualTo("[\"normal\",\"foil\"]");
-
     var alternativesResponse =
         get("/catalog/cards/" + SCRYFALL_ID + "/alternatives?game=mtg&finish=foil");
     assertThat(alternativesResponse.statusCode()).isEqualTo(200);

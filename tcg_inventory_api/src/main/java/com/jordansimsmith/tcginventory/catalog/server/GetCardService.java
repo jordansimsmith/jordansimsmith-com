@@ -10,14 +10,11 @@ import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
 
 public class GetCardService {
   private final GamesService gamesService;
-  private final ScryfallPrintingLookup scryfall;
-  private final TcgCsvPrintingLookup tcgCsv;
+  private final CatalogSnapshotPrintingLookup lookup;
 
-  public GetCardService(
-      GamesService gamesService, ScryfallPrintingLookup scryfall, TcgCsvPrintingLookup tcgCsv) {
+  public GetCardService(GamesService gamesService, CatalogSnapshotPrintingLookup lookup) {
     this.gamesService = gamesService;
-    this.scryfall = scryfall;
-    this.tcgCsv = tcgCsv;
+    this.lookup = lookup;
   }
 
   public GetCardResponse getCard(RequestContext ctx, GetCardRequest request)
@@ -30,14 +27,6 @@ public class GetCardService {
     }
 
     var game = gamesService.getGame(ctx, new GetGameRequest(request.game())).game();
-    var card =
-        switch (game.id()) {
-          case "mtg" -> scryfall.getCard(game, request.externalId());
-          case "pokemon", "pokemon_jp" ->
-              tcgCsv.getCard(
-                  game, TcgCsvCatalogDefinition.forGame(game.id()), request.externalId());
-          default -> throw new BadRequestException("no catalog configured for game: " + game.id());
-        };
-    return new GetCardResponse(card);
+    return lookup.getCard(game, request.externalId());
   }
 }

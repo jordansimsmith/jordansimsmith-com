@@ -310,6 +310,12 @@ export interface GetCardRequest {
 
 export interface GetCardResponse {
   card: CatalogCard;
+  fetchtcg_cards: Record<string, FetchTcgCard[]>;
+}
+
+export interface FetchTcgCard {
+  card_id: string;
+  set_id: string;
 }
 
 export interface ImageUrls {

@@ -8,7 +8,9 @@ import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.service.ServiceUnavailableException;
 import com.jordansimsmith.tcginventory.catalog.client.Card;
 import com.jordansimsmith.tcginventory.catalog.client.CatalogPrinting;
+import com.jordansimsmith.tcginventory.catalog.client.FetchTcgCard;
 import com.jordansimsmith.tcginventory.catalog.client.FindCardAlternativesResponse;
+import com.jordansimsmith.tcginventory.catalog.client.GetCardResponse;
 import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.catalog.client.SearchCardsResponse;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogSnapshotReader.IndexedSnapshot;
@@ -37,9 +39,11 @@ public class CatalogSnapshotPrintingLookup {
     this.reader = reader;
   }
 
-  public Card getCard(Game game, String externalId) throws ServiceException {
+  public GetCardResponse getCard(Game game, String externalId) throws ServiceException {
     var snapshot = reader.getSnapshot(game.id());
-    return toCard(game, snapshot, externalId, getProducts(game, snapshot, externalId));
+    var products = getProducts(game, snapshot, externalId);
+    return new GetCardResponse(
+        toCard(game, snapshot, externalId, products), getFetchTcgCards(game, products));
   }
 
   public List<CatalogPrinting> findCards(Game game, List<String> externalIds)
@@ -98,17 +102,18 @@ public class CatalogSnapshotPrintingLookup {
     return new FindCardAlternativesResponse(page.cards(), page.nextContinuation());
   }
 
-  public Map<String, List<CatalogSnapshot.FetchTcgCard>> getFetchTcgCards(
-      Game game, String externalId) throws ServiceException {
-    var snapshot = reader.getSnapshot(game.id());
-    var mappings = new TreeMap<String, List<CatalogSnapshot.FetchTcgCard>>();
-    for (var product : getProducts(game, snapshot, externalId)) {
+  private Map<String, List<FetchTcgCard>> getFetchTcgCards(
+      Game game, List<CatalogSnapshot.Product> products) {
+    var mappings = new TreeMap<String, List<FetchTcgCard>>();
+    for (var product : products) {
       for (var finish : game.finishes()) {
         var applicationFinish = finish.id();
         var snapshotFinish = getSnapshotFinish(game, product, applicationFinish);
         var card = product.fetchTcgCards().get(snapshotFinish);
         if (card != null) {
-          mappings.computeIfAbsent(applicationFinish, ignored -> new ArrayList<>()).add(card);
+          mappings
+              .computeIfAbsent(applicationFinish, ignored -> new ArrayList<>())
+              .add(new FetchTcgCard(card.cardId(), card.setId()));
         }
       }
     }
@@ -117,8 +122,7 @@ public class CatalogSnapshotPrintingLookup {
             cards.stream()
                 .distinct()
                 .sorted(
-                    Comparator.comparing(CatalogSnapshot.FetchTcgCard::cardId)
-                        .thenComparing(CatalogSnapshot.FetchTcgCard::setId))
+                    Comparator.comparing(FetchTcgCard::cardId).thenComparing(FetchTcgCard::setId))
                 .toList());
     return Collections.unmodifiableMap(mappings);
   }

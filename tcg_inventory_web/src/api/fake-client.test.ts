@@ -190,14 +190,19 @@ describe('createFakeClient', () => {
 
   it('returns exact catalog cards, paged alternatives, and search results', async () => {
     const client = createFakeClient();
-    const firstCard = (
-      await client.getCard({
-        game: 'mtg',
-        external_id: 'f29ba16f-c8fb-42fe-aabf-87089cb214a7',
-      })
-    ).card;
+    const firstCardResponse = await client.getCard({
+      game: 'mtg',
+      external_id: 'f29ba16f-c8fb-42fe-aabf-87089cb214a7',
+    });
+    const firstCard = firstCardResponse.card;
 
     expect(firstCard.name).toBe('Lightning Bolt');
+    expect(firstCardResponse.fetchtcg_cards.normal).toEqual([
+      {
+        card_id: 'fake-mtg-f29ba16f-c8fb-42fe-aabf-87089cb214a7-normal',
+        set_id: 'fake-mtg-Magic 2011',
+      },
+    ]);
     expect(firstCard).not.toHaveProperty('external_source');
     await expect(
       client.findCardAlternatives({

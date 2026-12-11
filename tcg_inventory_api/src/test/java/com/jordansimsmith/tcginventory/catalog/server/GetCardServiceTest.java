@@ -3,81 +3,59 @@ package com.jordansimsmith.tcginventory.catalog.server;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
-import com.jordansimsmith.service.ServiceUnavailableException;
+import com.jordansimsmith.service.ServiceException;
+import com.jordansimsmith.tcginventory.catalog.client.Card;
+import com.jordansimsmith.tcginventory.catalog.client.FetchTcgCard;
 import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
+import com.jordansimsmith.tcginventory.catalog.client.GetCardResponse;
+import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.nio.charset.StandardCharsets;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.jordansimsmith.tcginventory.games.client.Game;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 public class GetCardServiceTest {
-  private static final String CARD_ID = "4eaac4fd-95f5-4f38-b593-0101e79a20f9";
+  private static final String EXTERNAL_ID = "fetch-card-id";
+  private static final GetCardResponse RESPONSE =
+      new GetCardResponse(
+          new Card(
+              "pokemon_cn",
+              EXTERNAL_ID,
+              "Bulbasaur",
+              null,
+              "Chinese Base Set",
+              "1",
+              new ImageUrls("small.jpg", "large.jpg"),
+              List.of("normal")),
+          Map.of("normal", List.of(new FetchTcgCard(EXTERNAL_ID, "fetch-set-id"))));
 
-  private HttpServer server;
-  private URI baseUri;
-  private int status = 200;
-  private String body;
-  private String requestMethod;
-  private String requestPath;
-  private String userAgent;
-  private String accept;
-  private GetCardService service;
-
-  @BeforeEach
-  void setUp() throws IOException {
-    server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-    server.createContext("/cards", this::handleRequest);
-    server.start();
-    baseUri = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
-    var magic = new ScryfallPrintingLookup(baseUri, HttpClient.newHttpClient(), new ObjectMapper());
-    service = new GetCardService(new FakeGamesService(), magic, null);
-    body =
-        """
-        {"id":"%s","name":"Lightning Bolt","lang":"en","set":"lea","set_name":"Limited Edition Alpha","collector_number":"161","finishes":["nonfoil","foil"],"games":["paper"],"image_uris":{"small":"small.jpg","large":"large.jpg"},"card_faces":[{"image_uris":{"normal":"face-normal.jpg","large":"face-large.jpg"}}]}
-        """
-            .formatted(CARD_ID);
-  }
-
-  @AfterEach
-  void tearDown() {
-    server.stop(0);
-  }
+  private final FakeGamesService games = new FakeGamesService();
+  private final RecordingLookup lookup = new RecordingLookup();
+  private final GetCardService service = new GetCardService(games, lookup);
 
   @Test
-  void getCardShouldReturnCanonicalMagicDetailsAndImageFallback() throws Exception {
+  void getCardShouldReturnSnapshotDetailsAndMappingsForRegisteredGame() throws Exception {
     // arrange
-    var request = new GetCardRequest("mtg", CARD_ID);
+    var request = new GetCardRequest("pokemon_cn", EXTERNAL_ID);
 
     // act
     var response = service.getCard(new RequestContext("alice"), request);
 
     // assert
-    assertThat(response.card().externalId()).isEqualTo(CARD_ID);
-    assertThat(response.card().availableFinishes()).containsExactly("normal", "foil");
-    assertThat(response.card().imageUrls().small()).isEqualTo("small.jpg");
-    assertThat(response.card().imageUrls().normal()).isEqualTo("face-normal.jpg");
-    assertThat(requestMethod).isEqualTo("GET");
-    assertThat(requestPath).isEqualTo("/cards/" + CARD_ID);
-    assertThat(userAgent).startsWith("TcgInventory/");
-    assertThat(accept).isEqualTo("application/json");
+    assertThat(response).isEqualTo(RESPONSE);
+    assertThat(lookup.game.id()).isEqualTo("pokemon_cn");
+    assertThat(lookup.externalId).isEqualTo(EXTERNAL_ID);
   }
 
   @Test
-  void getCardShouldRejectBlankInputsBeforeProviderAccess() {
+  void getCardShouldRejectBlankInputsBeforeSnapshotLookup() {
     // arrange
-    var blankGame = new GetCardRequest(" ", CARD_ID);
-    var blankId = new GetCardRequest("mtg", " ");
+    var blankGame = new GetCardRequest(" ", EXTERNAL_ID);
+    var blankId = new GetCardRequest("pokemon_cn", " ");
     var missing = new GetCardRequest(null, null);
 
     // act / assert
@@ -87,67 +65,34 @@ public class GetCardServiceTest {
         .isInstanceOf(BadRequestException.class);
     assertThatThrownBy(() -> service.getCard(new RequestContext("alice"), missing))
         .isInstanceOf(BadRequestException.class);
+    assertThat(lookup.externalId).isNull();
   }
 
   @Test
-  void getCardShouldPreserveUnknownGameAndRejectMalformedMagicId() {
+  void getCardShouldPreserveGamesNotFoundBehavior() {
     // arrange
-    var unknownGame = new GetCardRequest("unknown", "opaque");
-    var malformedId = new GetCardRequest("mtg", "bad-id");
+    var request = new GetCardRequest("unknown", EXTERNAL_ID);
 
     // act / assert
-    assertThatThrownBy(() -> service.getCard(new RequestContext("alice"), unknownGame))
+    assertThatThrownBy(() -> service.getCard(new RequestContext("alice"), request))
         .isInstanceOf(NotFoundException.class)
         .hasMessage("unsupported game: unknown");
-    assertThatThrownBy(() -> service.getCard(new RequestContext("alice"), malformedId))
-        .isInstanceOf(BadRequestException.class);
+    assertThat(lookup.externalId).isNull();
   }
 
-  @Test
-  void getCardShouldReturnNotFoundForMissingAndNonEnglishCards() throws Exception {
-    // arrange
-    status = 404;
-    var missing = new GetCardRequest("mtg", CARD_ID);
-    status = 200;
-    body = body.replace("\"lang\":\"en\"", "\"lang\":\"ja\"");
-    var nonEnglish = new GetCardRequest("mtg", CARD_ID);
+  private static class RecordingLookup extends CatalogSnapshotPrintingLookup {
+    private Game game;
+    private String externalId;
 
-    // act / assert
-    status = 404;
-    assertThatThrownBy(() -> service.getCard(new RequestContext("alice"), missing))
-        .isInstanceOf(NotFoundException.class);
-    status = 200;
-    assertThatThrownBy(() -> service.getCard(new RequestContext("alice"), nonEnglish))
-        .isInstanceOf(NotFoundException.class);
-  }
+    private RecordingLookup() {
+      super(null);
+    }
 
-  @Test
-  void getCardShouldReturnUnavailableForProviderFailureAndInconsistentResponse() {
-    // arrange
-    var request = new GetCardRequest("mtg", CARD_ID);
-
-    // act / assert
-    status = 429;
-    assertThatThrownBy(() -> service.getCard(new RequestContext("alice"), request))
-        .isInstanceOf(ServiceUnavailableException.class)
-        .hasMessage("catalog is temporarily unavailable")
-        .hasRootCauseMessage("Scryfall returned HTTP 429");
-    status = 200;
-    body = body.replace(CARD_ID, "c83275d7-0d4e-4e25-b8b8-433e9d2a9290");
-    assertThatThrownBy(() -> service.getCard(new RequestContext("alice"), request))
-        .isInstanceOf(ServiceUnavailableException.class)
-        .hasMessage("catalog is temporarily unavailable");
-  }
-
-  private void handleRequest(HttpExchange exchange) throws IOException {
-    requestMethod = exchange.getRequestMethod();
-    requestPath = exchange.getRequestURI().getPath();
-    userAgent = exchange.getRequestHeaders().getFirst("User-Agent");
-    accept = exchange.getRequestHeaders().getFirst("Accept");
-    var responseBody = body.getBytes(StandardCharsets.UTF_8);
-    exchange.getResponseHeaders().add("Content-Type", "application/json");
-    exchange.sendResponseHeaders(status, responseBody.length);
-    exchange.getResponseBody().write(responseBody);
-    exchange.close();
+    @Override
+    public GetCardResponse getCard(Game game, String externalId) throws ServiceException {
+      this.game = game;
+      this.externalId = externalId;
+      return RESPONSE;
+    }
   }
 }

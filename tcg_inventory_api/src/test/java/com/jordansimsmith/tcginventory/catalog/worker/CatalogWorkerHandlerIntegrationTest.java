@@ -16,14 +16,12 @@ import com.jordansimsmith.s3.S3Container;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.tcginventory.TcgInventoryTestFactory;
-import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessage;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessageHandler;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRepository;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogSnapshotCodec;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogSnapshotItem;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogSnapshotStore;
-import com.jordansimsmith.tcginventory.catalog.server.GetCardService;
 import com.jordansimsmith.tcginventory.catalog.server.TcgCsvCatalogArtifactCodec;
 import com.jordansimsmith.tcginventory.catalog.server.TcgCsvCatalogDefinition;
 import com.jordansimsmith.tcginventory.catalog.server.TcgCsvCatalogDefinition.FinishMapping;
@@ -33,6 +31,7 @@ import com.jordansimsmith.tcginventory.catalog.server.TcgCsvClient;
 import com.jordansimsmith.tcginventory.catalog.server.TcgCsvPrintingLookup;
 import com.jordansimsmith.tcginventory.fetchtcg.client.CatalogCard;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsResponse;
+import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
@@ -160,11 +159,13 @@ public class CatalogWorkerHandlerIntegrationTest {
             new TcgCsvCatalogArtifactCodec(new ObjectMapper()),
             new CatalogSnapshotCodec(new ObjectMapper()));
     var lookup = new TcgCsvPrintingLookup(readerRepository, readerStore, factory.clock());
-    var service = new GetCardService(factory.gamesService(), null, lookup);
+    var game =
+        factory
+            .gamesService()
+            .getGame(new RequestContext("alice"), new GetGameRequest("pokemon"))
+            .game();
     assertThatThrownBy(
-            () ->
-                service.getCard(
-                    new RequestContext("alice"), new GetCardRequest("pokemon", "451396")))
+            () -> lookup.getCard(game, TcgCsvCatalogDefinition.forGame("pokemon"), "451396"))
         .isInstanceOf(NotFoundException.class);
     assertThat(factory.tableDefinition().scan().stream().flatMap(page -> page.items().stream()))
         .singleElement()
