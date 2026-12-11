@@ -2,6 +2,10 @@ package com.jordansimsmith.tcginventory.catalog.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.spy;
 
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
@@ -18,6 +22,7 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Testcontainers
 public class FetchTcgCatalogRefreshIntegrationTest {
@@ -37,6 +43,7 @@ public class FetchTcgCatalogRefreshIntegrationTest {
   private TcgInventoryTestFactory factory;
   private FakeFetchTcgService fetchTcg;
   private CatalogRepository repository;
+  private CatalogSnapshotStore store;
   private FetchTcgCatalogRefreshMessageHandler handler;
 
   @BeforeAll
@@ -70,6 +77,13 @@ public class FetchTcgCatalogRefreshIntegrationTest {
                 factory.tableDefinition().tableName(),
                 TableSchema.fromBean(CatalogSnapshotItem.class));
     repository = new CatalogRepository(table, factory.dynamoDbClient());
+    store =
+        new CatalogSnapshotStore(
+            factory.s3Client(),
+            BUCKET,
+            repository,
+            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
+            new CatalogSnapshotCodec(factory.objectMapper()));
     handler = factory.fetchTcgCatalogRefreshMessageHandler();
     for (var offset = 0; offset < 21; offset++) {
       fetchTcg.seedCatalogPage("pokemon_cn", continuation(offset), page(offset, 2001));
@@ -90,10 +104,10 @@ public class FetchTcgCatalogRefreshIntegrationTest {
     handler.handleMessage(ctx, message);
 
     // assert
-    assertThat(fetchTcg.getCatalogRequests()).hasSize(22);
-    assertThat(fetchTcg.getCatalogRequests().subList(19, 22))
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(21);
+    assertThat(fetchTcg.getCatalogRequests().subList(19, 21))
         .extracting(FindCatalogCardsRequest::continuation)
-        .containsExactly(continuation(19), continuation(20), null);
+        .containsExactly(continuation(19), continuation(20));
     assertThat(fetchTcg.getCatalogRequests())
         .allSatisfy(
             request -> {
@@ -108,19 +122,21 @@ public class FetchTcgCatalogRefreshIntegrationTest {
               assertThat(product.images().back()).isNull();
               assertThat(product.alternativeGroupIds()).containsExactly("catalog:name:Bulbasaur");
             });
-    assertThat(snapshot.snapshotId()).isEqualTo("FAKE_ULID_0000000001");
+    assertThat(snapshot.snapshotId()).isEqualTo("2026-12-10T23:00:00.000000000Z");
     assertThat(item.getSnapshotId()).isEqualTo(snapshot.snapshotId());
     assertThat(item.getPk()).isEqualTo("CATALOG#v2#pokemon_cn");
     assertThat(item.getSchemaVersion()).isEqualTo(2);
     assertThat(item.getS3Key())
-        .isEqualTo("catalogs/v2/pokemon_cn/snapshots/FAKE_ULID_0000000001/snapshot.json.gz");
+        .isEqualTo(
+            "catalogs/v2/pokemon_cn/snapshots/" + snapshot.snapshotId() + "/snapshot.json.gz");
     assertThat(item.getScheduledAt()).isEqualTo(Instant.parse(message.scheduledAt()));
     assertThat(item.getSourceUpdatedAt()).isNull();
     assertThat(item.getChecksumSha256())
         .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(artifact)));
     assertThat(factory.s3Client().listObjectsV2(request -> request.bucket(BUCKET)).contents())
         .extracting(object -> object.key())
-        .containsExactly("catalogs/v2/pokemon_cn/snapshots/FAKE_ULID_0000000001/snapshot.json.gz");
+        .containsExactly(
+            "catalogs/v2/pokemon_cn/snapshots/" + snapshot.snapshotId() + "/snapshot.json.gz");
   }
 
   @Test
@@ -135,51 +151,276 @@ public class FetchTcgCatalogRefreshIntegrationTest {
     handler.handleMessage(ctx, preciseMessage);
 
     // assert
-    assertThat(fetchTcg.getCatalogRequests()).hasSize(22);
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(21);
     assertThat(repository.getLatestSnapshot("pokemon_cn", 2).getScheduledAt())
         .isEqualTo(Instant.parse("2026-12-10T23:00:00Z"));
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 2).getSnapshotId())
+        .isEqualTo("2026-12-10T23:00:00.123456789Z");
   }
 
   @Test
-  void handleMessageShouldSkipOlderDeliveryAfterNewerSnapshotIsPublished()
+  void handleMessageShouldPublishOlderDeliveryAfterNewerSnapshotIsPublished()
       throws IOException, ServiceException {
     // arrange
     handler.handleMessage(ctx, message);
+    var olderMessage = new CatalogRefreshMessage("pokemon_cn", "2026-12-09T23:00:00Z", 2);
 
     // act
-    handler.handleMessage(ctx, new CatalogRefreshMessage("pokemon_cn", "2026-12-09T23:00:00Z", 2));
+    handler.handleMessage(ctx, olderMessage);
+    handler.handleMessage(ctx, olderMessage);
 
     // assert
-    assertThat(fetchTcg.getCatalogRequests()).hasSize(22);
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(42);
+    assertThat(
+            repository
+                .getSnapshot("pokemon_cn", "2026-12-09T23:00:00.000000000Z", 2)
+                .getScheduledAt())
+        .isEqualTo(Instant.parse(olderMessage.scheduledAt()));
     assertThat(repository.getLatestSnapshot("pokemon_cn", 2).getScheduledAt())
         .isEqualTo(Instant.parse(message.scheduledAt()));
   }
 
   @Test
-  void handleMessageShouldRestartFailedCaptureAndPublishOnRetry()
-      throws IOException, ServiceException {
+  void handleMessageShouldPublishCapturedProductsWhenProviderTotalChanges() throws Exception {
     // arrange
     fetchTcg.seedCatalogPage("pokemon_cn", continuation(20), page(20, 2020));
 
-    // act / assert
-    assertThatThrownBy(() -> handler.handleMessage(ctx, message))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("totals changed");
-    assertThat(repository.getLatestSnapshot("pokemon_cn", 2)).isNull();
-    assertThat(factory.s3Client().listObjectsV2(request -> request.bucket(BUCKET)).contents())
-        .isEmpty();
+    // act
+    handler.handleMessage(ctx, message);
+    handler.handleMessage(ctx, message);
+    var item = repository.getLatestSnapshot("pokemon_cn", 2);
+    var snapshot = store.getSnapshot("pokemon_cn", item.getSnapshotId()).snapshot();
 
+    // assert
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(21);
+    assertThat(snapshot.products()).hasSize(2020);
+    assertThat(snapshot.sourceMetadata().productCount()).isEqualTo(2020);
+    assertThat(snapshot.captureProgress().totalProducts()).isEqualTo(2001);
+    assertThat(snapshot.captureProgress().nextContinuation()).isNull();
+  }
+
+  @Test
+  void handleMessageShouldCheckpointBatchesInOneObjectAndPublishOnlyWhenComplete()
+      throws Exception {
     // arrange
-    fetchTcg.seedCatalogPage("pokemon_cn", continuation(20), page(20, 2001));
+    for (var offset = 0; offset < 201; offset++) {
+      fetchTcg.seedCatalogPage("pokemon_cn", continuation(offset), page(offset, 20001));
+    }
+
+    // act
+    handler.handleMessage(ctx, message);
+    var objects = factory.s3Client().listObjectsV2(request -> request.bucket(BUCKET)).contents();
+    var key = objects.getFirst().key();
+    var first =
+        new CatalogSnapshotCodec(factory.objectMapper())
+            .decodeGzip(
+                factory
+                    .s3Client()
+                    .getObjectAsBytes(request -> request.bucket(BUCKET).key(key))
+                    .asByteArray());
+    var firstStored = store.getSnapshot("pokemon_cn", first.snapshotId());
+    var firstContinuation = factory.fakeCatalogQueue().getMessages().getFirst();
+
+    // assert
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(100);
+    assertThat(objects).hasSize(1);
+    assertThat(first.products()).hasSize(10000);
+    assertThat(first.sourceMetadata().pageCount()).isEqualTo(100);
+    assertThat(first.captureProgress().nextContinuation()).isEqualTo(continuation(100));
+    assertThat(first.captureProgress().totalProducts()).isEqualTo(20001);
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 2)).isNull();
+    assertThat(factory.fakeCatalogQueue().getSends().getFirst().messageGroupId())
+        .isEqualTo("catalog_v2");
+
+    // act
+    factory.fakeClock().setTime(factory.clock().now().plusSeconds(300));
+    handler.handleMessage(ctx, firstContinuation);
+    var secondContinuation = factory.fakeCatalogQueue().getMessages().getLast();
+    var second = store.getSnapshot("pokemon_cn", first.snapshotId());
+
+    // assert
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(200);
+    assertThat(second.snapshot().products()).hasSize(20000);
+    assertThat(second.snapshot().captureStartedAt()).isEqualTo(first.captureStartedAt());
+    assertThatThrownBy(() -> store.updateSnapshot(first, null)).isInstanceOf(S3Exception.class);
+    assertThatThrownBy(() -> store.updateSnapshot(first, firstStored.eTag()))
+        .isInstanceOfSatisfying(
+            S3Exception.class, error -> assertThat(error.statusCode()).isEqualTo(412));
+    assertThat(store.getSnapshot("pokemon_cn", first.snapshotId()).eTag()).isEqualTo(second.eTag());
+
+    // act
+    handler.handleMessage(ctx, message);
+    handler.handleMessage(ctx, secondContinuation);
+    var item = repository.getLatestSnapshot("pokemon_cn", 2);
+    var completed = store.getSnapshot("pokemon_cn", first.snapshotId());
+    var artifact =
+        factory
+            .s3Client()
+            .getObjectAsBytes(request -> request.bucket(BUCKET).key(key))
+            .asByteArray();
+    handler.handleMessage(ctx, firstContinuation);
+
+    // assert
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(201);
+    assertThat(completed.snapshot().products()).hasSize(20001);
+    assertThat(completed.snapshot().sourceMetadata().pageCount()).isEqualTo(201);
+    assertThat(completed.snapshot().captureProgress().nextContinuation()).isNull();
+    assertThat(completed.snapshot().snapshotId()).isEqualTo(first.snapshotId());
+    assertThat(item.getS3Key()).isEqualTo(key);
+    assertThat(item.getChecksumSha256())
+        .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(artifact)));
+    assertThat(factory.s3Client().listObjectsV2(request -> request.bucket(BUCKET)).contents())
+        .extracting(object -> object.key())
+        .containsExactly(key);
+    assertThat(store.getSnapshot("pokemon_cn", first.snapshotId()).eTag())
+        .isEqualTo(completed.eTag());
+  }
+
+  @Test
+  void handleMessageShouldResumeSavedCheckpointWhenContinuationDispatchFails() throws Exception {
+    // arrange
+    for (var offset = 0; offset < 201; offset++) {
+      fetchTcg.seedCatalogPage("pokemon_cn", continuation(offset), page(offset, 20001));
+    }
+    var queue = spy(factory.fakeCatalogQueue());
+    doThrow(new IllegalStateException("queue unavailable"))
+        .doCallRealMethod()
+        .when(queue)
+        .send(any(), anyString(), anyString());
+    var retryingHandler =
+        new FetchTcgCatalogRefreshMessageHandler(
+            fetchTcg,
+            factory.gamesService(),
+            new FetchTcgCatalogNormalizer(),
+            store,
+            repository,
+            queue,
+            factory.clock());
+
+    // act / assert
+    assertThatThrownBy(() -> retryingHandler.handleMessage(ctx, message))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("queue unavailable");
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 2)).isNull();
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(100);
+
+    // act
+    retryingHandler.handleMessage(ctx, message);
+    var continuationMessage = queue.getMessages().getFirst();
+
+    // assert
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(200);
+    assertThat(continuationMessage).isEqualTo(message);
+
+    // act
+    retryingHandler.handleMessage(ctx, continuationMessage);
+
+    // assert
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(201);
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 2)).isNotNull();
+  }
+
+  @Test
+  void handleMessageShouldPublishSavedFinalSnapshotWhenRegistryWriteFails() throws Exception {
+    // arrange
+    var retryingStore = spy(store);
+    doThrow(new IllegalStateException("registry unavailable"))
+        .doCallRealMethod()
+        .when(retryingStore)
+        .publishSnapshot(any(), any());
+    var retryingHandler =
+        new FetchTcgCatalogRefreshMessageHandler(
+            fetchTcg,
+            factory.gamesService(),
+            new FetchTcgCatalogNormalizer(),
+            retryingStore,
+            repository,
+            factory.fakeCatalogQueue(),
+            factory.clock());
+
+    // act / assert
+    assertThatThrownBy(() -> retryingHandler.handleMessage(ctx, message))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("registry unavailable");
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 2)).isNull();
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(21);
+
+    // act
+    retryingHandler.handleMessage(ctx, message);
+
+    // assert
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(21);
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 2)).isNotNull();
+  }
+
+  @Test
+  void handleMessageShouldPublishWhenProviderTotalChangesBetweenBatches() throws Exception {
+    // arrange
+    for (var offset = 0; offset < 101; offset++) {
+      fetchTcg.seedCatalogPage("pokemon_cn", continuation(offset), page(offset, 10001));
+    }
+    handler.handleMessage(ctx, message);
+    var continuationMessage = factory.fakeCatalogQueue().getMessages().getFirst();
+    var key =
+        factory
+            .s3Client()
+            .listObjectsV2(request -> request.bucket(BUCKET))
+            .contents()
+            .getFirst()
+            .key();
+    fetchTcg.seedCatalogPage("pokemon_cn", continuation(100), page(100, 10002));
+
+    // act
+    handler.handleMessage(ctx, continuationMessage);
+    var item = repository.getLatestSnapshot("pokemon_cn", 2);
+    var snapshot = store.getSnapshot("pokemon_cn", item.getSnapshotId()).snapshot();
+
+    // assert
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(101);
+    assertThat(item.getS3Key()).isEqualTo(key);
+    assertThat(snapshot.products()).hasSize(10002);
+    assertThat(snapshot.sourceMetadata().productCount()).isEqualTo(10002);
+    assertThat(snapshot.captureProgress().totalProducts()).isEqualTo(10001);
+    assertThat(snapshot.captureProgress().nextContinuation()).isNull();
+  }
+
+  @Test
+  void handleMessageShouldPublishActualCountWhenFinalPageIsEmpty() throws Exception {
+    // arrange
+    for (var offset = 0; offset < 100; offset++) {
+      fetchTcg.seedCatalogPage("pokemon_cn", continuation(offset), page(offset, 10001));
+    }
+    fetchTcg.seedCatalogPage(
+        "pokemon_cn",
+        continuation(100),
+        new FindCatalogCardsResponse(List.of(), 100, 100, 101, 10001, null));
+    handler.handleMessage(ctx, message);
+
+    // act
+    handler.handleMessage(ctx, factory.fakeCatalogQueue().getMessages().getFirst());
+    var item = repository.getLatestSnapshot("pokemon_cn", 2);
+    var snapshot = store.getSnapshot("pokemon_cn", item.getSnapshotId()).snapshot();
+
+    // assert
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(101);
+    assertThat(snapshot.products()).hasSize(10000);
+    assertThat(snapshot.sourceMetadata().productCount()).isEqualTo(10000);
+    assertThat(snapshot.sourceMetadata().gameId()).isEqualTo("pkcn");
+    assertThat(snapshot.captureProgress().totalProducts()).isEqualTo(10001);
+    assertThat(snapshot.captureProgress().nextContinuation()).isNull();
+  }
+
+  @Test
+  void handleMessageShouldAllowIntermediateProviderCountChanges() throws Exception {
+    // arrange
+    fetchTcg.seedCatalogPage("pokemon_cn", continuation(10), page(10, 2002));
 
     // act
     handler.handleMessage(ctx, message);
 
     // assert
-    assertThat(fetchTcg.getCatalogRequests()).hasSize(43);
-    assertThat(fetchTcg.getCatalogRequests().get(21).continuation()).isNull();
-    assertThat(repository.getLatestSnapshot("pokemon_cn", 2).getSnapshotId())
-        .isEqualTo("FAKE_ULID_0000000002");
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(21);
+    assertThat(repository.getLatestSnapshot("pokemon_cn", 2)).isNotNull();
   }
 
   private String continuation(int offset) {

@@ -8,20 +8,30 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import javax.annotation.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class FetchTcgCatalogNormalizer {
+  private static final Logger LOGGER = LoggerFactory.getLogger(FetchTcgCatalogNormalizer.class);
+
   public CatalogSnapshot normalize(
       Game game,
       String snapshotId,
       Instant captureStartedAt,
       Instant createdAt,
+      @Nullable CatalogSnapshot previous,
       List<FindCatalogCardsResponse> pages) {
     var sets = new TreeMap<String, CatalogSnapshot.CardSet>();
     var products = new TreeMap<String, CatalogSnapshot.Product>();
+    if (previous != null) {
+      previous.sets().forEach(set -> sets.put(set.setId(), set));
+      previous.products().forEach(product -> products.put(product.externalId(), product));
+    }
     for (var page : pages) {
       addPage(game, page, sets, products);
     }
-    return createSnapshot(game, snapshotId, captureStartedAt, createdAt, pages, sets, products);
+    return createSnapshot(
+        game, snapshotId, captureStartedAt, createdAt, previous, pages, sets, products);
   }
 
   public static String getAlternativeGroupId(String name) {
@@ -44,11 +54,7 @@ public class FetchTcgCatalogNormalizer {
   }
 
   private void addSet(CatalogCard.CatalogSet source, Map<String, CatalogSnapshot.CardSet> sets) {
-    var set = new CatalogSnapshot.CardSet(source.id(), source.code(), source.name());
-    var existing = sets.putIfAbsent(source.id(), set);
-    if (existing != null && !existing.equals(set)) {
-      throw new IllegalArgumentException("inconsistent FetchTCG set metadata: " + source.id());
-    }
+    sets.put(source.id(), new CatalogSnapshot.CardSet(source.id(), source.code(), source.name()));
   }
 
   private CatalogSnapshot.Product normalizeProduct(Game game, CatalogCard card) {
@@ -85,20 +91,26 @@ public class FetchTcgCatalogNormalizer {
       String snapshotId,
       Instant startedAt,
       Instant createdAt,
+      @Nullable CatalogSnapshot previous,
       List<FindCatalogCardsResponse> pages,
       Map<String, CatalogSnapshot.CardSet> sets,
       Map<String, CatalogSnapshot.Product> products) {
-    var total = pages.getFirst().totalCards();
-    if (products.size() != total) {
-      throw new IllegalArgumentException(
-          "incomplete FetchTCG catalog: expected " + total + ", got " + products.size());
+    var total =
+        previous == null
+            ? pages.getFirst().totalCards()
+            : previous.captureProgress().totalProducts();
+    var nextContinuation = pages.getLast().nextContinuation();
+    if (nextContinuation == null) {
+      warnIfProductCountsDiffer(game.id(), snapshotId, total, products.size(), pages.getLast());
     }
     var metadata =
         new CatalogSnapshot.SourceMetadata(
-            pages.getFirst().cards().getFirst().gameId(),
+            previous == null
+                ? pages.getFirst().cards().getFirst().gameId()
+                : previous.sourceMetadata().gameId(),
             "/v1/advanced-search",
             pages.getFirst().pageSize(),
-            pages.size(),
+            (previous == null ? 0 : previous.sourceMetadata().pageCount()) + pages.size(),
             products.size(),
             sets.size());
     return new CatalogSnapshot(
@@ -110,7 +122,26 @@ public class FetchTcgCatalogNormalizer {
         startedAt.getEpochSecond(),
         createdAt.getEpochSecond(),
         metadata,
+        new CatalogSnapshot.CaptureProgress(nextContinuation, total),
         List.copyOf(sets.values()),
         List.copyOf(products.values()));
+  }
+
+  private void warnIfProductCountsDiffer(
+      String game,
+      String snapshotId,
+      int initialTotal,
+      int productCount,
+      FindCatalogCardsResponse lastPage) {
+    if (lastPage.totalCards() != initialTotal || productCount != initialTotal) {
+      LOGGER.warn(
+          "catalog capture counts changed game={} snapshot_id={} initial_total={} final_total={}"
+              + " captured_total={}",
+          game,
+          snapshotId,
+          initialTotal,
+          lastPage.totalCards(),
+          productCount);
+    }
   }
 }

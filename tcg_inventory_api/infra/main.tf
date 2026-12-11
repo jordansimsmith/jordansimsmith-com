@@ -113,7 +113,7 @@ locals {
       dlq                         = true
       content_based_deduplication = false
       max_receive_count           = 5
-      visibility_timeout_seconds  = 10800
+      visibility_timeout_seconds  = 3600
     }
   }
 
@@ -175,7 +175,7 @@ module "java_api" {
     catalog_worker = {
       handler  = "com.jordansimsmith.tcginventory.catalog.worker.CatalogWorkerHandler"
       artifact = var.artifacts["catalog_worker"]
-      timeout  = 1800
+      timeout  = 600
     }
   }
 
@@ -477,6 +477,7 @@ data "aws_iam_policy_document" "lambda_sqs" {
     effect    = "Allow"
     resources = [module.sqs_queue["catalog"].queue_arn]
     actions = [
+      "sqs:SendMessage",
       "sqs:ReceiveMessage",
       "sqs:DeleteMessage",
       "sqs:GetQueueUrl",

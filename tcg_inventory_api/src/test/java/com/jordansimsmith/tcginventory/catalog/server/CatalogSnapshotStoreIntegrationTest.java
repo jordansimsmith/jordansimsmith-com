@@ -235,15 +235,15 @@ public class CatalogSnapshotStoreIntegrationTest {
   }
 
   @Test
-  void createSnapshotShouldKeepV1AndV2RegistryEntriesIndependent() throws Exception {
+  void publishSnapshotShouldKeepV1AndV2RegistryEntriesIndependent() throws Exception {
     // arrange
     var snapshotId = "2026-10-07T20:06:09Z";
 
     // act
     var v1Item = store.createSnapshot(snapshot("pokemon", snapshotId, "Pikachu", 25));
-    var v2Item =
-        store.createSnapshot(
-            fetchSnapshot("pokemon", snapshotId), Instant.parse("2026-10-08T01:00:00Z"));
+    var v2Snapshot = fetchSnapshot("pokemon", snapshotId);
+    store.updateSnapshot(v2Snapshot, null);
+    var v2Item = store.publishSnapshot(v2Snapshot, Instant.parse("2026-10-08T01:00:00Z"));
 
     // assert
     assertThat(v1Item.getPk()).isEqualTo("CATALOG#pokemon");
@@ -549,6 +549,7 @@ public class CatalogSnapshotStoreIntegrationTest {
         1,
         2,
         new CatalogSnapshot.SourceMetadata("mtg", "/v1/advanced-search", 100, 1, 1, 1),
+        null,
         List.of(new CatalogSnapshot.CardSet("set-id", "SET", "Set")),
         List.of(
             new CatalogSnapshot.Product(

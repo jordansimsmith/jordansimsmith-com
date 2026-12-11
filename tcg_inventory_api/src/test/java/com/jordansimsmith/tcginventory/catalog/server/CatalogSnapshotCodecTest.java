@@ -52,6 +52,7 @@ public class CatalogSnapshotCodecTest {
               2,
               new CatalogSnapshot.SourceMetadata(
                   "provider-game", "/v1/advanced-search", 100, 1, 1, 1),
+              null,
               List.of(new CatalogSnapshot.CardSet("2587", null, "Set")),
               List.of(product));
 

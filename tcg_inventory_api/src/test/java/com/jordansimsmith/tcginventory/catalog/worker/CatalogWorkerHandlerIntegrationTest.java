@@ -243,7 +243,7 @@ public class CatalogWorkerHandlerIntegrationTest {
     handler.handleRequest(event(message), null);
 
     // assert
-    assertThat(fetchTcg.getCatalogRequests()).hasSize(2);
+    assertThat(fetchTcg.getCatalogRequests()).hasSize(1);
     assertThat(repository.getLatestSnapshot("pokemon_cn", 1)).isNull();
     var v2Item = repository.getLatestSnapshot("pokemon_cn", 2);
     assertThat(v2Item.getS3Key()).contains("catalogs/v2/pokemon_cn/snapshots/");

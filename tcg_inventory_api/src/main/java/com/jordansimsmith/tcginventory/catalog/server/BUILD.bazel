@@ -11,9 +11,9 @@ java_library(
     ],
     deps = [
         "//lib/dynamodb:lib",
+        "//lib/queue:lib",
         "//lib/service",
         "//lib/time:lib",
-        "//lib/ulid:lib",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/catalog/client",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/fetchtcg/client",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/games/client",

@@ -14,8 +14,13 @@ public record CatalogSnapshot(
     @JsonProperty("capture_started_at") long captureStartedAt,
     @JsonProperty("created_at") long createdAt,
     @JsonProperty("source_metadata") SourceMetadata sourceMetadata,
+    @JsonProperty("capture_progress") @Nullable CaptureProgress captureProgress,
     @JsonProperty("sets") List<CardSet> sets,
     @JsonProperty("products") List<Product> products) {
+  public record CaptureProgress(
+      @JsonProperty("next_continuation") @Nullable String nextContinuation,
+      @JsonProperty("total_products") int totalProducts) {}
+
   public record SourceMetadata(
       @JsonProperty("game_id") String gameId,
       @JsonProperty("endpoint") String endpoint,

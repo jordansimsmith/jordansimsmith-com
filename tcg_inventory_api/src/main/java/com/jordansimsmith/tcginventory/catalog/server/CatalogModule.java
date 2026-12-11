@@ -1,6 +1,7 @@
 package com.jordansimsmith.tcginventory.catalog.server;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jordansimsmith.queue.QueueClient;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.catalog.client.CatalogService;
@@ -17,7 +18,6 @@ import com.jordansimsmith.tcginventory.catalog.client.SearchCardsResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.time.Clock;
-import com.jordansimsmith.ulid.UlidGenerator;
 import dagger.Module;
 import dagger.Provides;
 import java.net.URI;
@@ -38,11 +38,11 @@ public class CatalogModule {
       CatalogSnapshotStore store,
       CatalogRepository repository,
       Clock clock,
-      UlidGenerator ulidGenerator,
+      QueueClient<CatalogRefreshMessage> queue,
       FetchTcgService fetchTcg,
       GamesService games) {
     return new FetchTcgCatalogRefreshMessageHandler(
-        fetchTcg, games, new FetchTcgCatalogNormalizer(), store, repository, clock, ulidGenerator);
+        fetchTcg, games, new FetchTcgCatalogNormalizer(), store, repository, queue, clock);
   }
 
   @Provides

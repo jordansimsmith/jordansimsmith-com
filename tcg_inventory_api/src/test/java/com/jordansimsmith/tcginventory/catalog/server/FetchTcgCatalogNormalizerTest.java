@@ -53,6 +53,7 @@ public class FetchTcgCatalogNormalizerTest {
             "snapshot",
             start,
             start.plusSeconds(60),
+            null,
             List.of(page));
     var reversed =
         normalizer.normalize(
@@ -60,6 +61,7 @@ public class FetchTcgCatalogNormalizerTest {
             "snapshot",
             start,
             start.plusSeconds(60),
+            null,
             List.of(new FindCatalogCardsResponse(cards.reversed(), 0, 100, 1, 3, null)));
 
     // assert
@@ -153,7 +155,82 @@ public class FetchTcgCatalogNormalizerTest {
     assertThatThrownBy(
             () ->
                 normalizer.normalize(
-                    FakeGamesService.POKEMON_CHINESE, "snapshot", start, start, List.of(page)))
+                    FakeGamesService.POKEMON_CHINESE,
+                    "snapshot",
+                    start,
+                    start,
+                    null,
+                    List.of(page)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("duplicate FetchTCG product");
+  }
+
+  @Test
+  void normalizeShouldMergeBatchesAndRejectProductsAlreadyInPreviousSnapshot() {
+    // arrange
+    var cards = new ArrayList<CatalogCard>();
+    for (var id : List.of("card-b", "card-a")) {
+      cards.add(
+          new CatalogCard(
+              id,
+              "Bulbasaur",
+              "pkcn",
+              new CatalogCard.CatalogSet(
+                  "set", null, id.equals("card-a") ? "Updated Set" : "Original Set"),
+              "1",
+              "normal",
+              null,
+              null,
+              null,
+              null,
+              null,
+              Map.of(),
+              null));
+    }
+    var start = Instant.parse("2026-12-10T00:00:00Z");
+    var firstPage = new FindCatalogCardsResponse(List.of(cards.getFirst()), 0, 1, 2, 2, "next");
+    var secondPage = new FindCatalogCardsResponse(List.of(cards.getLast()), 1, 1, 2, 2, null);
+    var first =
+        normalizer.normalize(
+            FakeGamesService.POKEMON_CHINESE,
+            "snapshot",
+            start,
+            start.plusSeconds(10),
+            null,
+            List.of(firstPage));
+
+    // act
+    var completed =
+        normalizer.normalize(
+            FakeGamesService.POKEMON_CHINESE,
+            "snapshot",
+            start,
+            start.plusSeconds(20),
+            first,
+            List.of(secondPage));
+
+    // assert
+    assertThat(first.captureProgress().nextContinuation()).isEqualTo("next");
+    assertThat(first.sourceMetadata().productCount()).isEqualTo(1);
+    assertThat(completed.products())
+        .extracting(CatalogSnapshot.Product::externalId)
+        .containsExactly("card-a", "card-b");
+    assertThat(completed.sets())
+        .extracting(CatalogSnapshot.CardSet::setName)
+        .containsExactly("Updated Set");
+    assertThat(completed.sourceMetadata().pageCount()).isEqualTo(2);
+    assertThat(completed.sourceMetadata().productCount()).isEqualTo(2);
+    assertThat(completed.captureProgress().totalProducts()).isEqualTo(2);
+    assertThat(completed.captureProgress().nextContinuation()).isNull();
+    assertThatThrownBy(
+            () ->
+                normalizer.normalize(
+                    FakeGamesService.POKEMON_CHINESE,
+                    "snapshot",
+                    start,
+                    start.plusSeconds(20),
+                    first,
+                    List.of(firstPage)))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("duplicate FetchTCG product");
   }

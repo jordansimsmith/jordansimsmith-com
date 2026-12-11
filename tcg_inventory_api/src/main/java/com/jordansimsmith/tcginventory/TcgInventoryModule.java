@@ -10,6 +10,7 @@ import com.jordansimsmith.queue.SqsQueueClient;
 import com.jordansimsmith.s3.S3Module;
 import com.jordansimsmith.secrets.SecretsModule;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogModule;
+import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessage;
 import com.jordansimsmith.tcginventory.fetchtcg.server.FetchTcgModule;
 import com.jordansimsmith.tcginventory.games.server.GamesModule;
 import com.jordansimsmith.tcginventory.imports.server.ImportMessage;
@@ -72,6 +73,8 @@ public class TcgInventoryModule {
 
   static final String IMPORTS_QUEUE_NAME = "tcg_inventory_imports.fifo";
 
+  private static final String CATALOG_QUEUE_NAME = "tcg_inventory_catalog.fifo";
+
   @Provides
   @Singleton
   @Named("tcgInventoryTableName")
@@ -112,6 +115,13 @@ public class TcgInventoryModule {
   @Named("importsQueueName")
   String importsQueueName() {
     return IMPORTS_QUEUE_NAME;
+  }
+
+  @Provides
+  @Singleton
+  @Named("catalogQueueName")
+  String catalogQueueName() {
+    return CATALOG_QUEUE_NAME;
   }
 
   @Provides
@@ -183,6 +193,13 @@ public class TcgInventoryModule {
             .httpClientBuilder(AwsCrtHttpClient.builder())
             .build();
     return sqsClient;
+  }
+
+  @Provides
+  @Singleton
+  QueueClient<CatalogRefreshMessage> catalogQueue(
+      ObjectMapper objectMapper, SqsClient sqsClient, @Named("catalogQueueName") String queueName) {
+    return SqsQueueClient.create(sqsClient, objectMapper, queueName);
   }
 
   @Provides

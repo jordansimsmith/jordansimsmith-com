@@ -5,6 +5,7 @@ import com.jordansimsmith.http.HttpResponseFactory;
 import com.jordansimsmith.queue.FakeQueueClient;
 import com.jordansimsmith.queue.QueueClient;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogModule;
+import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessage;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FakeFetchTcgService;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
 import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
@@ -120,6 +121,19 @@ public class TcgInventoryTestModule {
   @Singleton
   SqsClient sqsClient() {
     return SqsClient.builder().region(Region.of("ap-southeast-2")).build();
+  }
+
+  @Provides
+  @Singleton
+  FakeQueueClient<CatalogRefreshMessage> fakeCatalogQueue() {
+    return new FakeQueueClient<>();
+  }
+
+  @Provides
+  @Singleton
+  QueueClient<CatalogRefreshMessage> catalogQueue(
+      FakeQueueClient<CatalogRefreshMessage> fakeCatalogQueue) {
+    return fakeCatalogQueue;
   }
 
   @Provides
