@@ -4,6 +4,7 @@ java_test_suite(
     name = "server-unit-tests",
     srcs = [
         "CatalogSnapshotCodecTest.java",
+        "CatalogSnapshotPrintingLookupTest.java",
         "FetchTcgCatalogNormalizerTest.java",
         "FindCardAlternativesServiceTest.java",
         "FindCardImagesServiceTest.java",
@@ -19,6 +20,8 @@ java_test_suite(
     runtime_deps = JUNIT5_DEPS,
     deps = [
         "//lib/service",
+        "//lib/time:lib",
+        "//lib/time:test-lib",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/catalog/client",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/catalog/server",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/fetchtcg/client",

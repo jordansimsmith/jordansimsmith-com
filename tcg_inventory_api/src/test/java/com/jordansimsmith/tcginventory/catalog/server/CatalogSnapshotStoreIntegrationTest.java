@@ -129,7 +129,16 @@ public class CatalogSnapshotStoreIntegrationTest {
     assertThat(indexed.setsById()).containsEntry("set-id", snapshot.sets().getFirst());
     assertThat(indexed.productsById())
         .containsEntry("fetch-card-id", snapshot.products().getFirst());
+    assertThat(indexed.productsBySource().get("tcgplayer"))
+        .containsEntry("25", snapshot.products());
+    assertThat(indexed.productsBySource().get("fetchtcg"))
+        .containsEntry("fetch-card-id", snapshot.products());
+    assertThat(indexed.productsBySource().get("scryfall")).isEmpty();
     assertThatThrownBy(() -> indexed.productsById().clear())
+        .isInstanceOf(UnsupportedOperationException.class);
+    assertThatThrownBy(() -> indexed.productsBySource().get("tcgplayer").clear())
+        .isInstanceOf(UnsupportedOperationException.class);
+    assertThatThrownBy(() -> indexed.productsBySource().get("tcgplayer").get("25").clear())
         .isInstanceOf(UnsupportedOperationException.class);
   }
 

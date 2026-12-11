@@ -94,9 +94,7 @@ public class ScryfallPrintingLookup {
   }
 
   public static ImageUrls getCardImages(String externalId) {
-    var imageUrl =
-        "https://api.scryfall.com/cards/" + encode(externalId) + "?format=image&version=";
-    return new ImageUrls(imageUrl + "small", imageUrl + "normal");
+    return CatalogImageUrls.getScryfallImages(externalId);
   }
 
   public Card getCard(Game game, String externalId) throws ServiceException {

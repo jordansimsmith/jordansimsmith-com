@@ -5,8 +5,13 @@ import com.jordansimsmith.time.Clock;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import software.amazon.awssdk.core.exception.SdkException;
 
@@ -14,7 +19,8 @@ public class CatalogSnapshotReader {
   public record IndexedSnapshot(
       CatalogSnapshot snapshot,
       Map<String, CatalogSnapshot.CardSet> setsById,
-      Map<String, CatalogSnapshot.Product> productsById) {}
+      Map<String, CatalogSnapshot.Product> productsById,
+      Map<String, Map<String, List<CatalogSnapshot.Product>>> productsBySource) {}
 
   private record CacheEntry(String snapshotId, Instant checkedAt, IndexedSnapshot snapshot) {}
 
@@ -72,6 +78,31 @@ public class CatalogSnapshotReader {
             .collect(
                 Collectors.toUnmodifiableMap(
                     CatalogSnapshot.Product::externalId, product -> product));
-    return new IndexedSnapshot(snapshot, setsById, productsById);
+    return new IndexedSnapshot(snapshot, setsById, productsById, indexSources(snapshot.products()));
+  }
+
+  private Map<String, Map<String, List<CatalogSnapshot.Product>>> indexSources(
+      List<CatalogSnapshot.Product> source) {
+    var products =
+        source.stream().sorted(Comparator.comparing(CatalogSnapshot.Product::externalId)).toList();
+    var direct = new TreeMap<String, List<CatalogSnapshot.Product>>();
+    products.forEach(product -> direct.put(product.externalId(), List.of(product)));
+    return Map.of(
+        "fetchtcg", Collections.unmodifiableMap(direct),
+        "scryfall", indexReference(products, "scryfallId"),
+        "tcgplayer", indexReference(products, "tcgId"));
+  }
+
+  private Map<String, List<CatalogSnapshot.Product>> indexReference(
+      List<CatalogSnapshot.Product> products, String reference) {
+    var groups = new TreeMap<String, List<CatalogSnapshot.Product>>();
+    for (var product : products) {
+      var externalId = product.externalReferences().get(reference);
+      if (externalId != null) {
+        groups.computeIfAbsent(externalId, ignored -> new ArrayList<>()).add(product);
+      }
+    }
+    groups.replaceAll((externalId, group) -> List.copyOf(group));
+    return Collections.unmodifiableMap(groups);
   }
 }

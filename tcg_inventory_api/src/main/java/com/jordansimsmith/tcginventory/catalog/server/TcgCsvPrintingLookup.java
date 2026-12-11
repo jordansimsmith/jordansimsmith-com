@@ -15,7 +15,6 @@ import com.jordansimsmith.tcginventory.games.client.Finish;
 import com.jordansimsmith.tcginventory.games.client.Game;
 import com.jordansimsmith.time.Clock;
 import java.io.IOException;
-import java.net.URLEncoder;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -52,10 +51,7 @@ public class TcgCsvPrintingLookup {
   }
 
   public static ImageUrls getCardImages(String externalId) {
-    var encodedExternalId = URLEncoder.encode(externalId, UTF_8).replace("+", "%20");
-    return new ImageUrls(
-        "https://tcgplayer-cdn.tcgplayer.com/product/" + encodedExternalId + "_200w.jpg",
-        "https://tcgplayer-cdn.tcgplayer.com/product/" + encodedExternalId + "_in_1000x1000.jpg");
+    return CatalogImageUrls.getTcgPlayerImages(externalId);
   }
 
   public Card getCard(Game game, TcgCsvCatalogDefinition definition, String externalId)
