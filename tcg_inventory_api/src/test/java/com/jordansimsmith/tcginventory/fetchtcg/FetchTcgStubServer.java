@@ -17,16 +17,6 @@ public final class FetchTcgStubServer {
   private static volatile String lastAdditionalImagesJson;
   private static volatile String lastListedPriceJson;
 
-  private static final String SEARCH_RESPONSE =
-      """
-      {"searchResults":{"number":0,"size":100,"last":true,"content":[{"id":"mtg_168_c_dom_normal"}]}}\
-      """;
-
-  private static final String HIT_SEARCH_RESPONSE =
-      """
-      {"searchResults":{"number":0,"size":100,"last":true,"content":[{"id":"mtg_hit_c_dom_normal"}]}}\
-      """;
-
   private static final String CARD_RESPONSE =
       """
       {"id":"mtg_168_c_dom_normal","name":"Test Card","pricingData":{"NZ":{"tcgMarketPrice":1.50}},\
@@ -113,11 +103,7 @@ public final class FetchTcgStubServer {
           path.contains("/mtg_hit_c_dom_normal/") ? HIT_LISTINGS_RESPONSE : LISTINGS_RESPONSE;
       respond(exchange, 200, "application/json", listings);
     } else if (query != null && query.contains("cardName=")) {
-      var searchResponse =
-          query.contains("cardName=Test+Hit") || query.contains("cardName=Test%20Hit")
-              ? HIT_SEARCH_RESPONSE
-              : SEARCH_RESPONSE;
-      respond(exchange, 200, "application/json", searchResponse);
+      respond(exchange, 500, "application/json", "{}");
     } else if (path.endsWith("/mtg_hit_c_dom_normal")) {
       respond(exchange, 200, "application/json", HIT_CARD_RESPONSE);
     } else {

@@ -13,7 +13,7 @@ public class AppraisalMessageHandler {
 
   private final ImportReadRepository importReadRepository;
   private final ImportMutationRepository importMutationRepository;
-  private final AppraisalResolverFactory appraisalResolverFactory;
+  private final AppraisalResolver appraisalResolver;
   private final PricingService pricingService;
   private final AppraisalPolicy appraisalPolicy;
   private final QueueClient<ImportMessage> importsQueue;
@@ -22,14 +22,14 @@ public class AppraisalMessageHandler {
   public AppraisalMessageHandler(
       ImportReadRepository importReadRepository,
       ImportMutationRepository importMutationRepository,
-      AppraisalResolverFactory appraisalResolverFactory,
+      AppraisalResolver appraisalResolver,
       PricingService pricingService,
       AppraisalPolicy appraisalPolicy,
       QueueClient<ImportMessage> importsQueue,
       Clock clock) {
     this.importReadRepository = importReadRepository;
     this.importMutationRepository = importMutationRepository;
-    this.appraisalResolverFactory = appraisalResolverFactory;
+    this.appraisalResolver = appraisalResolver;
     this.pricingService = pricingService;
     this.appraisalPolicy = appraisalPolicy;
     this.importsQueue = importsQueue;
@@ -56,14 +56,13 @@ public class AppraisalMessageHandler {
     var previousPosition = importItem.getAppraisedRowCount();
     var rowCount = importItem.getRowCount();
     var position = Math.min(previousPosition + BATCH_SIZE, rowCount);
-    var resolver = appraisalResolverFactory.forGame(importItem.getGame());
     for (var row :
         importReadRepository.findAppraisalRows(
             ctx.user(), message.importId(), previousPosition, position)) {
       if (row.getDecision() != null) {
         continue;
       }
-      var result = resolver.resolve(ctx, row);
+      var result = appraisalResolver.resolve(ctx, importItem.getGame(), row);
       String decision;
       var reason = result.notes();
       String marketPrice = null;

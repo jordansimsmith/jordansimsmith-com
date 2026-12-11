@@ -1,4 +1,6 @@
 import boto3
+import gzip
+import hashlib
 import json
 import os
 import time
@@ -80,6 +82,85 @@ while True:
     if all(gsi["IndexStatus"] == "ACTIVE" for gsi in gsis):
         break
     time.sleep(1)
+
+catalog_snapshot_id = "01HF7YAT000000000000000000"
+catalog_snapshot_key = (
+    f"catalogs/v2/mtg/snapshots/{catalog_snapshot_id}/snapshot.json.gz"
+)
+catalog_snapshot = {
+    "schema_version": 2,
+    "game": "mtg",
+    "external_source": "fetchtcg",
+    "catalog_source": "fetchtcg",
+    "snapshot_id": catalog_snapshot_id,
+    "capture_started_at": 1700000000,
+    "created_at": 1700000000,
+    "source_metadata": {
+        "game_id": "mtg",
+        "endpoint": "/v1/advanced-search",
+        "page_size": 100,
+        "page_count": 1,
+        "product_count": 2,
+        "set_count": 1,
+    },
+    "capture_progress": {"next_continuation": None, "total_products": 2},
+    "sets": [{"set_id": "42", "set_code": "dom", "set_name": "Dominaria"}],
+    "products": [
+        {
+            "external_id": "mtg_168_c_dom_normal",
+            "name": "Test Card B",
+            "language": "en",
+            "set_id": "42",
+            "collector_number": "169",
+            "available_finishes": ["normal"],
+            "fetchtcg_cards": {
+                "normal": {"card_id": "mtg_168_c_dom_normal", "set_id": "42"}
+            },
+            "external_references": {
+                "scryfallId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+            },
+            "alternative_group_ids": ["catalog:name:Test Card B"],
+            "images": {"front": None, "back": None},
+        },
+        {
+            "external_id": "mtg_hit_c_dom_normal",
+            "name": "Test Hit",
+            "language": "en",
+            "set_id": "42",
+            "collector_number": "1",
+            "available_finishes": ["normal"],
+            "fetchtcg_cards": {
+                "normal": {"card_id": "mtg_hit_c_dom_normal", "set_id": "42"}
+            },
+            "external_references": {
+                "scryfallId": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+            },
+            "alternative_group_ids": ["catalog:name:Test Hit"],
+            "images": {"front": None, "back": None},
+        },
+    ],
+}
+catalog_snapshot_bytes = gzip.compress(json.dumps(catalog_snapshot).encode())
+s3_client.put_object(
+    Bucket="api.tcg-inventory.jordansimsmith.com",
+    Key=catalog_snapshot_key,
+    Body=catalog_snapshot_bytes,
+    ContentType="application/gzip",
+)
+dynamodb_client.put_item(
+    TableName=table_name,
+    Item={
+        "pk": {"S": "CATALOG#v2#mtg"},
+        "sk": {"S": f"SNAPSHOT#{catalog_snapshot_id}"},
+        "game": {"S": "mtg"},
+        "schema_version": {"N": "2"},
+        "snapshot_id": {"S": catalog_snapshot_id},
+        "created_at": {"N": "1700000000"},
+        "scheduled_at": {"N": "1700000000"},
+        "s3_key": {"S": catalog_snapshot_key},
+        "checksum_sha256": {"S": hashlib.sha256(catalog_snapshot_bytes).hexdigest()},
+    },
+)
 
 queue_configs = {
     "scan_identification": {"name": "tcg_inventory_scan_identification.fifo"},

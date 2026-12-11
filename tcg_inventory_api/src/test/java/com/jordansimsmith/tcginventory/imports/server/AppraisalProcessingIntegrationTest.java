@@ -16,10 +16,10 @@ import com.jordansimsmith.queue.FakeQueueClient;
 import com.jordansimsmith.queue.QueueClient;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceUnavailableException;
-import com.jordansimsmith.tcginventory.fetchtcg.client.CardSearchResult;
-import com.jordansimsmith.tcginventory.fetchtcg.client.CardSet;
-import com.jordansimsmith.tcginventory.fetchtcg.client.FakeFetchTcgService;
-import com.jordansimsmith.tcginventory.fetchtcg.client.GetCardResponse;
+import com.jordansimsmith.tcginventory.catalog.client.Card;
+import com.jordansimsmith.tcginventory.catalog.client.FakeCatalogService;
+import com.jordansimsmith.tcginventory.catalog.client.FetchTcgCard;
+import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.imports.client.GetImportRequest;
 import com.jordansimsmith.tcginventory.inventory.client.Condition;
 import com.jordansimsmith.tcginventory.pricing.client.FakePricingService;
@@ -108,7 +108,7 @@ class AppraisalProcessingIntegrationTest {
     var resolvedPositions = new ArrayList<Integer>();
     var resolver =
         (AppraisalResolver)
-            (ctx, row) -> {
+            (ctx, game, row) -> {
               resolvedPositions.add(row.getPosition());
               return keepResult();
             };
@@ -143,42 +143,19 @@ class AppraisalProcessingIntegrationTest {
   void appraisalShouldPriceAndStoreEachResolvedPokemonFinish() throws Exception {
     // arrange
     record Printing(
-        String setCode,
-        int setId,
-        String externalId,
-        String finish,
-        String fetchTcgFinish,
-        String cardId,
-        String marketPrice) {}
+        int setId, String externalId, String finish, String cardId, String marketPrice) {}
     var printings =
         List.of(
+            new Printing(90, "226395", "normal", "poke_vivvol-025:185_R_standard_normal", "6.32"),
             new Printing(
-                "SWSH04",
-                90,
-                "226395",
-                "normal",
-                "normal",
-                "poke_vivvol-025:185_R_standard_normal",
-                "6.32"),
-            new Printing(
-                "SWSH04",
                 90,
                 "226395",
                 "reverse_holofoil",
-                "rev-holo",
                 "poke_vivvol-025:185_R_standard_rev-holo",
                 "7.22"),
             new Printing(
-                "EVO",
-                112,
-                "124026",
-                "holofoil",
-                "holo",
-                "poke_evolut-11:108_HR_standard_holo",
-                "170.80"));
-    var fetchTcgService = new FakeFetchTcgService();
-    fetchTcgService.seedSets("poke", "SWSH04", List.of(new CardSet(90, "Vivid Voltage")));
-    fetchTcgService.seedSets("poke", "EVO", List.of(new CardSet(112, "Evolutions")));
+                112, "124026", "holofoil", "poke_evolut-11:108_HR_standard_holo", "170.80"));
+    var catalogService = new FakeCatalogService();
     var importItem = parent(printings.size(), 0);
     importItem.setGame("pokemon");
     importTable.putItem(importItem);
@@ -187,35 +164,29 @@ class AppraisalProcessingIntegrationTest {
       var printing = printings.get(index);
       var row = rows.get(index);
       row.setName("Charizard");
-      row.setSetCode(printing.setCode());
+      row.setSetCode(null);
       row.setExternalId(printing.externalId());
       row.setFinish(printing.finish());
       importRowTable.putItem(row);
       var cardId = printing.cardId();
       var marketPrice = new BigDecimal(printing.marketPrice());
-      fetchTcgService.seedSearchResult(
-          "poke",
-          printing.setId(),
-          "Charizard",
-          printing.fetchTcgFinish(),
-          List.of(new CardSearchResult(cardId)));
-      fetchTcgService.seedCard(
-          cardId,
-          new GetCardResponse(
-              cardId, "Charizard", marketPrice, Map.of("tcgId", printing.externalId())));
       pricingService.seedPrice(
           USER, cardId, Condition.NM, new GetPriceResponse(marketPrice, marketPrice));
     }
+    catalogService.seedCard(
+        appraisalCard("pokemon", "226395"),
+        Map.of(
+            "normal", List.of(new FetchTcgCard(printings.get(0).cardId(), "90")),
+            "reverse_holofoil", List.of(new FetchTcgCard(printings.get(1).cardId(), "90"))));
+    catalogService.seedCard(
+        appraisalCard("pokemon", "124026"),
+        Map.of("holofoil", List.of(new FetchTcgCard(printings.get(2).cardId(), "112"))));
     var pricingSpy = spy(pricingService);
-    var matcher = new FetchTcgCardMatcher(fetchTcgService);
     var handler =
         new AppraisalMessageHandler(
             importReadRepository,
             importMutationRepository,
-            new AppraisalResolverFactory(
-                new MagicTheGatheringAppraisalResolver(fetchTcgService, matcher),
-                new PokemonAppraisalResolver(fetchTcgService, matcher),
-                new PokemonJpAppraisalResolver(fetchTcgService, matcher)),
+            new CatalogAppraisalResolver(catalogService),
             pricingSpy,
             appraisalPolicy,
             queue,
@@ -259,30 +230,22 @@ class AppraisalProcessingIntegrationTest {
                 "577145",
                 "pkjp_standard:foil",
                 new GetPriceResponse(null, null)));
-    var fetchTcgService = new FakeFetchTcgService();
-    fetchTcgService.seedSets("pkjp", "SV2a", List.of(new CardSet(3413, "151")));
-    var candidates =
-        printings.stream().map(printing -> new CardSearchResult(printing.cardId())).toList();
+    var catalogService = new FakeCatalogService();
     var importItem = parent(printings.size(), 0);
     importItem.setGame("pokemon_jp");
     importTable.putItem(importItem);
     var rows = rows(printings.size());
     for (var index = 0; index < printings.size(); index++) {
       var printing = printings.get(index);
-      fetchTcgService.seedSearchResult("pkjp", 3413, printing.name(), "foil", candidates);
       var row = rows.get(index);
       row.setName(printing.name());
       row.setExternalId(printing.productId());
-      row.setSetCode("SV2a");
+      row.setSetCode(null);
       row.setFinish("holofoil");
       importRowTable.putItem(row);
-      fetchTcgService.seedCard(
-          printing.cardId(),
-          new GetCardResponse(
-              printing.cardId(),
-              printing.name(),
-              printing.quote().marketPrice(),
-              Map.of("tcgId", printing.productId())));
+      catalogService.seedCard(
+          appraisalCard("pokemon_jp", printing.productId()),
+          Map.of("holofoil", List.of(new FetchTcgCard(printing.cardId(), "3413"))));
       pricingService.seedPrice(USER, printing.cardId(), Condition.NM, printing.quote());
     }
     var pricingSpy = spy(pricingService);
@@ -291,7 +254,7 @@ class AppraisalProcessingIntegrationTest {
             .appraisalMessageHandler(
                 importReadRepository,
                 importMutationRepository,
-                fetchTcgService,
+                catalogService,
                 pricingSpy,
                 queue,
                 clock);
@@ -330,6 +293,46 @@ class AppraisalProcessingIntegrationTest {
   }
 
   @Test
+  void appraisalShouldResolveStructuredPokemonCnRowWithoutSetCode() throws Exception {
+    // arrange
+    var importItem = parent(1, 0);
+    importItem.setGame("pokemon_cn");
+    importTable.putItem(importItem);
+    var row = rows(1).getFirst();
+    row.setExternalId("pkcn-card-id");
+    row.setSetCode(null);
+    row.setFinish("normal");
+    importRowTable.putItem(row);
+    var catalogService = new FakeCatalogService();
+    catalogService.seedCard(
+        appraisalCard("pokemon_cn", "pkcn-card-id"),
+        Map.of("normal", List.of(new FetchTcgCard("fetchtcg-card", "7001"))));
+    var marketPrice = new BigDecimal("2.00");
+    pricingService.seedPrice(
+        USER, "fetchtcg-card", Condition.NM, new GetPriceResponse(marketPrice, marketPrice));
+    var handler =
+        new ImportsModule()
+            .appraisalMessageHandler(
+                importReadRepository,
+                importMutationRepository,
+                catalogService,
+                pricingService,
+                queue,
+                clock);
+
+    // act
+    handler.handleMessage(new RequestContext(USER), message());
+
+    // assert
+    var appraised = importReadRepository.getRow(USER, IMPORT_ID, 1);
+    assertThat(appraised.getDecision()).isEqualTo("keep");
+    assertThat(appraised.getSetCode()).isNull();
+    assertThat(appraised.getExternalId()).isEqualTo("pkcn-card-id");
+    assertThat(appraised.getFetchtcgCardId()).isEqualTo("fetchtcg-card");
+    assertThat(appraised.getFetchtcgSetId()).isEqualTo(7001);
+  }
+
+  @Test
   void appraisalShouldRetryPartialBatchWithoutRepeatingSavedRows() {
     importTable.putItem(parent(3, 0));
     rows(3).forEach(importRowTable::putItem);
@@ -337,7 +340,7 @@ class AppraisalProcessingIntegrationTest {
     var failOnce = new AtomicBoolean(true);
     var resolver =
         (AppraisalResolver)
-            (ctx, row) -> {
+            (ctx, game, row) -> {
               attempts.add(row.getPosition());
               if (row.getPosition() == 3 && failOnce.getAndSet(false)) {
                 throw new ServiceUnavailableException("pricing lookup failed");
@@ -365,7 +368,7 @@ class AppraisalProcessingIntegrationTest {
   void emptyImportShouldFinishAtZeroWithoutSendingAContinuation() throws Exception {
     importTable.putItem(parent(0, 0));
 
-    handler((ctx, row) -> keepResult()).handleMessage(new RequestContext(USER), message());
+    handler((ctx, game, row) -> keepResult()).handleMessage(new RequestContext(USER), message());
 
     assertThat(importReadRepository.getImport(USER, IMPORT_ID).getStatus()).isEqualTo("review");
     assertThat(importReadRepository.getImport(USER, IMPORT_ID).getAppraisedRowCount()).isZero();
@@ -376,7 +379,7 @@ class AppraisalProcessingIntegrationTest {
   void continuationSendFailureShouldLeaveCheckpointForRedelivery() throws Exception {
     importTable.putItem(parent(101, 0));
     rows(101).forEach(importRowTable::putItem);
-    var resolver = (AppraisalResolver) (ctx, row) -> keepResult();
+    var resolver = (AppraisalResolver) (ctx, game, row) -> keepResult();
     QueueClient<ImportMessage> failingQueue = mock(QueueClient.class);
     doThrow(new IllegalStateException("queue send failed"))
         .when(failingQueue)
@@ -444,7 +447,7 @@ class AppraisalProcessingIntegrationTest {
         new GetPriceResponse(new BigDecimal("0.24"), new BigDecimal("1.25")));
 
     handler(
-            (ctx, row) ->
+            (ctx, game, row) ->
                 new AppraisalResult(
                     AppraisalResult.Decision.RESOLVED, null, "below-threshold/card", 42))
         .handleMessage(new RequestContext(USER), message());
@@ -469,7 +472,7 @@ class AppraisalProcessingIntegrationTest {
     PricingService pricingSpy = spy(pricingService);
     var resolver =
         (AppraisalResolver)
-            (ctx, row) -> {
+            (ctx, game, row) -> {
               resolvedPositions.add(row.getPosition());
               return keepResult();
             };
@@ -500,11 +503,23 @@ class AppraisalProcessingIntegrationTest {
     return new AppraisalMessageHandler(
         importReadRepository,
         importMutationRepository,
-        new AppraisalResolverFactory(resolver, resolver, resolver),
+        resolver,
         priceService,
         appraisalPolicy,
         importsQueue,
         clock);
+  }
+
+  private static Card appraisalCard(String game, String externalId) {
+    return new Card(
+        game,
+        externalId,
+        "Catalog name",
+        null,
+        "Catalog set",
+        "1",
+        new ImageUrls(null, null),
+        List.of());
   }
 
   private static ImportItem parent(int rowCount, int appraisedRowCount) {

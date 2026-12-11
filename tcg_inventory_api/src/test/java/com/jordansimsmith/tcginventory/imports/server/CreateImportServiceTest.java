@@ -2,6 +2,7 @@ package com.jordansimsmith.tcginventory.imports.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -12,10 +13,53 @@ import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
 import com.jordansimsmith.tcginventory.imports.client.CreateImportRequest;
+import com.jordansimsmith.tcginventory.imports.client.CreateImportRow;
+import com.jordansimsmith.tcginventory.inventory.client.Condition;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class CreateImportServiceTest {
+  @Test
+  void createImportShouldAcceptStructuredPokemonCnRowsWithoutSetCode() throws Exception {
+    // arrange
+    var reads = mock(ImportReadRepository.class);
+    var writes = mock(ImportMutationRepository.class);
+    var queue = new FakeQueueClient<ImportMessage>();
+    var service =
+        new CreateImportService(
+            reads,
+            writes,
+            new FakeGamesService(),
+            new ImportCsvParserFactory(new ManaBoxCsvParser()),
+            queue,
+            () -> Instant.EPOCH,
+            () -> "cn-import");
+    var request =
+        new CreateImportRequest(
+            "cn-rows",
+            "pokemon_cn",
+            null,
+            null,
+            List.of(
+                new CreateImportRow(
+                    "fetch-card-id", "Snorlax", null, "Chinese set", "1", "normal", Condition.NM)));
+
+    // act
+    var response = service.createImport(new RequestContext("alice"), request);
+
+    // assert
+    assertThat(response.importId()).isEqualTo("cn-import");
+    verify(writes)
+        .createRows(
+            argThat(
+                rows ->
+                    rows.size() == 1
+                        && rows.getFirst().getExternalId().equals("fetch-card-id")
+                        && rows.getFirst().getSetCode() == null));
+    assertThat(queue.getSends()).hasSize(1);
+  }
+
   @Test
   void createImportShouldRejectJapanesePokemonCsv() {
     // arrange

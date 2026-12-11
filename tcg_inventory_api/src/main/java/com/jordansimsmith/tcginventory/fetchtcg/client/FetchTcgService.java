@@ -12,12 +12,8 @@ public interface FetchTcgService {
 
   GetCardResponse getCard(RequestContext ctx, GetCardRequest request) throws ServiceException;
 
-  FindCardsResponse findCards(RequestContext ctx, FindCardsRequest request) throws ServiceException;
-
   FindCatalogCardsResponse findCatalogCards(RequestContext ctx, FindCatalogCardsRequest request)
       throws ServiceException;
-
-  FindSetsResponse findSets(RequestContext ctx, FindSetsRequest request) throws ServiceException;
 
   FindCardListingsResponse findCardListings(RequestContext ctx, FindCardListingsRequest request)
       throws ServiceException;

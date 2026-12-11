@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.queue.QueueClient;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
-import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
+import com.jordansimsmith.tcginventory.catalog.client.CatalogService;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.tcginventory.imports.client.ConfirmImportRequest;
 import com.jordansimsmith.tcginventory.imports.client.ConfirmImportResponse;
@@ -161,20 +161,14 @@ public class ImportsModule {
   AppraisalMessageHandler appraisalMessageHandler(
       ImportReadRepository importReadRepository,
       ImportMutationRepository importMutationRepository,
-      FetchTcgService fetchTcgService,
+      CatalogService catalogService,
       PricingService pricingService,
       QueueClient<ImportMessage> importsQueue,
       Clock clock) {
-    var cardMatcher = new FetchTcgCardMatcher(fetchTcgService);
-    var magicResolver = new MagicTheGatheringAppraisalResolver(fetchTcgService, cardMatcher);
-    var pokemonResolver = new PokemonAppraisalResolver(fetchTcgService, cardMatcher);
-    var pokemonJpResolver = new PokemonJpAppraisalResolver(fetchTcgService, cardMatcher);
-    var resolverFactory =
-        new AppraisalResolverFactory(magicResolver, pokemonResolver, pokemonJpResolver);
     return new AppraisalMessageHandler(
         importReadRepository,
         importMutationRepository,
-        resolverFactory,
+        new CatalogAppraisalResolver(catalogService),
         pricingService,
         new AppraisalPolicy(),
         importsQueue,

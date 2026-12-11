@@ -47,7 +47,7 @@ class AppraisalMessageHandlerTest {
         new GetPriceResponse(new BigDecimal("0.25"), new BigDecimal("1.25")));
     var resolver =
         (AppraisalResolver)
-            (ctx, row) ->
+            (ctx, game, row) ->
                 new AppraisalResult(
                     AppraisalResult.Decision.RESOLVED,
                     null,
@@ -58,7 +58,7 @@ class AppraisalMessageHandlerTest {
         new AppraisalMessageHandler(
             importReadRepository,
             importMutationRepository,
-            new AppraisalResolverFactory(resolver, resolver, resolver),
+            resolver,
             pricingService,
             new AppraisalPolicy(),
             importsQueue,

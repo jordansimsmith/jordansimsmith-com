@@ -17,20 +17,6 @@ filegroup(
     ],
 )
 
-FETCHTCG_SET_MAPPING_RESOURCES = [
-    "src/main/resources/com/jordansimsmith/tcginventory/fetchtcg/server/fetchtcg_magic_the_gathering_set_mapping.json",
-    "src/main/resources/com/jordansimsmith/tcginventory/fetchtcg/server/fetchtcg_pokemon_set_mapping.json",
-    "src/main/resources/com/jordansimsmith/tcginventory/fetchtcg/server/fetchtcg_pokemon_jp_set_mapping.json",
-]
-
-filegroup(
-    name = "fetchtcg-set-mapping-resource",
-    srcs = FETCHTCG_SET_MAPPING_RESOURCES,
-    visibility = [
-        "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/fetchtcg/server:__pkg__",
-    ],
-)
-
 E2E_TESTS = glob(["src/test/java/**/*E2ETest.java"])
 
 java_library(
@@ -39,10 +25,7 @@ java_library(
         ["src/main/java/com/jordansimsmith/tcginventory/*.java"],
         exclude = ["src/main/java/com/jordansimsmith/tcginventory/TcgInventoryApiHandler.java"],
     ),
-    resources = glob(
-        ["src/main/resources/**"],
-        exclude = FETCHTCG_SET_MAPPING_RESOURCES,
-    ),
+    resources = glob(["src/main/resources/**"]),
     visibility = [
         "//tcg_inventory_api:__pkg__",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/catalog/worker:__pkg__",

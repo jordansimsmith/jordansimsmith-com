@@ -11,14 +11,10 @@ import com.jordansimsmith.tcginventory.fetchtcg.client.DeleteListingResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardListingsRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardListingsResponse;
-import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardsRequest;
-import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardsResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindOffersRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindOffersResponse;
-import com.jordansimsmith.tcginventory.fetchtcg.client.FindSetsRequest;
-import com.jordansimsmith.tcginventory.fetchtcg.client.FindSetsResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetAccountRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetAccountResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetCardRequest;
@@ -61,9 +57,7 @@ public class FetchTcgModule {
     var tokenProvider = new FetchTcgTokenProvider(tokenExchange, credentialStore, clock);
     var getAccountService = new GetAccountService(accountRepository);
     var getCardService = new GetCardService(fetchTcgClient);
-    var findCardsService = new FindCardsService(fetchTcgClient);
     var findCatalogCardsService = new FindCatalogCardsService(fetchTcgClient);
-    var findSetsService = new FindSetsService();
     var findCardListingsService = new FindCardListingsService(fetchTcgClient);
     var findOffersService = new FindOffersService(tokenProvider, fetchTcgClient);
     var updateListingService = new UpdateListingService(tokenProvider, fetchTcgClient);
@@ -93,21 +87,9 @@ public class FetchTcgModule {
       }
 
       @Override
-      public FindCardsResponse findCards(RequestContext ctx, FindCardsRequest request)
-          throws ServiceException {
-        return findCardsService.findCards(ctx, request);
-      }
-
-      @Override
       public FindCatalogCardsResponse findCatalogCards(
           RequestContext ctx, FindCatalogCardsRequest request) throws ServiceException {
         return findCatalogCardsService.findCatalogCards(ctx, request);
-      }
-
-      @Override
-      public FindSetsResponse findSets(RequestContext ctx, FindSetsRequest request)
-          throws ServiceException {
-        return findSetsService.findSets(ctx, request);
       }
 
       @Override

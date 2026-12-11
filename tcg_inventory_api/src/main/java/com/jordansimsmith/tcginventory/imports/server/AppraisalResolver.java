@@ -4,5 +4,6 @@ import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 
 public interface AppraisalResolver {
-  AppraisalResult resolve(RequestContext ctx, ImportRowItem row) throws ServiceException;
+  AppraisalResult resolve(RequestContext ctx, String game, ImportRowItem row)
+      throws ServiceException;
 }
