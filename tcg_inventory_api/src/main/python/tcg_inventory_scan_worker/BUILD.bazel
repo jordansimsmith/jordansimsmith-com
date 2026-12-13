@@ -1,21 +1,23 @@
 load("@rules_oci//oci:defs.bzl", "oci_push")
 load("@rules_python//python:defs.bzl", "py_library")
-load(":collectorvision.bzl", "collectorvision_image")
+load(":scan_worker_image.bzl", "scan_worker_image")
+
+SCAN_WORKER_SOURCES = [
+    "__init__.py",
+    "magic_the_gathering_scan_identifier.py",
+    "pokemon_japanese_scan_identifier.py",
+    "pokemon_scan_identifier.py",
+    "scan_identification_message_handler.py",
+    "scan_identifier.py",
+    "scan_image_store.py",
+    "scan_queue.py",
+    "scan_repository.py",
+    "worker.py",
+]
 
 py_library(
     name = "scan-worker-lib",
-    srcs = [
-        "__init__.py",
-        "magic_the_gathering_scan_identifier.py",
-        "pokemon_japanese_scan_identifier.py",
-        "pokemon_scan_identifier.py",
-        "scan_identification_message_handler.py",
-        "scan_identifier.py",
-        "scan_image_store.py",
-        "scan_queue.py",
-        "scan_repository.py",
-        "worker.py",
-    ],
+    srcs = SCAN_WORKER_SOURCES,
     imports = [".."],
     visibility = ["//tcg_inventory_api/src/test/python/tcg_inventory_scan_worker:__pkg__"],
     deps = [
@@ -26,19 +28,11 @@ py_library(
     ],
 )
 
-collectorvision_image(
+scan_worker_image(
     name = "scan-worker-image",
     application_files = {
-        "__init__.py": "tcg_inventory_scan_worker/__init__.py",
-        "magic_the_gathering_scan_identifier.py": "tcg_inventory_scan_worker/magic_the_gathering_scan_identifier.py",
-        "pokemon_scan_identifier.py": "tcg_inventory_scan_worker/pokemon_scan_identifier.py",
-        "pokemon_japanese_scan_identifier.py": "tcg_inventory_scan_worker/pokemon_japanese_scan_identifier.py",
-        "scan_identification_message_handler.py": "tcg_inventory_scan_worker/scan_identification_message_handler.py",
-        "scan_identifier.py": "tcg_inventory_scan_worker/scan_identifier.py",
-        "scan_image_store.py": "tcg_inventory_scan_worker/scan_image_store.py",
-        "scan_queue.py": "tcg_inventory_scan_worker/scan_queue.py",
-        "scan_repository.py": "tcg_inventory_scan_worker/scan_repository.py",
-        "worker.py": "tcg_inventory_scan_worker/worker.py",
+        source: "tcg_inventory_scan_worker/" + source
+        for source in SCAN_WORKER_SOURCES
     },
     base = "@lambda_python312_linux_amd64//:lambda_python312_linux_amd64",
     handler = "tcg_inventory_scan_worker.worker.lambda_handler",
