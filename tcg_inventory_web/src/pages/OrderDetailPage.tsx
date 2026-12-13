@@ -17,6 +17,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { AppShellLayout } from '../layouts/AppShellLayout';
 import { OrderStateBadge } from '../components/OrderStateBadge';
 import { ConfirmPullModal } from '../components/ConfirmPullModal';
+import { CardName } from '../components/CardName';
 import { apiClient } from '../api/client';
 import type {
   BuyerAddress,
@@ -455,7 +456,13 @@ export function OrderDetailPage() {
                             )}
                         </Group>
                         <Stack gap={2} className={classes.pullCard}>
-                          <Text fw={500}>{unit.name}</Text>
+                          <Text>
+                            <CardName
+                              name={unit.name}
+                              gameId={unit.game}
+                              finishId={unit.finish}
+                            />
+                          </Text>
                           <Text size="sm" c="dimmed">
                             {unitDescription(unit, getFinish)}
                           </Text>
