@@ -42,7 +42,10 @@ interface ScanReviewPanelsProps {
   selectedRow: ScanRow;
   selectedIndex: number;
   rowCount: number;
-  suggestion: ScanSuggestion | undefined;
+  suggestions: ScanSuggestion[];
+  suggestionCards: ReadonlyMap<string, CatalogCard>;
+  suggestionErrors: ReadonlyMap<string, string>;
+  suggestionIndex: number;
   selection: ReviewSelection | undefined;
   products: CatalogCard[];
   productIndex: number;
@@ -61,6 +64,8 @@ interface ScanReviewPanelsProps {
   searchError: string | null;
   searchSelectionLoading: boolean;
   onMoveRow: (change: number) => void;
+  onMoveSuggestion: (change: number) => void;
+  onChooseSuggestion: (index: number) => void;
   onMoveProduct: (change: number) => void;
   onLoadMoreProducts: () => void;
   onChooseProduct: (card: CatalogCard) => void;
@@ -231,7 +236,10 @@ export function ScanReviewPanels({
   selectedRow,
   selectedIndex,
   rowCount,
-  suggestion,
+  suggestions,
+  suggestionCards,
+  suggestionErrors,
+  suggestionIndex,
   selection,
   products,
   productIndex,
@@ -250,6 +258,8 @@ export function ScanReviewPanels({
   searchError,
   searchSelectionLoading,
   onMoveRow,
+  onMoveSuggestion,
+  onChooseSuggestion,
   onMoveProduct,
   onLoadMoreProducts,
   onChooseProduct,
@@ -260,6 +270,9 @@ export function ScanReviewPanels({
   deleteDisabled,
   controlsDisabled,
 }: ScanReviewPanelsProps) {
+  const suggestion = suggestions[suggestionIndex];
+  const suggestionCount = suggestions.length;
+
   const currentName =
     selection?.card.name ?? suggestion?.name ?? 'Manual selection required';
   const sourceImage = selectedRow.source_url;
@@ -382,33 +395,124 @@ export function ScanReviewPanels({
         )}
       </div>
 
-      <Paper withBorder radius="md" p="sm">
-        <Group justify="space-between" mb="xs" wrap="wrap">
-          <Box>
+      {suggestionCount > 0 && (
+        <Paper withBorder radius="md" p="sm">
+          <Group
+            className={classes.selectorHeader}
+            justify="space-between"
+            gap="xs"
+            mb="xs"
+          >
             <Text fw={600} size="sm">
-              Other printings
+              Identifier suggestions
             </Text>
-            <Text size="xs" c="dimmed">
-              Same card, eligible for {finishName} where available
-            </Text>
-          </Box>
-          <Group gap={3}>
+            <Group gap="xs" wrap="nowrap">
+              <ActionIcon
+                variant="default"
+                size="lg"
+                aria-label="Previous suggestion"
+                title="Previous suggestion"
+                disabled={controlsDisabled || suggestionCount < 2}
+                onClick={() => onMoveSuggestion(-1)}
+              >
+                <IconChevronLeft size={16} />
+              </ActionIcon>
+              <Text size="sm" aria-live="polite">
+                Suggestion {suggestionIndex + 1} of {suggestionCount}
+              </Text>
+              <ActionIcon
+                variant="default"
+                size="lg"
+                aria-label="Next suggestion"
+                title="Next suggestion"
+                disabled={controlsDisabled || suggestionCount < 2}
+                onClick={() => onMoveSuggestion(1)}
+              >
+                <IconChevronRight size={16} />
+              </ActionIcon>
+            </Group>
+          </Group>
+          <div
+            className={classes.printingTabs}
+            aria-label="Identifier suggestions"
+          >
+            {suggestions.map((candidate, index) => {
+              const card = suggestionCards.get(candidate.external_id);
+              const error = suggestionErrors.get(candidate.external_id);
+              return (
+                <button
+                  type="button"
+                  key={candidate.external_id}
+                  aria-pressed={index === suggestionIndex}
+                  aria-busy={!card && !error}
+                  disabled={controlsDisabled}
+                  className={`${classes.printingButton} ${index === suggestionIndex ? classes.printingButtonSelected : ''}`}
+                  onClick={() => onChooseSuggestion(index)}
+                >
+                  {card ? (
+                    <ProductOption
+                      card={card}
+                      finishName={finishName}
+                      finishAvailable={card.available_finishes.includes(finish)}
+                    />
+                  ) : (
+                    <>
+                      <span
+                        className={classes.productThumbnailFallback}
+                        aria-hidden="true"
+                      >
+                        <IconPhoto size={16} />
+                      </span>
+                      <span className={classes.productOptionDetails}>
+                        <strong className={classes.productOptionName}>
+                          {candidate.name}
+                        </strong>
+                        {error ? (
+                          <small role="alert">{error}</small>
+                        ) : (
+                          <Skeleton height={12} width={90} />
+                        )}
+                      </span>
+                    </>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </Paper>
+      )}
+
+      <Paper withBorder radius="md" p="sm">
+        <Group
+          className={classes.selectorHeader}
+          justify="space-between"
+          gap="xs"
+          mb="xs"
+        >
+          <Text fw={600} size="sm">
+            Other printings
+          </Text>
+          <Group gap="xs" wrap="nowrap">
             <ActionIcon
               variant="default"
+              size="lg"
               aria-label="Previous printing"
+              title="Previous printing"
               disabled={controlsDisabled || productIndex <= 0}
               onClick={() => onMoveProduct(-1)}
             >
               <IconChevronLeft size={16} />
             </ActionIcon>
-            <Text size="sm" miw={38} ta="center">
+            <Text size="sm" aria-live="polite">
               {productIndex < 0
                 ? '—'
-                : `${productIndex + 1} / ${products.length}`}
+                : `Printing ${productIndex + 1} of ${products.length}`}
             </Text>
             <ActionIcon
               variant="default"
+              size="lg"
               aria-label="Next printing"
+              title="Next printing"
               disabled={
                 controlsDisabled ||
                 productIndex < 0 ||
@@ -420,26 +524,24 @@ export function ScanReviewPanels({
             </ActionIcon>
           </Group>
         </Group>
-        {products.length > 0 && (
-          <div className={classes.printingTabs} aria-label="Printings">
-            {products.map((card) => (
-              <button
-                type="button"
-                key={card.external_id}
-                aria-pressed={card.external_id === selection?.card.external_id}
-                disabled={controlsDisabled}
-                className={`${classes.printingButton} ${card.external_id === selection?.card.external_id ? classes.printingButtonSelected : ''}`}
-                onClick={() => onChooseProduct(card)}
-              >
-                <ProductOption
-                  card={card}
-                  finishName={finishName}
-                  finishAvailable={card.available_finishes.includes(finish)}
-                />
-              </button>
-            ))}
-          </div>
-        )}
+        <div className={classes.printingTabs} aria-label="Printings">
+          {products.map((card) => (
+            <button
+              type="button"
+              key={card.external_id}
+              aria-pressed={card.external_id === selection?.card.external_id}
+              disabled={controlsDisabled}
+              className={`${classes.printingButton} ${card.external_id === selection?.card.external_id ? classes.printingButtonSelected : ''}`}
+              onClick={() => onChooseProduct(card)}
+            >
+              <ProductOption
+                card={card}
+                finishName={finishName}
+                finishAvailable={card.available_finishes.includes(finish)}
+              />
+            </button>
+          ))}
+        </div>
         {products.length === 0 && !loading && (
           <Text size="sm" c="dimmed">
             No eligible alternative printings found.

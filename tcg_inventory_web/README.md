@@ -90,8 +90,10 @@ bazel run //:apply -- --path tcg_inventory_web/infra
   regenerate automatically when missing or stale and keep the previous snapshot
   visible during refresh.
 - **Keep keyboard and touch controls.** In inventory, `/` focuses the current
-  game's search. In scan review, `j`/`k` move between rows, `h`/`l` move between
-  printings, `/` focuses search, and `c` confirms the selected printing.
+  game's search. In scan review, `j`/`k` move between rows, `n`/`N` cycle forward
+  and backward through identifier suggestions in descending score order, wrapping
+  at either end, and `h`/`l` move between the active suggestion's printings.
+  `/` focuses search, and `c` confirms the selected printing.
   Shortcuts pause while editing text. Use explicit buttons for deleting a row
   and confirming the whole scan.
 
@@ -113,7 +115,9 @@ These patterns were checked in the seeded app at 1440 px and 390 px.
   [Workspace shell](src/layouts/AppShellLayout.tsx) ·
   [Collection styles](src/components/CollectionTable.module.css)
 - **Review.** Place the scan, selected printing, and detail crops side by side
-  on desktop. On phones, stack the comparison panels, use a horizontal card
+  on desktop. Below the comparison, show ranked identifier suggestions and
+  their other printings in separate horizontal selectors. Keep the active
+  suggestion highlighted while browsing its printings. On phones, stack the comparison panels, use a horizontal card
   selector, and keep match actions in a fixed bottom bar. Keep condition,
   decision, and photo controls with each import row and confirmation below.
   [Scan review](src/components/ScanReview.tsx) ·

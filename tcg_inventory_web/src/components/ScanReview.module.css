@@ -200,9 +200,10 @@
 
 .printingTabs {
   display: flex;
+  min-width: 0;
   gap: 4px;
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding: 4px;
 }
 
 .printingButton {
@@ -210,6 +211,7 @@
   align-items: center;
   gap: 8px;
   min-width: 190px;
+  flex: 0 0 220px;
   padding: 5px 8px;
   border: 1px solid var(--mantine-color-gray-4);
   border-radius: var(--mantine-radius-sm);
@@ -327,6 +329,11 @@
 }
 
 @media (max-width: 37.5em) {
+  .selectorHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .reviewer {
     padding-bottom: 112px;
   }

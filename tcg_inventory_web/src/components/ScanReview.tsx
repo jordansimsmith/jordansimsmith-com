@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Badge,
   Box,
@@ -38,10 +38,8 @@ interface AlternativesState extends FindCardAlternativesResponse {
   anchorExternalId: string;
 }
 
-function highestSuggestion(row: ScanRow) {
-  return [...row.suggestions].sort(
-    (left, right) => right.score - left.score,
-  )[0];
+function rankedSuggestions(row: ScanRow) {
+  return [...row.suggestions].sort((left, right) => right.score - left.score);
 }
 
 function QueueStatusIcon({
@@ -153,6 +151,15 @@ export function ScanReview({
     (left, right) => left.scan_position - right.scan_position,
   );
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [suggestionIndices, setSuggestionIndices] = useState<
+    Map<number, number>
+  >(() => new Map());
+  const [suggestionCards, setSuggestionCards] = useState<
+    Map<string, CatalogCard>
+  >(() => new Map());
+  const [suggestionErrors, setSuggestionErrors] = useState<Map<string, string>>(
+    () => new Map(),
+  );
   const [selections, setSelections] = useState<Map<number, ReviewSelection>>(
     () => new Map(),
   );
@@ -182,11 +189,18 @@ export function ScanReview({
   const catalogLookupVersions = useRef(new Map<number, number>());
   const alternativesAnchorVersions = useRef(new Map<number, number>());
   const searchRequestVersion = useRef(0);
+  const suggestionRequests = useRef(new Map<string, Promise<CatalogCard>>());
   const selectedRow = rows[selectedIndex];
   const selectedPosition = selectedRow?.scan_position;
-  const selectedSuggestion = selectedRow
-    ? highestSuggestion(selectedRow)
-    : undefined;
+  const suggestions = useMemo(
+    () => (selectedRow ? rankedSuggestions(selectedRow) : []),
+    [selectedRow],
+  );
+  const suggestionIndex =
+    selectedPosition === undefined
+      ? 0
+      : (suggestionIndices.get(selectedPosition) ?? 0);
+  const selectedSuggestion = suggestions[suggestionIndex];
   const selectedSuggestionId = selectedSuggestion?.external_id;
   const selectedSelection =
     selectedPosition === undefined
@@ -226,6 +240,47 @@ export function ScanReview({
     !deleteLoading &&
     !confirmationPending;
 
+  const getSuggestionCard = useCallback(
+    (externalId: string) => {
+      const existing = suggestionRequests.current.get(externalId);
+      if (existing) {
+        return existing;
+      }
+
+      async function loadCard() {
+        try {
+          const response = await apiClient.getCard({
+            game: scan.game,
+            external_id: externalId,
+          });
+          setSuggestionCards((previous) =>
+            new Map(previous).set(externalId, response.card),
+          );
+          setSuggestionErrors((previous) => {
+            const next = new Map(previous);
+            next.delete(externalId);
+            return next;
+          });
+          return response.card;
+        } catch (error: unknown) {
+          suggestionRequests.current.delete(externalId);
+          setSuggestionErrors((previous) =>
+            new Map(previous).set(
+              externalId,
+              error instanceof Error ? error.message : 'Card lookup failed',
+            ),
+          );
+          throw error;
+        }
+      }
+
+      const request = loadCard();
+      suggestionRequests.current.set(externalId, request);
+      return request;
+    },
+    [scan.game],
+  );
+
   useEffect(() => {
     if (selectedPosition === undefined || selectedSuggestionId === undefined) {
       return;
@@ -234,7 +289,6 @@ export function ScanReview({
     if (selections.has(selectedPosition)) {
       return;
     }
-    let cancelled = false;
     const requestVersion =
       (catalogLookupVersions.current.get(selectedPosition) ?? 0) + 1;
     const anchorVersion =
@@ -250,13 +304,8 @@ export function ScanReview({
 
     async function loadSuggestedProduct() {
       try {
-        const detailResponse = await apiClient.getCard({
-          game: scan.game,
-          external_id: suggestionId,
-        });
-        const card = detailResponse.card;
+        const card = await getSuggestionCard(suggestionId);
         if (
-          cancelled ||
           catalogLookupVersions.current.get(selectedPosition) !== requestVersion
         ) {
           return;
@@ -271,7 +320,6 @@ export function ScanReview({
           finish: scan.finish,
         });
         if (
-          cancelled ||
           catalogLookupVersions.current.get(selectedPosition) !==
             requestVersion ||
           alternativesAnchorVersions.current.get(selectedPosition) !==
@@ -287,7 +335,6 @@ export function ScanReview({
         );
       } catch (error: unknown) {
         if (
-          !cancelled &&
           catalogLookupVersions.current.get(selectedPosition) === requestVersion
         ) {
           setRowErrors((previous) =>
@@ -311,11 +358,26 @@ export function ScanReview({
     }
 
     void loadSuggestedProduct();
+  }, [
+    scan.finish,
+    scan.game,
+    selectedPosition,
+    selectedSuggestionId,
+    suggestionIndices,
+    getSuggestionCard,
+  ]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [scan.finish, scan.game, selectedPosition, selectedSuggestionId]);
+  useEffect(() => {
+    async function loadSuggestionCards() {
+      await Promise.allSettled(
+        suggestions.map((suggestion) =>
+          getSuggestionCard(suggestion.external_id),
+        ),
+      );
+    }
+
+    void loadSuggestionCards();
+  }, [suggestions, getSuggestionCard]);
 
   useEffect(() => {
     if (selectedIndex >= rows.length) {
@@ -395,6 +457,53 @@ export function ScanReview({
       next.delete(position);
       return next;
     });
+  };
+
+  const chooseSuggestion = (index: number) => {
+    if (
+      selectedPosition === undefined ||
+      (index === suggestionIndex &&
+        selectedSelection?.card.external_id === selectedSuggestionId)
+    ) {
+      return;
+    }
+    invalidateCatalogLookup(selectedPosition);
+    alternativesAnchorVersions.current.set(
+      selectedPosition,
+      (alternativesAnchorVersions.current.get(selectedPosition) ?? 0) + 1,
+    );
+    setSuggestionIndices((previous) =>
+      new Map(previous).set(selectedPosition, index),
+    );
+    setSelections((previous) => {
+      const next = new Map(previous);
+      next.delete(selectedPosition);
+      return next;
+    });
+    setAlternativesByPosition((previous) => {
+      const next = new Map(previous);
+      next.delete(selectedPosition);
+      return next;
+    });
+    setLoadingMorePositions((previous) => {
+      const next = new Set(previous);
+      next.delete(selectedPosition);
+      return next;
+    });
+    searchRequestVersion.current += 1;
+    setSearch('');
+    setSearchResults([]);
+    setSearchError(null);
+    setSearchSelectionLoading(false);
+  };
+
+  const moveSuggestion = (change: number) => {
+    if (suggestions.length < 2) {
+      return;
+    }
+    chooseSuggestion(
+      (suggestionIndex + change + suggestions.length) % suggestions.length,
+    );
   };
 
   const chooseProduct = (card: CatalogCard) => {
@@ -486,6 +595,11 @@ export function ScanReview({
         next.delete(position);
         return next;
       });
+      setSuggestionIndices((previous) => {
+        const next = new Map(previous);
+        next.delete(position);
+        return next;
+      });
       setAlternativesByPosition((previous) => {
         const next = new Map(previous);
         next.delete(position);
@@ -520,6 +634,11 @@ export function ScanReview({
     catalogLookupVersions.current.set(position, lookupVersion);
     alternativesAnchorVersions.current.set(position, anchorVersion);
     setLoadingPositions((previous) => new Set(previous).add(position));
+    setLoadingMorePositions((previous) => {
+      const next = new Set(previous);
+      next.delete(position);
+      return next;
+    });
     setSearchSelectionLoading(true);
     setSearchError(null);
     setSelections((previous) =>
@@ -621,11 +740,13 @@ export function ScanReview({
         );
       }
     } finally {
-      setLoadingMorePositions((previous) => {
-        const next = new Set(previous);
-        next.delete(position);
-        return next;
-      });
+      if (alternativesAnchorVersions.current.get(position) === anchorVersion) {
+        setLoadingMorePositions((previous) => {
+          const next = new Set(previous);
+          next.delete(position);
+          return next;
+        });
+      }
     }
   };
 
@@ -697,6 +818,14 @@ export function ScanReview({
           event.preventDefault();
           moveRow(-1);
           break;
+        case 'n':
+          event.preventDefault();
+          moveSuggestion(1);
+          break;
+        case 'N':
+          event.preventDefault();
+          moveSuggestion(-1);
+          break;
         case 'h':
           event.preventDefault();
           moveProduct(-1);
@@ -767,7 +896,6 @@ export function ScanReview({
     );
   }
 
-  const suggestion = selectedSuggestion;
   const selectedError =
     selectedPosition === undefined
       ? undefined
@@ -801,7 +929,10 @@ export function ScanReview({
           <Box className={classes.queueList}>
             {rows.map((row, index) => {
               const rowSelection = selections.get(row.scan_position);
-              const rowSuggestion = highestSuggestion(row);
+              const rowSuggestion =
+                rankedSuggestions(row)[
+                  suggestionIndices.get(row.scan_position) ?? 0
+                ];
               const rowConfirmed =
                 rowSelection?.confirmed === true &&
                 rowSelection.card.available_finishes.includes(scan.finish);
@@ -869,7 +1000,10 @@ export function ScanReview({
           selectedRow={selectedRow}
           selectedIndex={selectedIndex}
           rowCount={rows.length}
-          suggestion={suggestion}
+          suggestions={suggestions}
+          suggestionCards={suggestionCards}
+          suggestionErrors={suggestionErrors}
+          suggestionIndex={suggestionIndex}
           selection={selectedSelection}
           products={selectedProducts}
           productIndex={selectedProductIndex}
@@ -894,6 +1028,8 @@ export function ScanReview({
           searchError={searchError}
           searchSelectionLoading={searchSelectionLoading}
           onMoveRow={moveRow}
+          onMoveSuggestion={moveSuggestion}
+          onChooseSuggestion={chooseSuggestion}
           onMoveProduct={moveProduct}
           onLoadMoreProducts={() => void loadMoreProducts()}
           onChooseProduct={chooseProduct}
