@@ -3,241 +3,112 @@ package com.jordansimsmith.tcginventory.catalog.server;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
-import com.jordansimsmith.service.ServiceUnavailableException;
+import com.jordansimsmith.service.ServiceException;
+import com.jordansimsmith.tcginventory.catalog.client.Card;
 import com.jordansimsmith.tcginventory.catalog.client.FindCardAlternativesRequest;
+import com.jordansimsmith.tcginventory.catalog.client.FindCardAlternativesResponse;
+import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import com.jordansimsmith.tcginventory.games.client.Game;
 import java.util.List;
-import java.util.Map;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class FindCardAlternativesServiceTest {
-  private static final String CARD_ID = id(1);
-
-  private final ObjectMapper objectMapper = new ObjectMapper();
-  private final List<String> requestedUris = new ArrayList<>();
-  private HttpServer server;
-  private String searchBody;
-  private String printsSearchUri;
-  private List<String> anchorFinishes;
-  private int cardStatus;
-  private int searchStatus;
-  private FindCardAlternativesService service;
-
-  @BeforeEach
-  void setUp() throws IOException {
-    server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-    server.createContext("/cards", this::handleRequest);
-    server.start();
-    var baseUri = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
-    printsSearchUri = "https://api.scryfall.com/cards/search?order=released&q=oracleid%3Aabc";
-    anchorFinishes = List.of("nonfoil", "foil");
-    var magic = new ScryfallPrintingLookup(baseUri, HttpClient.newHttpClient(), objectMapper);
-    service = new FindCardAlternativesService(new FakeGamesService(), magic, null);
-    searchBody = searchPage(25, false, true);
-    cardStatus = 200;
-    searchStatus = 200;
-  }
-
-  @AfterEach
-  void tearDown() {
-    server.stop(0);
-  }
+  private final RecordingLookup lookup = new RecordingLookup();
+  private final FindCardAlternativesService service =
+      new FindCardAlternativesService(new FakeGamesService(), lookup);
 
   @Test
-  void findCardAlternativesShouldPlaceAnchorFirstAndPageDistinctPrintings() throws Exception {
+  void findCardAlternativesShouldPassGameAndRequestToSnapshotLookup() throws Exception {
     // arrange
-    var context = new RequestContext("alice");
-    var firstRequest = new FindCardAlternativesRequest("mtg", CARD_ID, "normal", null, null);
-
-    // act
-    var first = service.findCardAlternatives(context, firstRequest);
-    var second =
-        service.findCardAlternatives(
-            context,
-            new FindCardAlternativesRequest(
-                "mtg", CARD_ID, "normal", null, first.nextContinuation()));
-
-    // assert
-    assertThat(first.cards()).hasSize(20);
-    assertThat(first.cards().getFirst().externalId()).isEqualTo(CARD_ID);
-    assertThat(first.cards()).extracting(card -> card.externalId()).doesNotHaveDuplicates();
-    assertThat(first.nextContinuation()).isNotNull();
-    assertThat(second.cards()).hasSize(5);
-    assertThat(second.cards()).extracting(card -> card.externalId()).doesNotContain(CARD_ID);
-    assertThat(second.nextContinuation()).isNull();
-    assertThat(requestedUris.getFirst()).isEqualTo("/cards/" + CARD_ID);
-    assertThat(requestedUris.get(1)).startsWith("/cards/search?q=oracleid%3Aabc");
-    assertThat(requestedUris.get(1)).contains("page=1");
-  }
-
-  @Test
-  void findCardAlternativesShouldContinueProviderPagingWhenAnchorFillsLimitOne() throws Exception {
-    // arrange
-    var context = new RequestContext("alice");
-    var request = new FindCardAlternativesRequest("mtg", CARD_ID, "normal", 1, null);
-
-    // act
-    var first = service.findCardAlternatives(context, request);
-    var second =
-        service.findCardAlternatives(
-            context,
-            new FindCardAlternativesRequest("mtg", CARD_ID, "normal", 1, first.nextContinuation()));
-
-    // assert
-    assertThat(first.cards()).extracting(card -> card.externalId()).containsExactly(CARD_ID);
-    assertThat(first.nextContinuation()).isNotNull();
-    assertThat(second.cards()).extracting(card -> card.externalId()).containsExactly(id(2));
-  }
-
-  @Test
-  void findCardAlternativesShouldOmitIneligibleAnchorButUseItsPrintings() throws Exception {
-    // arrange
-    searchBody = searchPage(25, false, false);
-    anchorFinishes = List.of("nonfoil");
+    lookup.response =
+        new FindCardAlternativesResponse(List.of(card("pokemon_cn", "fetch-id")), "next");
 
     // act
     var response =
         service.findCardAlternatives(
             new RequestContext("alice"),
-            new FindCardAlternativesRequest("mtg", CARD_ID, "foil", 3, null));
+            new FindCardAlternativesRequest("pokemon_cn", "fetch-id", "normal", 7, "next/page"));
 
     // assert
-    assertThat(response.cards()).hasSize(3);
-    assertThat(response.cards()).extracting(card -> card.externalId()).doesNotContain(CARD_ID);
-    assertThat(response.cards().getFirst().availableFinishes()).contains("foil");
+    assertThat(response).isEqualTo(lookup.response);
+    assertThat(lookup.game.id()).isEqualTo("pokemon_cn");
+    assertThat(lookup.externalId).isEqualTo("fetch-id");
+    assertThat(lookup.finish).isEqualTo("normal");
+    assertThat(lookup.limit).isEqualTo(7);
+    assertThat(lookup.continuation).isEqualTo("next/page");
   }
 
   @Test
-  void findCardAlternativesShouldRejectInvalidInputAndPreserveMissingAnchor() {
+  void findCardAlternativesShouldRejectInvalidInputsBeforeSnapshotLookup() {
     // arrange
     var context = new RequestContext("alice");
+    var invalidRequests =
+        List.of(
+            new FindCardAlternativesRequest("mtg", "id", "normal", 0, null),
+            new FindCardAlternativesRequest("mtg", "id", "normal", 101, null),
+            new FindCardAlternativesRequest("mtg", "id", "reverse_holofoil", null, null));
 
     // act / assert
-    assertThatThrownBy(
-            () ->
-                service.findCardAlternatives(
-                    context,
-                    new FindCardAlternativesRequest("mtg", "bad-id", "normal", null, null)))
-        .isInstanceOf(BadRequestException.class);
-    assertThatThrownBy(
-            () ->
-                service.findCardAlternatives(
-                    context, new FindCardAlternativesRequest("mtg", CARD_ID, "normal", 0, null)))
-        .isInstanceOf(BadRequestException.class);
-    assertThatThrownBy(
-            () ->
-                service.findCardAlternatives(
-                    context,
-                    new FindCardAlternativesRequest("mtg", CARD_ID, "normal", null, "invalid!")))
-        .isInstanceOf(BadRequestException.class);
-    cardStatus = 404;
-    assertThatThrownBy(
-            () ->
-                service.findCardAlternatives(
-                    context, new FindCardAlternativesRequest("mtg", CARD_ID, "normal", null, null)))
-        .isInstanceOf(NotFoundException.class);
+    invalidRequests.forEach(
+        request ->
+            assertThatThrownBy(() -> service.findCardAlternatives(context, request))
+                .isInstanceOf(BadRequestException.class));
+    assertThat(lookup.game).isNull();
   }
 
   @Test
-  void findCardAlternativesShouldRejectPrintingSearchUriWithoutQuery() {
+  void findCardAlternativesShouldPreserveUnknownGameError() {
     // arrange
-    printsSearchUri = "https://api.scryfall.com/cards/search?order=released";
 
     // act / assert
     assertThatThrownBy(
             () ->
                 service.findCardAlternatives(
                     new RequestContext("alice"),
-                    new FindCardAlternativesRequest("mtg", CARD_ID, "normal", null, null)))
-        .isInstanceOf(ServiceUnavailableException.class);
+                    new FindCardAlternativesRequest("unknown", "id", "normal", null, null)))
+        .isInstanceOf(NotFoundException.class);
+    assertThat(lookup.game).isNull();
   }
 
-  @Test
-  void findCardAlternativesShouldStopAfterProviderPageReadCap() throws Exception {
-    // arrange
-    searchBody = searchPage(175, true, false);
-    var context = new RequestContext("alice");
-
-    // act
-    var response =
-        service.findCardAlternatives(
-            context, new FindCardAlternativesRequest("mtg", CARD_ID, "etched", 20, null));
-
-    // assert
-    assertThat(response.cards()).isEmpty();
-    assertThat(response.nextContinuation()).isNotNull();
-    assertThat(requestedUris.stream().filter(uri -> uri.startsWith("/cards/search?")).count())
-        .isEqualTo(5);
+  private static Card card(String game, String externalId) {
+    return new Card(
+        game,
+        externalId,
+        "Pikachu",
+        null,
+        "Set",
+        "1",
+        new ImageUrls(null, null),
+        List.of("normal"));
   }
 
-  private void handleRequest(HttpExchange exchange) throws IOException {
-    requestedUris.add(exchange.getRequestURI().toString());
-    var path = exchange.getRequestURI().getPath();
-    var status = path.equals("/cards/search") ? searchStatus : cardStatus;
-    var body = path.equals("/cards/search") ? searchBody : card(CARD_ID, "en", anchorFinishes);
-    exchange.sendResponseHeaders(status, body.length());
-    try (var output = exchange.getResponseBody()) {
-      output.write(body.getBytes(StandardCharsets.UTF_8));
+  private static class RecordingLookup extends CatalogSnapshotPrintingLookup {
+    private Game game;
+    private String externalId;
+    private String finish;
+    private int limit;
+    private String continuation;
+    private FindCardAlternativesResponse response =
+        new FindCardAlternativesResponse(List.of(), null);
+
+    private RecordingLookup() {
+      super(null);
     }
-  }
 
-  private String searchPage(int count, boolean hasMore, boolean anchorEligible) throws IOException {
-    var cards = new ArrayList<String>();
-    for (int index = 1; index <= count; index++) {
-      cards.add(
-          card(
-              id(index),
-              "en",
-              index == 1 && !anchorEligible ? List.of("foil") : List.of("nonfoil", "foil")));
+    @Override
+    public FindCardAlternativesResponse findCardAlternatives(
+        Game game, String externalId, String finish, int limit, String continuation)
+        throws ServiceException {
+      this.game = game;
+      this.externalId = externalId;
+      this.finish = finish;
+      this.limit = limit;
+      this.continuation = continuation;
+      return response;
     }
-    if (hasMore) {
-      for (int index = count + 1; index <= 175; index++) {
-        cards.add(card(id(index), "en", List.of("foil")));
-      }
-    }
-    return "{\"data\":[%s],\"has_more\":%s}".formatted(String.join(",", cards), hasMore);
-  }
-
-  private String card(String id, String language, List<String> finishes) throws IOException {
-    return objectMapper.writeValueAsString(
-        Map.of(
-            "id",
-            id,
-            "name",
-            "Lightning Bolt",
-            "lang",
-            language,
-            "set",
-            "lea",
-            "set_name",
-            "Limited Edition Alpha",
-            "collector_number",
-            "161",
-            "finishes",
-            finishes,
-            "games",
-            List.of("paper"),
-            "prints_search_uri",
-            printsSearchUri,
-            "image_uris",
-            Map.of("small", "small.jpg", "normal", "normal.jpg")));
-  }
-
-  private static String id(int suffix) {
-    return "00000000-0000-0000-0000-%012d".formatted(suffix);
   }
 }

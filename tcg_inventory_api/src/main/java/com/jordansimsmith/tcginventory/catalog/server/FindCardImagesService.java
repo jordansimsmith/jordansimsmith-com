@@ -8,16 +8,18 @@ import com.jordansimsmith.tcginventory.catalog.client.FindCardImagesRequest;
 import com.jordansimsmith.tcginventory.catalog.client.FindCardImagesResponse;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
-import java.util.List;
 
 public class FindCardImagesService {
   private static final int MAX_EXTERNAL_IDS = 100;
 
   private final GamesService gamesService;
+  private final CatalogSnapshotPrintingLookup lookup;
 
-  public FindCardImagesService(GamesService gamesService) {
+  public FindCardImagesService(GamesService gamesService, CatalogSnapshotPrintingLookup lookup) {
     this.gamesService = gamesService;
+    this.lookup = lookup;
   }
 
   public FindCardImagesResponse findCardImages(RequestContext ctx, FindCardImagesRequest request)
@@ -35,21 +37,17 @@ public class FindCardImagesService {
     }
 
     var game = gamesService.getGame(ctx, new GetGameRequest(request.game())).game();
-    List<CardImages> images =
-        new LinkedHashSet<>(request.externalIds())
-            .stream()
-                .map(
-                    externalId ->
-                        new CardImages(
-                            externalId,
-                            switch (game.externalSource()) {
-                              case "scryfall" -> ScryfallPrintingLookup.getCardImages(externalId);
-                              case "tcgplayer" -> TcgCsvPrintingLookup.getCardImages(externalId);
-                              default ->
-                                  throw new IllegalStateException(
-                                      "no card image URLs for external source");
-                            }))
-                .toList();
+    var images = new ArrayList<CardImages>();
+    for (var externalId : new LinkedHashSet<>(request.externalIds())) {
+      var imageUrls =
+          switch (game.externalSource()) {
+            case "scryfall" -> CatalogImageUrls.getScryfallImages(externalId);
+            case "tcgplayer" -> CatalogImageUrls.getTcgPlayerImages(externalId);
+            case "fetchtcg" -> lookup.getCard(game, externalId).card().imageUrls();
+            default -> throw new IllegalStateException("no card image URLs for external source");
+          };
+      images.add(new CardImages(externalId, imageUrls));
+    }
     return new FindCardImagesResponse(images);
   }
 }

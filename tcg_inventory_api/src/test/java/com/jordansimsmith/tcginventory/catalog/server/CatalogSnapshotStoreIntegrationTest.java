@@ -97,7 +97,7 @@ public class CatalogSnapshotStoreIntegrationTest {
             repository,
             new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
             new CatalogSnapshotCodec(factory.objectMapper()));
-    reader = factory.catalogSnapshotReader();
+    reader = new CatalogSnapshotReader(repository, store, factory.clock());
   }
 
   @Test
@@ -259,9 +259,9 @@ public class CatalogSnapshotStoreIntegrationTest {
   }
 
   @Test
-  void findCardsShouldReadSnapshotPublishedByStore() throws Exception {
+  void findCardsShouldReadV2SnapshotPublishedByStore() throws Exception {
     // arrange
-    store.createSnapshot(snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25));
+    publishV2Snapshot(fetchSnapshot("pokemon", "2026-10-07T20:06:09Z"));
 
     // act
     var response =
@@ -274,14 +274,12 @@ public class CatalogSnapshotStoreIntegrationTest {
     // assert
     assertThat(response.cards())
         .containsExactly(
-            new CatalogPrinting(
-                "pokemon", "25", "Pikachu", "BASE", "Base Set", "58", List.of("normal")));
+            new CatalogPrinting("pokemon", "25", "Pikachu", "SET", "Set", "25", List.of("normal")));
   }
 
   @Test
-  void getCardShouldReadV2SnapshotAndKeepBulkLookupOnV1() throws Exception {
+  void getCardAndBulkLookupShouldReadTheSameV2Snapshot() throws Exception {
     // arrange
-    store.createSnapshot(snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25));
     publishV2Snapshot(fetchSnapshot("pokemon", "2026-10-07T20:06:09Z"));
     var service = factory.catalogService();
 
@@ -301,8 +299,7 @@ public class CatalogSnapshotStoreIntegrationTest {
         .containsEntry("normal", List.of(new FetchTcgCard("fetch-card-id", "set-id")));
     assertThat(printings.cards())
         .containsExactly(
-            new CatalogPrinting(
-                "pokemon", "25", "Pikachu", "BASE", "Base Set", "58", List.of("normal")));
+            new CatalogPrinting("pokemon", "25", "Pikachu", "SET", "Set", "25", List.of("normal")));
     assertThatThrownBy(
             () ->
                 service.getCard(new RequestContext("alice"), new GetCardRequest("pokemon", "025")))
@@ -312,7 +309,6 @@ public class CatalogSnapshotStoreIntegrationTest {
     var secondSnapshot =
         fetchSnapshot("pokemon", "2026-10-07T20:07:09Z", "26", "fetch-card-26", "Raichu");
     publishV2Snapshot(secondSnapshot);
-    store.createSnapshot(snapshot("pokemon", "2026-10-07T20:07:09Z", "Raichu", 26));
 
     var clock = factory.fakeClock();
     clock.setTime(clock.now().plusSeconds(300));

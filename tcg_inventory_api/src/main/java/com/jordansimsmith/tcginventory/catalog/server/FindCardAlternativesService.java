@@ -13,14 +13,12 @@ public class FindCardAlternativesService {
   private static final int MAX_LIMIT = 100;
 
   private final GamesService gamesService;
-  private final ScryfallPrintingLookup scryfall;
-  private final TcgCsvPrintingLookup tcgCsv;
+  private final CatalogSnapshotPrintingLookup lookup;
 
   public FindCardAlternativesService(
-      GamesService gamesService, ScryfallPrintingLookup scryfall, TcgCsvPrintingLookup tcgCsv) {
+      GamesService gamesService, CatalogSnapshotPrintingLookup lookup) {
     this.gamesService = gamesService;
-    this.scryfall = scryfall;
-    this.tcgCsv = tcgCsv;
+    this.lookup = lookup;
   }
 
   public FindCardAlternativesResponse findCardAlternatives(
@@ -43,19 +41,7 @@ public class FindCardAlternativesService {
     if (game.finishes().stream().noneMatch(finish -> finish.id().equals(request.finish()))) {
       throw new BadRequestException("finish is unsupported for game " + game.id());
     }
-    return switch (game.id()) {
-      case "mtg" ->
-          scryfall.findCardAlternatives(
-              game, request.externalId(), request.finish(), limit, request.continuation());
-      case "pokemon", "pokemon_jp" ->
-          tcgCsv.findCardAlternatives(
-              game,
-              TcgCsvCatalogDefinition.forGame(game.id()),
-              request.externalId(),
-              request.finish(),
-              limit,
-              request.continuation());
-      default -> throw new BadRequestException("no catalog configured for game: " + game.id());
-    };
+    return lookup.findCardAlternatives(
+        game, request.externalId(), request.finish(), limit, request.continuation());
   }
 }

@@ -100,10 +100,10 @@ catalog_snapshot = {
         "endpoint": "/v1/advanced-search",
         "page_size": 100,
         "page_count": 1,
-        "product_count": 2,
+        "product_count": 4,
         "set_count": 1,
     },
-    "capture_progress": {"next_continuation": None, "total_products": 2},
+    "capture_progress": {"next_continuation": None, "total_products": 4},
     "sets": [{"set_id": "42", "set_code": "dom", "set_name": "Dominaria"}],
     "products": [
         {
@@ -136,6 +136,40 @@ catalog_snapshot = {
                 "scryfallId": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
             },
             "alternative_group_ids": ["catalog:name:Test Hit"],
+            "images": {"front": None, "back": None},
+        },
+        {
+            "external_id": "mtg_lightning_bolt_sta_normal",
+            "name": "Lightning Bolt",
+            "language": "en",
+            "set_id": "42",
+            "collector_number": "42",
+            "available_finishes": ["normal", "foil"],
+            "fetchtcg_cards": {
+                "normal": {"card_id": "mtg_lightning_bolt_sta_normal", "set_id": "42"},
+                "foil": {"card_id": "mtg_lightning_bolt_sta_normal", "set_id": "42"},
+            },
+            "external_references": {
+                "scryfallId": "4eaac4fd-95f5-4f38-b593-0101e79a20f9"
+            },
+            "alternative_group_ids": ["catalog:name:Lightning Bolt"],
+            "images": {"front": None, "back": None},
+        },
+        {
+            "external_id": "mtg_lightning_bolt_2xm_normal",
+            "name": "Lightning Bolt (Promo)",
+            "language": "en",
+            "set_id": "42",
+            "collector_number": "117",
+            "available_finishes": ["normal", "foil"],
+            "fetchtcg_cards": {
+                "normal": {"card_id": "mtg_lightning_bolt_2xm_normal", "set_id": "42"},
+                "foil": {"card_id": "mtg_lightning_bolt_2xm_normal", "set_id": "42"},
+            },
+            "external_references": {
+                "scryfallId": "c83275d7-0d4e-4e25-b8b8-433e9d2a9290"
+            },
+            "alternative_group_ids": ["catalog:name:Lightning Bolt"],
             "images": {"front": None, "back": None},
         },
     ],

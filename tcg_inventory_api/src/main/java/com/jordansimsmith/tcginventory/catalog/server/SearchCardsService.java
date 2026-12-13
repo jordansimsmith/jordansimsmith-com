@@ -15,14 +15,11 @@ public class SearchCardsService {
   private static final int MAX_QUERY_LENGTH = 200;
 
   private final GamesService gamesService;
-  private final ScryfallPrintingLookup scryfall;
-  private final TcgCsvPrintingLookup tcgCsv;
+  private final CatalogSnapshotPrintingLookup lookup;
 
-  public SearchCardsService(
-      GamesService gamesService, ScryfallPrintingLookup scryfall, TcgCsvPrintingLookup tcgCsv) {
+  public SearchCardsService(GamesService gamesService, CatalogSnapshotPrintingLookup lookup) {
     this.gamesService = gamesService;
-    this.scryfall = scryfall;
-    this.tcgCsv = tcgCsv;
+    this.lookup = lookup;
   }
 
   public SearchCardsResponse searchCards(RequestContext ctx, SearchCardsRequest request)
@@ -50,18 +47,6 @@ public class SearchCardsService {
     if (game.finishes().stream().noneMatch(finish -> finish.id().equals(request.finish()))) {
       throw new BadRequestException("finish is unsupported for game " + game.id());
     }
-    return switch (game.id()) {
-      case "mtg" ->
-          scryfall.searchCards(game, query, request.finish(), limit, request.continuation());
-      case "pokemon", "pokemon_jp" ->
-          tcgCsv.searchCards(
-              game,
-              TcgCsvCatalogDefinition.forGame(game.id()),
-              query,
-              request.finish(),
-              limit,
-              request.continuation());
-      default -> throw new BadRequestException("no catalog configured for game: " + game.id());
-    };
+    return lookup.searchCards(game, query, request.finish(), limit, request.continuation());
   }
 }

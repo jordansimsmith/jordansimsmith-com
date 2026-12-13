@@ -14,14 +14,11 @@ public class FindCardsService {
   private static final int MAX_EXTERNAL_IDS = 100;
 
   private final GamesService gamesService;
-  private final ScryfallPrintingLookup scryfall;
-  private final TcgCsvPrintingLookup tcgCsv;
+  private final CatalogSnapshotPrintingLookup lookup;
 
-  public FindCardsService(
-      GamesService gamesService, ScryfallPrintingLookup scryfall, TcgCsvPrintingLookup tcgCsv) {
+  public FindCardsService(GamesService gamesService, CatalogSnapshotPrintingLookup lookup) {
     this.gamesService = gamesService;
-    this.scryfall = scryfall;
-    this.tcgCsv = tcgCsv;
+    this.lookup = lookup;
   }
 
   public FindCardsResponse findCards(RequestContext ctx, FindCardsRequest request)
@@ -38,14 +35,8 @@ public class FindCardsService {
       return new FindCardsResponse(List.of());
     }
 
-    var ids = new LinkedHashSet<>(request.externalIds());
-    var cards =
-        switch (game.id()) {
-          case "mtg" -> scryfall.findCards(game, List.copyOf(ids));
-          case "pokemon", "pokemon_jp" ->
-              tcgCsv.findCards(game, TcgCsvCatalogDefinition.forGame(game.id()), ids);
-          default -> throw new BadRequestException("no catalog configured for game: " + game.id());
-        };
+    var ids = List.copyOf(new LinkedHashSet<>(request.externalIds()));
+    var cards = lookup.findCards(game, ids);
     return new FindCardsResponse(cards);
   }
 }

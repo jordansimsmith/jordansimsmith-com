@@ -34,19 +34,6 @@ import software.amazon.awssdk.services.s3.S3Client;
 public class CatalogModule {
   @Provides
   @Singleton
-  CatalogSnapshotPrintingLookup catalogSnapshotPrintingLookup(CatalogSnapshotReader reader) {
-    return new CatalogSnapshotPrintingLookup(reader);
-  }
-
-  @Provides
-  @Singleton
-  CatalogSnapshotReader catalogSnapshotReader(
-      CatalogRepository repository, CatalogSnapshotStore store, Clock clock) {
-    return new CatalogSnapshotReader(repository, store, clock);
-  }
-
-  @Provides
-  @Singleton
   FetchTcgCatalogRefreshMessageHandler fetchTcgCatalogRefreshMessageHandler(
       CatalogSnapshotStore store,
       CatalogRepository repository,
@@ -62,25 +49,16 @@ public class CatalogModule {
   @Singleton
   CatalogService catalogService(
       GamesService gamesService,
-      ObjectMapper objectMapper,
-      Clock clock,
-      @Named("scryfallBaseUri") URI scryfallBaseUri,
       CatalogRepository repository,
-      CatalogSnapshotStore snapshotStore,
-      CatalogSnapshotPrintingLookup snapshotLookup) {
-    var findCardImagesService = new FindCardImagesService(gamesService);
-    var httpClient =
-        HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(3))
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .build();
-    var scryfall = new ScryfallPrintingLookup(scryfallBaseUri, httpClient, objectMapper);
-    var tcgCsv = new TcgCsvPrintingLookup(repository, snapshotStore, clock);
+      CatalogSnapshotStore store,
+      Clock clock) {
+    var snapshotLookup =
+        new CatalogSnapshotPrintingLookup(new CatalogSnapshotReader(repository, store, clock));
+    var findCardImagesService = new FindCardImagesService(gamesService, snapshotLookup);
     var getCardService = new GetCardService(gamesService, snapshotLookup);
-    var findCardsService = new FindCardsService(gamesService, scryfall, tcgCsv);
-    var searchCardsService = new SearchCardsService(gamesService, scryfall, tcgCsv);
-    var findCardAlternativesService =
-        new FindCardAlternativesService(gamesService, scryfall, tcgCsv);
+    var findCardsService = new FindCardsService(gamesService, snapshotLookup);
+    var searchCardsService = new SearchCardsService(gamesService, snapshotLookup);
+    var findCardAlternativesService = new FindCardAlternativesService(gamesService, snapshotLookup);
     return new CatalogService() {
       @Override
       public GetCardResponse getCard(RequestContext ctx, GetCardRequest request)
