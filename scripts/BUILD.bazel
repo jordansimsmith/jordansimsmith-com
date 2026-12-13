@@ -1,0 +1,24 @@
+load("@rules_python//python:defs.bzl", "py_binary")
+load("//third_party/collectorvision:pins.bzl", "COLLECTORVISION_COMMIT", "MILO_SHA256")
+
+py_binary(
+    name = "build-pokemon-cn-catalog",
+    srcs = ["build_pokemon_cn_catalog.py"],
+    args = [
+        "--model",
+        "$(rlocationpath @collectorvision_milo//file)",
+        "--model-sha256",
+        MILO_SHA256,
+        "--collectorvision-commit",
+        COLLECTORVISION_COMMIT,
+    ],
+    data = ["@collectorvision_milo//file"],
+    main = "build_pokemon_cn_catalog.py",
+    deps = [
+        "@pypi//collectorvision",
+        "@pypi//numpy",
+        "@pypi//onnxruntime",
+        "@pypi//pillow",
+        "@rules_python//python/runfiles",
+    ],
+)

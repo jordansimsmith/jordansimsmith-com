@@ -197,6 +197,47 @@ class ScanServicesIntegrationTest {
   }
 
   @Test
+  void createScanShouldAcceptChinesePokemonWithBothFinishes() throws Exception {
+    // arrange
+    var gamesService = mock(GamesService.class);
+    when(gamesService.getGame(any(), any()))
+        .thenReturn(
+            new GetGameResponse(
+                new Game(
+                    "pokemon_cn",
+                    "Pokémon (CN)",
+                    "fetchtcg",
+                    Language.SIMPLIFIED_CHINESE,
+                    true,
+                    false,
+                    false,
+                    "normal",
+                    List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),
+                    List.of())));
+    var service =
+        new CreateScanService(
+            scanMutationRepository,
+            () -> CREATED_AT,
+            () -> "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+            s3Presigner,
+            gamesService,
+            BUCKET);
+    for (var finish : List.of("normal", "holofoil")) {
+      var request =
+          new CreateScanRequest("pokemon_cn", "NM", finish, List.of(new ScanFile("1.jpg", 5L)));
+
+      // act
+      var response = service.createScan(new RequestContext(finish), request);
+
+      // assert
+      var saved = scanTable.getItem(scanKey(finish, response.scanId()));
+      assertThat(saved.getGame()).isEqualTo("pokemon_cn");
+      assertThat(saved.getFinish()).isEqualTo(finish);
+      assertThat(response.rows()).hasSize(1);
+    }
+  }
+
+  @Test
   void createScanShouldAccept200FilesAndReject201BeforeWriting() throws Exception {
     // arrange
     var files =

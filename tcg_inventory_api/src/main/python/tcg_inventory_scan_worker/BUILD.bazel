@@ -5,6 +5,7 @@ load(":scan_worker_image.bzl", "scan_worker_image")
 SCAN_WORKER_SOURCES = [
     "__init__.py",
     "magic_the_gathering_scan_identifier.py",
+    "pokemon_chinese_scan_identifier.py",
     "pokemon_japanese_scan_identifier.py",
     "pokemon_scan_identifier.py",
     "scan_identification_message_handler.py",
@@ -35,6 +36,10 @@ scan_worker_image(
         for source in SCAN_WORKER_SOURCES
     },
     base = "@lambda_python312_linux_amd64//:lambda_python312_linux_amd64",
+    catalog_files = {
+        "//third_party/collectorvision:pokemon-cn-catalog": "pokemon_cn/catalog.npz",
+        "//third_party/collectorvision:pokemon-cn-metadata": "pokemon_cn/metadata.json",
+    },
     handler = "tcg_inventory_scan_worker.worker.lambda_handler",
     repo_tag = "bazel/tcg-inventory-scan-worker:latest",
 )

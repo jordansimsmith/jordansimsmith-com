@@ -84,6 +84,7 @@ const SKU_PAGE_SIZE = 20;
 const MAGIC_THE_GATHERING = { id: 'mtg' };
 const POKEMON_ENGLISH = { id: 'pokemon' };
 const POKEMON_JAPANESE = { id: 'pokemon_jp' };
+const POKEMON_CHINESE = { id: 'pokemon_cn' };
 const FAKE_GAMES: Game[] = [
   {
     id: 'mtg',
@@ -208,7 +209,7 @@ const FAKE_GAMES: Game[] = [
     id: 'pokemon_cn',
     display_name: 'Pokémon (CN)',
     language: 'zh-Hans',
-    scanning_enabled: false,
+    scanning_enabled: true,
     csv_import_enabled: false,
     sifting_enabled: false,
     default_finish_id: 'normal',
@@ -216,7 +217,40 @@ const FAKE_GAMES: Game[] = [
       { id: 'normal', display_name: 'Normal' },
       { id: 'holofoil', display_name: 'Holofoil' },
     ],
-    scan_review_image_regions: [],
+    scan_review_image_regions: [
+      {
+        id: 'set_and_number',
+        display_name: 'Set and number',
+        x: 0,
+        y: 0.85,
+        width: 0.5,
+        height: 0.15,
+      },
+      {
+        id: 'artwork_stamps_left',
+        display_name: 'Left artwork stamps',
+        x: 0,
+        y: 0.3,
+        width: 0.48,
+        height: 0.28,
+      },
+      {
+        id: 'artwork_stamps_right',
+        display_name: 'Right artwork stamps',
+        x: 0.52,
+        y: 0.3,
+        width: 0.48,
+        height: 0.28,
+      },
+      {
+        id: 'lower_right_stamp_and_foil',
+        display_name: 'Lower-right stamp and foil',
+        x: 0.42,
+        y: 0.54,
+        width: 0.58,
+        height: 0.35,
+      },
+    ],
   },
 ];
 const FAKE_CATALOG_CARDS = [
@@ -344,6 +378,29 @@ const FAKE_CATALOG_CARDS = [
       'Snorlax (Master Ball Pattern)',
       'SV2a',
     ),
+    available_finishes: ['holofoil'],
+  },
+  {
+    game: 'pokemon_cn',
+    external_id: 'pkcn_151c-001:151_C_standard_normal',
+    name: 'Bulbasaur',
+    set_code: null,
+    set_name: 'Pokémon 151',
+    collector_number: '001/151',
+    image_urls: fakeImageUrls(
+      'pkcn_151c-001:151_C_standard_normal',
+      'Bulbasaur',
+    ),
+    available_finishes: ['normal'],
+  },
+  {
+    game: 'pokemon_cn',
+    external_id: 'pkcn_151c-001:151_C_MBP_foil',
+    name: 'Bulbasaur',
+    set_code: null,
+    set_name: 'Pokémon 151',
+    collector_number: '001/151',
+    image_urls: fakeImageUrls('pkcn_151c-001:151_C_MBP_foil', 'Bulbasaur'),
     available_finishes: ['holofoil'],
   },
 ] satisfies CatalogCard[];
@@ -1557,6 +1614,12 @@ function progressFakeScan(scan: FakeScan): void {
       const name =
         scan.finish === 'holofoil' ? 'Snorlax (Poké Ball Pattern)' : 'Snorlax';
       row.suggestions = [scanSuggestion(externalId, name, 0.9)];
+    } else if (scan.game === POKEMON_CHINESE.id) {
+      const externalId =
+        scan.finish === 'holofoil'
+          ? 'pkcn_151c-001:151_C_MBP_foil'
+          : 'pkcn_151c-001:151_C_standard_normal';
+      row.suggestions = [scanSuggestion(externalId, 'Bulbasaur', 0.9)];
     } else {
       row.suggestions = [
         scanSuggestion(

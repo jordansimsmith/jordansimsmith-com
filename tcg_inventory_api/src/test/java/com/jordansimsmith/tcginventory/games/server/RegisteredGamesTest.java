@@ -35,13 +35,26 @@ public class RegisteredGamesTest {
         .contains(Language.ENGLISH, Language.JAPANESE, Language.SIMPLIFIED_CHINESE);
     assertThat(RegisteredGames.POKEMON_ENGLISH.scanningEnabled()).isTrue();
     assertThat(RegisteredGames.POKEMON_ENGLISH.csvImportEnabled()).isFalse();
-    assertThat(RegisteredGames.POKEMON_CHINESE.scanningEnabled()).isFalse();
+    assertThat(RegisteredGames.POKEMON_CHINESE.scanningEnabled()).isTrue();
     assertThat(RegisteredGames.POKEMON_CHINESE.csvImportEnabled()).isFalse();
     assertThat(RegisteredGames.POKEMON_CHINESE.siftingEnabled()).isFalse();
     assertThat(RegisteredGames.POKEMON_CHINESE.externalSource()).isEqualTo("fetchtcg");
     assertThat(RegisteredGames.POKEMON_CHINESE.finishes())
         .containsExactly(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil"));
-    assertThat(RegisteredGames.POKEMON_CHINESE.scanReviewImageRegions()).isEmpty();
+    assertThat(RegisteredGames.POKEMON_CHINESE.scanReviewImageRegions())
+        .containsExactly(
+            new ScanReviewImageRegion("set_and_number", "Set and number", 0, 0.85, 0.5, 0.15),
+            new ScanReviewImageRegion(
+                "artwork_stamps_left", "Left artwork stamps", 0, 0.3, 0.48, 0.28),
+            new ScanReviewImageRegion(
+                "artwork_stamps_right", "Right artwork stamps", 0.52, 0.3, 0.48, 0.28),
+            new ScanReviewImageRegion(
+                "lower_right_stamp_and_foil",
+                "Lower-right stamp and foil",
+                0.42,
+                0.54,
+                0.58,
+                0.35));
     assertThat(RegisteredGames.POKEMON_JAPANESE.scanningEnabled()).isTrue();
     assertThat(RegisteredGames.POKEMON_JAPANESE.csvImportEnabled()).isFalse();
     assertThat(RegisteredGames.POKEMON_JAPANESE.finishes())

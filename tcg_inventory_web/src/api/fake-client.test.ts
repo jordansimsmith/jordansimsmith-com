@@ -150,7 +150,7 @@ describe('createFakeClient', () => {
           id: 'pokemon_cn',
           display_name: 'Pokémon (CN)',
           language: 'zh-Hans',
-          scanning_enabled: false,
+          scanning_enabled: true,
           csv_import_enabled: false,
           sifting_enabled: false,
           default_finish_id: 'normal',
@@ -158,7 +158,40 @@ describe('createFakeClient', () => {
             { id: 'normal', display_name: 'Normal' },
             { id: 'holofoil', display_name: 'Holofoil' },
           ],
-          scan_review_image_regions: [],
+          scan_review_image_regions: [
+            {
+              id: 'set_and_number',
+              display_name: 'Set and number',
+              x: 0,
+              y: 0.85,
+              width: 0.5,
+              height: 0.15,
+            },
+            {
+              id: 'artwork_stamps_left',
+              display_name: 'Left artwork stamps',
+              x: 0,
+              y: 0.3,
+              width: 0.48,
+              height: 0.28,
+            },
+            {
+              id: 'artwork_stamps_right',
+              display_name: 'Right artwork stamps',
+              x: 0.52,
+              y: 0.3,
+              width: 0.48,
+              height: 0.28,
+            },
+            {
+              id: 'lower_right_stamp_and_foil',
+              display_name: 'Lower-right stamp and foil',
+              x: 0.42,
+              y: 0.54,
+              width: 0.58,
+              height: 0.35,
+            },
+          ],
         },
       ],
     });
@@ -1251,6 +1284,49 @@ describe('createFakeClient scans', () => {
           external_id: externalId,
           set_code: setCode,
           collector_number: collectorNumber,
+          finish,
+        },
+      ]);
+    },
+  );
+
+  it.each([
+    ['normal', 'pkcn_151c-001:151_C_standard_normal'],
+    ['holofoil', 'pkcn_151c-001:151_C_MBP_foil'],
+  ] as const)(
+    'identifies and confirms a Chinese Pokémon %s scan',
+    async (finish, externalId) => {
+      // arrange
+      vi.useFakeTimers();
+      const client = createFakeClient();
+      const created = await client.createScan({
+        game: 'pokemon_cn',
+        condition: 'NM',
+        finish,
+        files: [{ filename: '001.jpg', size_bytes: 100 }],
+      });
+
+      // act
+      await client.identifyScan(created.scan_id);
+      vi.advanceTimersByTime(1_000);
+      const identified = await client.getScan(created.scan_id);
+      await client.confirmScan(created.scan_id, {
+        rows: [{ scan_position: 1, external_id: externalId }],
+      });
+      const confirmed = await client.getScan(created.scan_id);
+      const imported = await client.getImport(confirmed.import_id!);
+
+      // assert
+      expect(identified.status).toBe('reviewing');
+      expect(identified.rows[0].suggestions).toEqual([
+        expect.objectContaining({ external_id: externalId, name: 'Bulbasaur' }),
+      ]);
+      expect(imported.game).toBe('pokemon_cn');
+      expect(imported.rows).toMatchObject([
+        {
+          external_id: externalId,
+          name: 'Bulbasaur',
+          collector_number: '001/151',
           finish,
         },
       ]);

@@ -7,6 +7,18 @@ exports_files([
     "repositories.bzl",
 ])
 
+filegroup(
+    name = "pokemon-cn-catalog",
+    srcs = ["pokemon_cn/catalog.npz"],
+    visibility = ["//tcg_inventory_api/src/main/python/tcg_inventory_scan_worker:__pkg__"],
+)
+
+filegroup(
+    name = "pokemon-cn-metadata",
+    srcs = ["pokemon_cn/metadata.json"],
+    visibility = ["//tcg_inventory_api/src/main/python/tcg_inventory_scan_worker:__pkg__"],
+)
+
 py_binary(
     name = "install-catalogs",
     srcs = ["install_catalogs.py"],

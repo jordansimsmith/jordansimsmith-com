@@ -12,6 +12,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScanPage } from './ScanPage';
 import { GamesProvider } from '../GamesProvider';
+import { createFakeClient } from '../api/fake-client';
 import * as clientModule from '../api/client';
 import * as uploaderModule from '../api/scan-uploader';
 import type {
@@ -313,69 +314,92 @@ describe('ScanPage', () => {
     expect(finishInput).toHaveProperty('value', 'Reverse Holofoil');
   });
 
-  it('refreshes the table then uploads, verifies, identifies, and navigates', async () => {
-    const created = createScanResponse();
-    const verified = scanDetail({
-      rows: [scanRow({ uploaded: true })],
-    });
-    const refreshedScan: ScanSummary = {
-      ...scanFixtures[0],
-      scan_id: 'scan-created',
-      status: 'uploading',
-      row_count: 1,
-    };
-    const findScans = vi
-      .spyOn(clientModule.apiClient, 'findScans')
-      .mockResolvedValueOnce({ scans: scanFixtures, next_continuation: null })
-      .mockResolvedValueOnce({
-        scans: [refreshedScan],
-        next_continuation: null,
+  it.each([
+    ['mtg', 'normal'],
+    ['pokemon_cn', 'normal'],
+    ['pokemon_cn', 'holofoil'],
+  ] as const)(
+    'uploads, identifies, and opens a %s %s scan',
+    async (game, finish) => {
+      const created = createScanResponse();
+      const verified = scanDetail({
+        game,
+        finish,
+        rows: [scanRow({ uploaded: true })],
       });
-    const createScan = vi
-      .spyOn(clientModule.apiClient, 'createScan')
-      .mockResolvedValue(created);
-    const uploadBatch = vi
-      .spyOn(uploaderModule.scanUploader, 'uploadBatch')
-      .mockResolvedValue(undefined);
-    const getScan = vi
-      .spyOn(clientModule.apiClient, 'getScan')
-      .mockResolvedValue(verified);
-    const identifyScan = vi
-      .spyOn(clientModule.apiClient, 'identifyScan')
-      .mockResolvedValue(undefined);
-    const user = userEvent.setup();
-    const { container } = renderScanPage();
-    const fileInput = container.querySelector('input[type="file"]');
+      const refreshedScan: ScanSummary = {
+        ...scanFixtures[0],
+        scan_id: 'scan-created',
+        status: 'uploading',
+        row_count: 1,
+      };
+      const findScans = vi
+        .spyOn(clientModule.apiClient, 'findScans')
+        .mockResolvedValueOnce({ scans: scanFixtures, next_continuation: null })
+        .mockResolvedValueOnce({
+          scans: [refreshedScan],
+          next_continuation: null,
+        });
+      const createScan = vi
+        .spyOn(clientModule.apiClient, 'createScan')
+        .mockResolvedValue(created);
+      const uploadBatch = vi
+        .spyOn(uploaderModule.scanUploader, 'uploadBatch')
+        .mockResolvedValue(undefined);
+      const getScan = vi
+        .spyOn(clientModule.apiClient, 'getScan')
+        .mockResolvedValue(verified);
+      const identifyScan = vi
+        .spyOn(clientModule.apiClient, 'identifyScan')
+        .mockResolvedValue(undefined);
+      const user = userEvent.setup();
+      const games = (await createFakeClient().getGames()).games;
+      const { container } = renderScanPage(games);
+      const jobs = screen.getByRole('region', { name: 'Scan jobs' });
+      if (game === 'pokemon_cn') {
+        await user.click(within(jobs).getByRole('textbox', { name: 'Game' }));
+        fireEvent.click(
+          screen.getByRole('option', { name: 'Pokémon (CN)', hidden: true }),
+        );
+      }
+      if (finish === 'holofoil') {
+        await user.click(within(jobs).getByRole('textbox', { name: 'Finish' }));
+        fireEvent.click(
+          screen.getByRole('option', { name: 'Holofoil', hidden: true }),
+        );
+      }
+      const fileInput = container.querySelector('input[type="file"]');
 
-    await user.upload(
-      fileInput as HTMLInputElement,
-      new File(['jpeg'], '001.jpg', { type: 'image/jpeg' }),
-    );
-    await user.click(screen.getByRole('button', { name: 'Create scan' }));
+      await user.upload(
+        fileInput as HTMLInputElement,
+        new File(['jpeg'], '001.jpg', { type: 'image/jpeg' }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Create scan' }));
 
-    expect(createScan).toHaveBeenCalledWith({
-      game: 'mtg',
-      condition: 'NM',
-      finish: 'normal',
-      files: [{ filename: '001.jpg', size_bytes: 4 }],
-    });
-    expect(findScans).toHaveBeenCalledTimes(2);
-    expect(uploadBatch).toHaveBeenCalledWith('scan-created', [
-      { slot: created.rows[0], file: expect.any(File) },
-    ]);
-    expect(getScan).toHaveBeenCalledWith('scan-created');
-    expect(identifyScan).toHaveBeenCalledWith('scan-created');
-    expect(findScans.mock.invocationCallOrder[1]).toBeLessThan(
-      uploadBatch.mock.invocationCallOrder[0],
-    );
-    expect(uploadBatch.mock.invocationCallOrder[0]).toBeLessThan(
-      getScan.mock.invocationCallOrder[0],
-    );
-    expect(getScan.mock.invocationCallOrder[0]).toBeLessThan(
-      identifyScan.mock.invocationCallOrder[0],
-    );
-    expect(await screen.findByText('Scan detail route')).toBeDefined();
-  });
+      expect(createScan).toHaveBeenCalledWith({
+        game,
+        condition: 'NM',
+        finish,
+        files: [{ filename: '001.jpg', size_bytes: 4 }],
+      });
+      expect(findScans).toHaveBeenCalledTimes(2);
+      expect(uploadBatch).toHaveBeenCalledWith('scan-created', [
+        { slot: created.rows[0], file: expect.any(File) },
+      ]);
+      expect(getScan).toHaveBeenCalledWith('scan-created');
+      expect(identifyScan).toHaveBeenCalledWith('scan-created');
+      expect(findScans.mock.invocationCallOrder[1]).toBeLessThan(
+        uploadBatch.mock.invocationCallOrder[0],
+      );
+      expect(uploadBatch.mock.invocationCallOrder[0]).toBeLessThan(
+        getScan.mock.invocationCallOrder[0],
+      );
+      expect(getScan.mock.invocationCallOrder[0]).toBeLessThan(
+        identifyScan.mock.invocationCallOrder[0],
+      );
+      expect(await screen.findByText('Scan detail route')).toBeDefined();
+    },
+  );
 
   it('shows validation errors before creating a scan', async () => {
     const createScan = vi.spyOn(clientModule.apiClient, 'createScan');

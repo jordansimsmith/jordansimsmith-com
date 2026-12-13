@@ -7,7 +7,13 @@ from functools import cache
 from typing import Self
 
 import numpy as np
-from collector_vision import Catalog, CatalogV2, NeuralCornerDetector, rotate_card_180
+from collector_vision import (
+    Catalog,
+    CatalogV1,
+    CatalogV2,
+    NeuralCornerDetector,
+    rotate_card_180,
+)
 
 from .scan_repository import ScanSuggestion
 
@@ -22,7 +28,7 @@ class ScanIdentifier(ABC):
     _source: str
     _pinned_version: int
 
-    def __init__(self, catalog: CatalogV2, detector: NeuralCornerDetector):
+    def __init__(self, catalog: CatalogV1 | CatalogV2, detector: NeuralCornerDetector):
         self._catalog = catalog
         self._detector = detector
 
@@ -58,9 +64,7 @@ class ScanIdentifier(ABC):
 
         card = detection.dewarp(image_bgr)
         searches = [
-            self._catalog.search_records(
-                self._catalog.embedder.embed(orientation), top_k=SEARCH_TOP_K
-            )
+            self._search_records(self._catalog.embedder.embed(orientation), finish)
             for orientation in (card, rotate_card_180(card))
         ]
         records = max(
@@ -74,6 +78,9 @@ class ScanIdentifier(ABC):
             if len(suggestions) == MAX_SUGGESTIONS:
                 break
         return list(suggestions.values())
+
+    def _search_records(self, embedding: np.ndarray, finish: str) -> list[dict]:
+        return self._catalog.search_records(embedding, top_k=SEARCH_TOP_K)
 
     @abstractmethod
     def _filter_suggestions(

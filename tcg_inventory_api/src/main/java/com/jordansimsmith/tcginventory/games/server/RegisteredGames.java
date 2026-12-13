@@ -80,12 +80,24 @@ public class RegisteredGames {
           "Pokémon (CN)",
           "fetchtcg",
           Language.SIMPLIFIED_CHINESE,
-          false,
+          true,
           false,
           false,
           "normal",
           List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),
-          List.of());
+          List.of(
+              new ScanReviewImageRegion("set_and_number", "Set and number", 0, 0.85, 0.5, 0.15),
+              new ScanReviewImageRegion(
+                  "artwork_stamps_left", "Left artwork stamps", 0, 0.3, 0.48, 0.28),
+              new ScanReviewImageRegion(
+                  "artwork_stamps_right", "Right artwork stamps", 0.52, 0.3, 0.48, 0.28),
+              new ScanReviewImageRegion(
+                  "lower_right_stamp_and_foil",
+                  "Lower-right stamp and foil",
+                  0.42,
+                  0.54,
+                  0.58,
+                  0.35)));
 
   private static final List<Game> GAMES =
       List.of(MAGIC_THE_GATHERING, POKEMON_ENGLISH, POKEMON_JAPANESE, POKEMON_CHINESE);
