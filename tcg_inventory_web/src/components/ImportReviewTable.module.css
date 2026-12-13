@@ -36,9 +36,12 @@
 
 .table [data-field='market'],
 .table [data-field='suggested'],
-.table [data-field='position'],
-.table [data-field='set'] {
+.table [data-field='position'] {
   white-space: nowrap;
+}
+
+.table [data-field='set'] {
+  overflow-wrap: anywhere;
 }
 
 .table [data-field='actions'] {
