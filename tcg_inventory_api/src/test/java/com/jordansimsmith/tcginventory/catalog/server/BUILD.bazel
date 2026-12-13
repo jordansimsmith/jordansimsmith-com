@@ -10,10 +10,7 @@ java_test_suite(
         "FindCardImagesServiceTest.java",
         "FindCardsServiceTest.java",
         "GetCardServiceTest.java",
-        "HttpTcgCsvClientTest.java",
         "SearchCardsServiceTest.java",
-        "TcgCsvCatalogArtifactCodecTest.java",
-        "TcgCsvCatalogNormalizerTest.java",
     ],
     runner = "junit5",
     test_suffixes = ["Test.java"],
@@ -38,8 +35,8 @@ java_test_suite(
     name = "server-integration-tests",
     size = "medium",
     srcs = [
+        "CatalogRefreshIntegrationTest.java",
         "CatalogSnapshotStoreIntegrationTest.java",
-        "FetchTcgCatalogRefreshIntegrationTest.java",
         "SearchCardsServiceIntegrationTest.java",
     ],
     env = {

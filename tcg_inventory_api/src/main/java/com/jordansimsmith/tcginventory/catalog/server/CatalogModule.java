@@ -20,9 +20,6 @@ import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.time.Clock;
 import dagger.Module;
 import dagger.Provides;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.time.Duration;
 import javax.inject.Named;
 import javax.inject.Singleton;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -34,14 +31,14 @@ import software.amazon.awssdk.services.s3.S3Client;
 public class CatalogModule {
   @Provides
   @Singleton
-  FetchTcgCatalogRefreshMessageHandler fetchTcgCatalogRefreshMessageHandler(
+  CatalogRefreshMessageHandler catalogRefreshMessageHandler(
       CatalogSnapshotStore store,
       CatalogRepository repository,
       Clock clock,
       QueueClient<CatalogRefreshMessage> queue,
       FetchTcgService fetchTcg,
       GamesService games) {
-    return new FetchTcgCatalogRefreshMessageHandler(
+    return new CatalogRefreshMessageHandler(
         fetchTcg, games, new FetchTcgCatalogNormalizer(), store, repository, queue, clock);
   }
 
@@ -109,46 +106,6 @@ public class CatalogModule {
       @Named("catalogSnapshotBucket") String bucket,
       CatalogRepository repository,
       ObjectMapper objectMapper) {
-    return new CatalogSnapshotStore(
-        s3,
-        bucket,
-        repository,
-        new TcgCsvCatalogArtifactCodec(objectMapper),
-        new CatalogSnapshotCodec(objectMapper));
-  }
-
-  @Provides
-  @Singleton
-  CatalogRefreshMessageHandler catalogRefreshMessageHandler(
-      ObjectMapper objectMapper,
-      CatalogRepository repository,
-      CatalogSnapshotStore store,
-      Clock clock) {
-    var httpClient =
-        HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(3))
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .build();
-    var lastRequestAt = new long[] {0};
-    Runnable requestPacer =
-        () -> {
-          synchronized (lastRequestAt) {
-            var waitMillis = 100 - (System.currentTimeMillis() - lastRequestAt[0]);
-            if (waitMillis > 0) {
-              try {
-                Thread.sleep(waitMillis);
-              } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("HTTP request pacing was interrupted", e);
-              }
-            }
-            lastRequestAt[0] = System.currentTimeMillis();
-          }
-        };
-    var tcgCsvClient =
-        new HttpTcgCsvClient(
-            URI.create("https://tcgcsv.com"), httpClient, objectMapper, requestPacer);
-    return new CatalogRefreshMessageHandler(
-        tcgCsvClient, new TcgCsvCatalogNormalizer(), store, repository, clock);
+    return new CatalogSnapshotStore(s3, bucket, repository, new CatalogSnapshotCodec(objectMapper));
   }
 }

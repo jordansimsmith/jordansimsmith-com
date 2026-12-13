@@ -16,7 +16,6 @@ public class CatalogSnapshotItem {
   public static final String GAME = "game";
   public static final String SCHEMA_VERSION = "schema_version";
   public static final String SNAPSHOT_ID = "snapshot_id";
-  public static final String SOURCE_UPDATED_AT = "source_updated_at";
   public static final String SCHEDULED_AT = "scheduled_at";
   public static final String CREATED_AT = "created_at";
   public static final String S3_KEY = "s3_key";
@@ -29,7 +28,6 @@ public class CatalogSnapshotItem {
   private String game;
   private int schemaVersion;
   private String snapshotId;
-  private Instant sourceUpdatedAt;
   private Instant scheduledAt;
   private Instant createdAt;
   private String s3Key;
@@ -84,17 +82,6 @@ public class CatalogSnapshotItem {
 
   @Nullable
   @DynamoDbConvertedBy(EpochSecondConverter.class)
-  @DynamoDbAttribute(SOURCE_UPDATED_AT)
-  public Instant getSourceUpdatedAt() {
-    return sourceUpdatedAt;
-  }
-
-  public void setSourceUpdatedAt(@Nullable Instant sourceUpdatedAt) {
-    this.sourceUpdatedAt = sourceUpdatedAt;
-  }
-
-  @Nullable
-  @DynamoDbConvertedBy(EpochSecondConverter.class)
   @DynamoDbAttribute(SCHEDULED_AT)
   public Instant getScheduledAt() {
     return scheduledAt;
@@ -132,12 +119,8 @@ public class CatalogSnapshotItem {
     this.checksumSha256 = checksumSha256;
   }
 
-  public static String formatPk(String game) {
-    return CATALOG_PREFIX + game;
-  }
-
   public static String formatPk(String game, int schemaVersion) {
-    return schemaVersion == 1 ? formatPk(game) : CATALOG_PREFIX + "v" + schemaVersion + "#" + game;
+    return CATALOG_PREFIX + "v" + schemaVersion + "#" + game;
   }
 
   public static String formatSk(String snapshotId) {
@@ -148,7 +131,6 @@ public class CatalogSnapshotItem {
       int schemaVersion,
       String game,
       String snapshotId,
-      @Nullable Instant sourceUpdatedAt,
       Instant createdAt,
       @Nullable Instant scheduledAt,
       String s3Key,
@@ -159,7 +141,6 @@ public class CatalogSnapshotItem {
     item.setGame(game);
     item.setSchemaVersion(schemaVersion);
     item.setSnapshotId(snapshotId);
-    item.setSourceUpdatedAt(sourceUpdatedAt);
     item.setCreatedAt(createdAt);
     item.setScheduledAt(scheduledAt);
     item.setS3Key(s3Key);

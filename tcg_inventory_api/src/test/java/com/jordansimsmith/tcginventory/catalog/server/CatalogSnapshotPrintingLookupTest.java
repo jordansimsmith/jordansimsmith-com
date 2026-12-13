@@ -401,7 +401,6 @@ public class CatalogSnapshotPrintingLookupTest {
             2,
             game.id(),
             snapshotId,
-            null,
             Instant.EPOCH,
             Instant.EPOCH,
             "snapshot-" + snapshotId,

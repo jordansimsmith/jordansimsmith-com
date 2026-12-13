@@ -526,66 +526,6 @@ resource "aws_iam_role_policy_attachment" "catalog_scheduler_sqs" {
   policy_arn = aws_iam_policy.catalog_scheduler_sqs.arn
 }
 
-resource "aws_scheduler_schedule" "catalog_refresh_pokemon" {
-  name                         = "${local.application_id}_refresh_pokemon_catalog"
-  description                  = "Queues the daily Pokémon catalog refresh"
-  schedule_expression          = "cron(0 22 * * ? *)"
-  schedule_expression_timezone = "UTC"
-  depends_on                   = [aws_iam_role_policy_attachment.catalog_scheduler_sqs]
-
-  flexible_time_window {
-    mode = "OFF"
-  }
-
-  target {
-    arn      = "arn:aws:scheduler:::aws-sdk:sqs:sendMessage"
-    role_arn = aws_iam_role.catalog_scheduler.arn
-    input    = <<-JSON
-      {
-        "QueueUrl": "${module.sqs_queue["catalog"].queue_url}",
-        "MessageBody": "{\"game\":\"pokemon\",\"scheduled_at\":\"<aws.scheduler.scheduled-time>\"}",
-        "MessageGroupId": "pokemon",
-        "MessageDeduplicationId": "pokemon#<aws.scheduler.scheduled-time>"
-      }
-    JSON
-
-    retry_policy {
-      maximum_event_age_in_seconds = 3600
-      maximum_retry_attempts       = 5
-    }
-  }
-}
-
-resource "aws_scheduler_schedule" "catalog_refresh_pokemon_jp" {
-  name                         = "${local.application_id}_refresh_pokemon_jp_catalog"
-  description                  = "Queues the daily Japanese Pokémon catalog refresh"
-  schedule_expression          = "cron(30 22 * * ? *)"
-  schedule_expression_timezone = "UTC"
-  depends_on                   = [aws_iam_role_policy_attachment.catalog_scheduler_sqs]
-
-  flexible_time_window {
-    mode = "OFF"
-  }
-
-  target {
-    arn      = "arn:aws:scheduler:::aws-sdk:sqs:sendMessage"
-    role_arn = aws_iam_role.catalog_scheduler.arn
-    input    = <<-JSON
-      {
-        "QueueUrl": "${module.sqs_queue["catalog"].queue_url}",
-        "MessageBody": "{\"game\":\"pokemon_jp\",\"scheduled_at\":\"<aws.scheduler.scheduled-time>\"}",
-        "MessageGroupId": "pokemon_jp",
-        "MessageDeduplicationId": "pokemon_jp#<aws.scheduler.scheduled-time>"
-      }
-    JSON
-
-    retry_policy {
-      maximum_event_age_in_seconds = 3600
-      maximum_retry_attempts       = 5
-    }
-  }
-}
-
 resource "aws_scheduler_schedule" "catalog_refresh_pokemon_cn" {
   name                         = "${local.application_id}_refresh_pokemon_cn_catalog"
   description                  = "Queues the daily Simplified Chinese Pokémon catalog snapshot"

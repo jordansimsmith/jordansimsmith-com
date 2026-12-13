@@ -5,7 +5,6 @@ import static org.awaitility.Awaitility.await;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.jordansimsmith.tcginventory.catalog.ScryfallStubContainer;
 import com.jordansimsmith.tcginventory.fetchtcg.FetchTcgStubContainer;
 import com.jordansimsmith.tcginventory.fetchtcg.FirebaseStubContainer;
 import java.io.IOException;
@@ -65,16 +64,12 @@ public class TcgInventoryE2ETest {
   private static final FirebaseStubContainer firebaseStubContainer =
       new FirebaseStubContainer().withNetwork(NETWORK);
 
-  private static final ScryfallStubContainer scryfallStubContainer =
-      new ScryfallStubContainer().withNetwork(NETWORK);
-
   private static final TcgInventoryContainer tcgInventoryContainer =
       new TcgInventoryContainer()
           .withNetwork(NETWORK)
           .withEnv("LAMBDA_KEEPALIVE_MS", "30000")
           .withEnv("FETCHTCG_BASE_URL", fetchTcgStubContainer.getEndpoint().toString())
-          .withEnv("FIREBASE_TOKEN_URL", firebaseStubContainer.getEndpoint() + "/v1/token")
-          .withEnv("SCRYFALL_BASE_URL", scryfallStubContainer.getEndpoint().toString());
+          .withEnv("FIREBASE_TOKEN_URL", firebaseStubContainer.getEndpoint() + "/v1/token");
 
   private HttpClient httpClient;
   private ObjectMapper objectMapper;
@@ -84,14 +79,12 @@ public class TcgInventoryE2ETest {
   static void setUpBeforeClass() {
     fetchTcgStubContainer.start();
     firebaseStubContainer.start();
-    scryfallStubContainer.start();
     tcgInventoryContainer.start();
   }
 
   @AfterAll
   static void tearDownAfterClass() {
     tcgInventoryContainer.stop();
-    scryfallStubContainer.stop();
     firebaseStubContainer.stop();
     fetchTcgStubContainer.stop();
     NETWORK.close();

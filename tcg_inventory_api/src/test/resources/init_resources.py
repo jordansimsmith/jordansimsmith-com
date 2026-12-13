@@ -257,7 +257,6 @@ iam_client.put_role_policy(
 )
 
 lambda_environment = {
-    "SCRYFALL_BASE_URL": os.environ.get("SCRYFALL_BASE_URL", ""),
     "FETCHTCG_BASE_URL": os.environ.get("FETCHTCG_BASE_URL", ""),
     "FIREBASE_TOKEN_URL": os.environ.get("FIREBASE_TOKEN_URL", ""),
 }

@@ -21,11 +21,7 @@ import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPOutputStream;
@@ -39,13 +35,7 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
-import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.model.PutObjectResponse;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Testcontainers
 public class CatalogSnapshotStoreIntegrationTest {
@@ -74,11 +64,6 @@ public class CatalogSnapshotStoreIntegrationTest {
     DynamoDbUtils.reset(factory.dynamoDbClient());
     var s3Client = factory.s3Client();
     s3Client
-        .listObjectsV2(request -> request.bucket(BUCKET).prefix("catalogs/tcgcsv/"))
-        .contents()
-        .forEach(
-            object -> s3Client.deleteObject(request -> request.bucket(BUCKET).key(object.key())));
-    s3Client
         .listObjectsV2(request -> request.bucket(BUCKET).prefix("catalogs/v2/"))
         .contents()
         .forEach(
@@ -95,7 +80,6 @@ public class CatalogSnapshotStoreIntegrationTest {
             factory.s3Client(),
             BUCKET,
             repository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
             new CatalogSnapshotCodec(factory.objectMapper()));
     reader = new CatalogSnapshotReader(repository, store, factory.clock());
   }
@@ -116,7 +100,6 @@ public class CatalogSnapshotStoreIntegrationTest {
             2,
             snapshot.game(),
             snapshot.snapshotId(),
-            null,
             Instant.ofEpochSecond(snapshot.createdAt()),
             Instant.parse("2026-10-08T01:00:00Z"),
             s3Key,
@@ -144,9 +127,25 @@ public class CatalogSnapshotStoreIntegrationTest {
   }
 
   @Test
-  void catalogSnapshotReaderShouldIgnoreV1AndUnpublishedPartialSnapshots() throws Exception {
+  void catalogSnapshotReaderShouldIgnoreLegacyRegistryAndUnpublishedPartialSnapshots()
+      throws Exception {
     // arrange
-    store.createSnapshot(snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25));
+    factory
+        .dynamoDbClient()
+        .putItem(
+            PutItemRequest.builder()
+                .tableName(factory.tableDefinition().tableName())
+                .item(
+                    Map.of(
+                        CatalogSnapshotItem.PK,
+                        AttributeValue.fromS("CATALOG#pokemon"),
+                        CatalogSnapshotItem.SK,
+                        AttributeValue.fromS("SNAPSHOT#2026-10-07T20:06:09Z"),
+                        CatalogSnapshotItem.SCHEMA_VERSION,
+                        AttributeValue.fromN("1"),
+                        CatalogSnapshotItem.GAME,
+                        AttributeValue.fromS("pokemon")))
+                .build());
     store.updateSnapshot(fetchSnapshot("pokemon", "2026-10-08T20:06:09Z"), null);
 
     // act/assert
@@ -245,7 +244,6 @@ public class CatalogSnapshotStoreIntegrationTest {
             2,
             snapshot.game(),
             snapshot.snapshotId(),
-            null,
             Instant.ofEpochSecond(snapshot.createdAt()),
             Instant.parse("2026-10-08T01:00:00Z"),
             "catalogs/v2/pokemon/snapshots/missing/snapshot.json.gz",
@@ -360,352 +358,12 @@ public class CatalogSnapshotStoreIntegrationTest {
   }
 
   @Test
-  void createSnapshotShouldPublishAndLoadArtifact() throws Exception {
-    // arrange
-    var snapshot = snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25);
-
-    // act
-    var item = store.createSnapshot(snapshot);
-
-    // assert
-    assertThat(item.getPk()).isEqualTo("CATALOG#pokemon");
-    assertThat(item.getSk()).isEqualTo("SNAPSHOT#2026-10-07T20:06:09Z");
-    assertThat(item.getS3Key())
-        .isEqualTo("catalogs/tcgcsv/pokemon/snapshots/2026-10-07T20:06:09Z.json.gz");
-    assertThat(item.getChecksumSha256()).hasSize(64);
-    var storedItem =
-        factory
-            .dynamoDbClient()
-            .getItem(
-                request ->
-                    request
-                        .tableName(factory.tableDefinition().tableName())
-                        .consistentRead(true)
-                        .key(
-                            Map.of(
-                                CatalogSnapshotItem.PK,
-                                AttributeValue.builder().s(item.getPk()).build(),
-                                CatalogSnapshotItem.SK,
-                                AttributeValue.builder().s(item.getSk()).build())))
-            .item();
-    assertThat(storedItem)
-        .containsOnlyKeys(
-            "pk",
-            "sk",
-            "game",
-            "schema_version",
-            "snapshot_id",
-            "source_updated_at",
-            "created_at",
-            "s3_key",
-            "checksum_sha256");
-    assertThat(repository.getSnapshot("pokemon", snapshot.snapshotId(), 1)).isNotNull();
-    assertThat(store.getSnapshot(item)).isEqualTo(snapshot);
-  }
-
-  @Test
-  void publishSnapshotShouldKeepV1AndV2RegistryEntriesIndependent() throws Exception {
-    // arrange
-    var snapshotId = "2026-10-07T20:06:09Z";
-
-    // act
-    var v1Item = store.createSnapshot(snapshot("pokemon", snapshotId, "Pikachu", 25));
-    var v2Snapshot = fetchSnapshot("pokemon", snapshotId);
-    store.updateSnapshot(v2Snapshot, null);
-    var v2Item = store.publishSnapshot(v2Snapshot, Instant.parse("2026-10-08T01:00:00Z"));
-
-    // assert
-    assertThat(v1Item.getPk()).isEqualTo("CATALOG#pokemon");
-    assertThat(v1Item.getSchemaVersion()).isEqualTo(1);
-    assertThat(v2Item.getPk()).isEqualTo("CATALOG#v2#pokemon");
-    assertThat(v2Item.getSchemaVersion()).isEqualTo(2);
-    assertThat(repository.getSnapshot("pokemon", snapshotId, 1).getPk()).isEqualTo(v1Item.getPk());
-    assertThat(repository.getSnapshot("pokemon", snapshotId, 2).getPk()).isEqualTo(v2Item.getPk());
-    assertThat(repository.getLatestSnapshot("pokemon", 1).getPk()).isEqualTo(v1Item.getPk());
-    assertThat(repository.getLatestSnapshot("pokemon", 2).getPk()).isEqualTo(v2Item.getPk());
-    assertThat(v2Item.getS3Key())
-        .isEqualTo("catalogs/v2/pokemon/snapshots/" + snapshotId + "/snapshot.json.gz");
-  }
-
-  @Test
   void getLatestSnapshotShouldReturnNullWhenNothingHasBeenPublished() {
     // act
-    var latestSnapshot = repository.getLatestSnapshot("pokemon", 1);
+    var latestSnapshot = repository.getLatestSnapshot("pokemon", 2);
 
     // assert
     assertThat(latestSnapshot).isNull();
-  }
-
-  @Test
-  void getSnapshotShouldPropagateMissingArtifact() throws Exception {
-    // arrange
-    var item = store.createSnapshot(snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25));
-    factory.s3Client().deleteObject(request -> request.bucket(BUCKET).key(item.getS3Key()));
-
-    // act/assert
-    assertThatThrownBy(() -> store.getSnapshot(item)).isInstanceOf(NoSuchKeyException.class);
-  }
-
-  @Test
-  void createSnapshotShouldReuseFirstArtifactAndMetadataWhenObjectAlreadyExists() throws Exception {
-    // arrange
-    var original = snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25);
-    var candidate = snapshot("pokemon", "2026-10-07T20:06:09Z", "Changed candidate", 26);
-    var codec = new TcgCsvCatalogArtifactCodec(factory.objectMapper());
-    var originalBytes = codec.encodeGzip(original);
-    factory
-        .s3Client()
-        .putObject(
-            request ->
-                request
-                    .bucket(BUCKET)
-                    .key(CatalogSnapshotStore.key("pokemon", original.snapshotId()))
-                    .contentType("application/gzip"),
-            RequestBody.fromBytes(originalBytes));
-
-    // act
-    var item = store.createSnapshot(candidate);
-
-    // assert
-    assertThat(item.getCreatedAt()).isEqualTo(Instant.ofEpochSecond(original.createdAt()));
-    assertThat(item.getChecksumSha256()).isEqualTo(checksum(originalBytes));
-    assertThat(store.getSnapshot(item)).isEqualTo(original);
-  }
-
-  @Test
-  void createSnapshotShouldLeavePreviousLatestWhenUploadFails() throws Exception {
-    // arrange
-    var published =
-        store.createSnapshot(snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25));
-    var failingStore =
-        new CatalogSnapshotStore(
-            factory.s3Client(),
-            "missing-catalog-bucket",
-            repository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
-            new CatalogSnapshotCodec(factory.objectMapper()));
-
-    // act/assert
-    assertThatThrownBy(
-            () ->
-                failingStore.createSnapshot(
-                    snapshot("pokemon", "2026-10-08T20:06:09Z", "Raichu", 26)))
-        .isInstanceOf(RuntimeException.class);
-    assertThat(repository.getLatestSnapshot("pokemon", 1).getSnapshotId())
-        .isEqualTo(published.getSnapshotId());
-  }
-
-  @Test
-  void createSnapshotShouldPropagateUploadConflictAndRecoverOnRetry() throws Exception {
-    // arrange
-    var published =
-        store.createSnapshot(snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25));
-    var conflictingS3Client =
-        new S3Client() {
-          @Override
-          public PutObjectResponse putObject(PutObjectRequest request, RequestBody requestBody) {
-            throw S3Exception.builder()
-                .statusCode(409)
-                .message("conditional upload conflict")
-                .build();
-          }
-
-          @Override
-          public String serviceName() {
-            return "s3";
-          }
-
-          @Override
-          public void close() {}
-        };
-    var conflictingStore =
-        new CatalogSnapshotStore(
-            conflictingS3Client,
-            BUCKET,
-            repository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
-            new CatalogSnapshotCodec(factory.objectMapper()));
-    var candidate = snapshot("pokemon", "2026-10-08T20:06:09Z", "Raichu", 26);
-
-    // act/assert
-    assertThatThrownBy(() -> conflictingStore.createSnapshot(candidate))
-        .isInstanceOfSatisfying(S3Exception.class, e -> assertThat(e.statusCode()).isEqualTo(409));
-    assertThat(repository.getLatestSnapshot("pokemon", 1).getSnapshotId())
-        .isEqualTo(published.getSnapshotId());
-    assertThat(repository.getSnapshot("pokemon", candidate.snapshotId(), 1)).isNull();
-
-    // act
-    var retriedItem = store.createSnapshot(candidate);
-
-    // assert
-    assertThat(store.getSnapshot(retriedItem)).isEqualTo(candidate);
-  }
-
-  @Test
-  void createSnapshotShouldLeavePreviousLatestWhenRegistryWriteFailsAndRetry() throws Exception {
-    // arrange
-    var published =
-        store.createSnapshot(snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25));
-    var failingRepository =
-        new CatalogRepository(snapshotTable, factory.dynamoDbClient()) {
-          @Override
-          public CatalogSnapshotItem createSnapshot(CatalogSnapshotItem item) {
-            throw new IllegalStateException("registry unavailable");
-          }
-        };
-    var failingStore =
-        new CatalogSnapshotStore(
-            factory.s3Client(),
-            BUCKET,
-            failingRepository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
-            new CatalogSnapshotCodec(factory.objectMapper()));
-    var retry = snapshot("pokemon", "2026-10-08T20:06:09Z", "Raichu", 26);
-
-    // act/assert
-    assertThatThrownBy(() -> failingStore.createSnapshot(retry))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessage("registry unavailable");
-    assertThat(repository.getLatestSnapshot("pokemon", 1).getSnapshotId())
-        .isEqualTo(published.getSnapshotId());
-
-    // act
-    var retriedItem = store.createSnapshot(retry);
-
-    // assert
-    assertThat(store.getSnapshot(retriedItem)).isEqualTo(retry);
-  }
-
-  @Test
-  void createSnapshotShouldRecoverWhenRegistryWriteAcknowledgementIsLost() throws Exception {
-    // arrange
-    var lostAcknowledgementRepository =
-        new CatalogRepository(snapshotTable, factory.dynamoDbClient()) {
-          private boolean loseAcknowledgement = true;
-
-          @Override
-          public CatalogSnapshotItem createSnapshot(CatalogSnapshotItem item) {
-            var created = super.createSnapshot(item);
-            if (loseAcknowledgement) {
-              loseAcknowledgement = false;
-              throw new IllegalStateException("write acknowledgement was lost");
-            }
-            return created;
-          }
-        };
-    var retryingStore =
-        new CatalogSnapshotStore(
-            factory.s3Client(),
-            BUCKET,
-            lostAcknowledgementRepository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
-            new CatalogSnapshotCodec(factory.objectMapper()));
-    var snapshot = snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25);
-
-    // act/assert
-    assertThatThrownBy(() -> retryingStore.createSnapshot(snapshot))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessage("write acknowledgement was lost");
-
-    // act
-    var item = retryingStore.createSnapshot(snapshot);
-
-    // assert
-    assertThat(item.getSnapshotId()).isEqualTo(snapshot.snapshotId());
-    assertThat(repository.getLatestSnapshot("pokemon", 1).getSnapshotId())
-        .isEqualTo(snapshot.snapshotId());
-  }
-
-  @Test
-  void createSnapshotShouldPropagateRegistryConflictAndRecoverOnRetry() throws Exception {
-    // arrange
-    var snapshot = snapshot("pokemon", "2026-10-07T20:06:09Z", "Pikachu", 25);
-    var published = store.createSnapshot(snapshot);
-    var repositoryWithStaleRead =
-        new CatalogRepository(snapshotTable, factory.dynamoDbClient()) {
-          private boolean returnStaleRead = true;
-
-          @Override
-          public CatalogSnapshotItem getSnapshot(
-              String game, String snapshotId, int schemaVersion) {
-            if (returnStaleRead) {
-              returnStaleRead = false;
-              return null;
-            }
-            return super.getSnapshot(game, snapshotId, schemaVersion);
-          }
-        };
-    var retryingStore =
-        new CatalogSnapshotStore(
-            factory.s3Client(),
-            BUCKET,
-            repositoryWithStaleRead,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
-            new CatalogSnapshotCodec(factory.objectMapper()));
-
-    // act/assert
-    assertThatThrownBy(() -> retryingStore.createSnapshot(snapshot))
-        .isInstanceOf(ConditionalCheckFailedException.class);
-
-    // act
-    var item = retryingStore.createSnapshot(snapshot);
-
-    // assert
-    assertThat(item.getSnapshotId()).isEqualTo(published.getSnapshotId());
-    assertThat(item.getCreatedAt()).isEqualTo(published.getCreatedAt());
-    assertThat(item.getChecksumSha256()).isEqualTo(published.getChecksumSha256());
-  }
-
-  @Test
-  void latestSnapshotShouldBeOrderedBySourceTimeAndScopedByGame() throws Exception {
-    // arrange
-    factory
-        .dynamoDbClient()
-        .putItem(
-            PutItemRequest.builder()
-                .tableName(factory.tableDefinition().tableName())
-                .item(
-                    Map.of(
-                        CatalogSnapshotItem.PK,
-                        AttributeValue.builder().s("CATALOG#pokemon").build(),
-                        CatalogSnapshotItem.SK,
-                        AttributeValue.builder().s("REFRESH#in-progress").build()))
-                .build());
-    var newestPokemon = snapshot("pokemon", "2026-10-08T20:06:09Z", "Pikachu", 25);
-    var oldestPokemon = snapshot("pokemon", "2026-10-07T20:06:09Z", "Raichu", 26);
-    var sameTimeMtg = snapshot("mtg", "2026-10-08T20:06:09Z", "Lightning Bolt", 27);
-    store.createSnapshot(newestPokemon);
-    store.createSnapshot(sameTimeMtg);
-
-    // act
-    var delayed = store.createSnapshot(oldestPokemon);
-
-    // assert
-    assertThat(repository.getLatestSnapshot("pokemon", 1).getSnapshotId())
-        .isEqualTo(newestPokemon.snapshotId());
-    assertThat(repository.getLatestSnapshot("mtg", 1).getSnapshotId())
-        .isEqualTo(sameTimeMtg.snapshotId());
-    assertThat(delayed.getSnapshotId()).isEqualTo(oldestPokemon.snapshotId());
-  }
-
-  private static TcgCsvCatalogSnapshot snapshot(
-      String game, String snapshotId, String productName, int productId) {
-    var sourceUpdatedAt = Instant.parse(snapshotId);
-    return new TcgCsvCatalogSnapshot(
-        1,
-        game,
-        "tcgplayer",
-        "tcgcsv",
-        game.equals("pokemon") ? 3 : 1,
-        snapshotId,
-        DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxx")
-            .withZone(ZoneOffset.UTC)
-            .format(sourceUpdatedAt),
-        sourceUpdatedAt.getEpochSecond(),
-        Instant.parse("2026-10-08T01:00:00Z").getEpochSecond(),
-        List.of(new TcgCsvCatalogSnapshot.Group(1, "BASE", "Base Set")),
-        List.of(
-            new TcgCsvCatalogSnapshot.Product(productId, productName, 1, "58", List.of("normal"))));
   }
 
   private static CatalogSnapshot fetchSnapshot(String game, String snapshotId) {
@@ -742,10 +400,6 @@ public class CatalogSnapshotStoreIntegrationTest {
   private CatalogSnapshotItem publishV2Snapshot(CatalogSnapshot snapshot) throws IOException {
     store.updateSnapshot(snapshot, null);
     return store.publishSnapshot(snapshot, Instant.parse(snapshot.snapshotId()));
-  }
-
-  private static String checksum(byte[] bytes) throws Exception {
-    return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
   }
 
   private static byte[] gzip(byte[] bytes) throws Exception {

@@ -135,14 +135,6 @@ java_binary(
     create_executable = False,
 )
 
-java_binary(
-    name = "scryfall-stub-server",
-    testonly = True,
-    srcs = ["src/test/java/com/jordansimsmith/tcginventory/catalog/ScryfallStubServer.java"],
-    create_executable = False,
-    deps = ["@maven//:com_fasterxml_jackson_core_jackson_databind"],
-)
-
 java_library(
     name = "test-lib",
     testonly = True,
@@ -157,7 +149,6 @@ java_library(
         ":fetchtcg-stub-load",
         ":firebase-stub-load",
         ":local-load",
-        ":scryfall-stub-load",
     ],
     resources = [
         "src/test/resources/logback-test.xml",
@@ -250,11 +241,6 @@ stub_server_image(
 stub_server_image(
     name = "firebase-stub",
     deploy_jar = ":firebase-stub-server_deploy.jar",
-)
-
-stub_server_image(
-    name = "scryfall-stub",
-    deploy_jar = ":scryfall-stub-server_deploy.jar",
 )
 
 java_test_suite(

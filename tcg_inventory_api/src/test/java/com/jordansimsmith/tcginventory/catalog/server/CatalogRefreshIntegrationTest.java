@@ -33,7 +33,7 @@ import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Testcontainers
-public class FetchTcgCatalogRefreshIntegrationTest {
+public class CatalogRefreshIntegrationTest {
   private static final String BUCKET = "api.tcg-inventory.jordansimsmith.com";
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
   @Container private static final S3Container s3Container = new S3Container();
@@ -44,7 +44,7 @@ public class FetchTcgCatalogRefreshIntegrationTest {
   private FakeFetchTcgService fetchTcg;
   private CatalogRepository repository;
   private CatalogSnapshotStore store;
-  private FetchTcgCatalogRefreshMessageHandler handler;
+  private CatalogRefreshMessageHandler handler;
 
   @BeforeAll
   static void setUpBeforeClass() {
@@ -82,12 +82,22 @@ public class FetchTcgCatalogRefreshIntegrationTest {
             factory.s3Client(),
             BUCKET,
             repository,
-            new TcgCsvCatalogArtifactCodec(factory.objectMapper()),
             new CatalogSnapshotCodec(factory.objectMapper()));
-    handler = factory.fetchTcgCatalogRefreshMessageHandler();
+    handler = factory.catalogRefreshMessageHandler();
     for (var offset = 0; offset < 21; offset++) {
       fetchTcg.seedCatalogPage("pokemon_cn", continuation(offset), page(offset, 2001));
     }
+  }
+
+  @Test
+  void handleMessageShouldRejectUnsupportedSchemaVersion() {
+    // arrange
+    var unsupportedMessage = new CatalogRefreshMessage("pokemon_cn", message.scheduledAt(), 1);
+
+    // act / assert
+    assertThatThrownBy(() -> handler.handleMessage(ctx, unsupportedMessage))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("unsupported catalog schema version: 1");
   }
 
   @Test
@@ -130,7 +140,6 @@ public class FetchTcgCatalogRefreshIntegrationTest {
         .isEqualTo(
             "catalogs/v2/pokemon_cn/snapshots/" + snapshot.snapshotId() + "/snapshot.json.gz");
     assertThat(item.getScheduledAt()).isEqualTo(Instant.parse(message.scheduledAt()));
-    assertThat(item.getSourceUpdatedAt()).isNull();
     assertThat(item.getChecksumSha256())
         .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(artifact)));
     assertThat(factory.s3Client().listObjectsV2(request -> request.bucket(BUCKET)).contents())
@@ -292,7 +301,7 @@ public class FetchTcgCatalogRefreshIntegrationTest {
         .when(queue)
         .send(any(), anyString(), anyString());
     var retryingHandler =
-        new FetchTcgCatalogRefreshMessageHandler(
+        new CatalogRefreshMessageHandler(
             fetchTcg,
             factory.gamesService(),
             new FetchTcgCatalogNormalizer(),
@@ -333,7 +342,7 @@ public class FetchTcgCatalogRefreshIntegrationTest {
         .when(retryingStore)
         .publishSnapshot(any(), any());
     var retryingHandler =
-        new FetchTcgCatalogRefreshMessageHandler(
+        new CatalogRefreshMessageHandler(
             fetchTcg,
             factory.gamesService(),
             new FetchTcgCatalogNormalizer(),

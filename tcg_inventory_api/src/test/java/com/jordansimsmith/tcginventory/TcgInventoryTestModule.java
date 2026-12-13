@@ -29,7 +29,6 @@ import com.jordansimsmith.tcginventory.scans.server.ScansModule;
 import com.jordansimsmith.tcginventory.sifts.server.SiftsModule;
 import dagger.Module;
 import dagger.Provides;
-import java.net.URI;
 import javax.inject.Named;
 import javax.inject.Singleton;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -70,13 +69,6 @@ public class TcgInventoryTestModule {
   @Named("scanImagesBucket")
   String scanImagesBucket() {
     return ScanImages.BUCKET;
-  }
-
-  @Provides
-  @Singleton
-  @Named("scryfallBaseUri")
-  URI scryfallBaseUri() {
-    return URI.create("http://localhost:1");
   }
 
   @Provides
