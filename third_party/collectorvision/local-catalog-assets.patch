@@ -1,0 +1,37 @@
+diff --git a/collector_vision/catalog_v2_downloader.py b/collector_vision/catalog_v2_downloader.py
+--- a/collector_vision/catalog_v2_downloader.py
++++ b/collector_vision/catalog_v2_downloader.py
+@@ -543,12 +543,18 @@ def _asset(value: object, name: str) -> dict[str, Any]:
+     parsed = urlparse(url) if isinstance(url, str) else None
+     if (
+         parsed is None
+-        or parsed.scheme != "https"
+-        or not parsed.netloc
++        or not (
++            (parsed.scheme == "https" and parsed.netloc)
++            or (
++                parsed.scheme == "file"
++                and not parsed.netloc
++                and parsed.path.startswith("/")
++            )
++        )
+         or parsed.query
+         or parsed.fragment
+     ):
+-        raise CatalogV2Error(f"{name} URL must be an absolute HTTPS URL")
++        raise CatalogV2Error(f"{name} URL must be an absolute HTTPS or local file URL")
+     size = _non_negative_int(value.get("size"), f"{name} size")
+     sha256 = value.get("sha256")
+     if (
+diff --git a/collectorvision-0.1.0.dev0.dist-info/RECORD b/collectorvision-0.1.0.dev0.dist-info/RECORD
+--- a/collectorvision-0.1.0.dev0.dist-info/RECORD
++++ b/collectorvision-0.1.0.dev0.dist-info/RECORD
+@@ -2,7 +2,7 @@
+ collector_vision/catalog.py,sha256=8dxdwNZOPO5iZ0fBS5W_sCbV2CAaaAGQI4ep7HAaCIU,11930
+ collector_vision/catalog_loader.py,sha256=AFYPYkHzf_TEpbrPdGc87AUkZPCN87R_3rTv2XBsO9g,1615
+ collector_vision/catalog_v2.py,sha256=2KU6omFosp8q2FP5mB6KMfpIOq_bs2P-r7IkI0sm1EA,15456
+-collector_vision/catalog_v2_downloader.py,sha256=GBkMpZ7ybXeaey9N2Z-Cn6uihRPi4vWuJn2gpcj1qOQ,50942
++collector_vision/catalog_v2_downloader.py,sha256=mr0Lc8_UEQLMwTk4AD0TJEr2g4OzCmrTzp8oTImfA1k,51132
+ collector_vision/games.py,sha256=9moziiMv1tRC_rNgTR0haThAObj_vHrrByK5Q4AMTZ8,4344
+ collector_vision/hfd.py,sha256=0v7XvY-UEsyR538Onu_OuRv1namxNZdYxdzYK9yHrrY,7158
+ collector_vision/interfaces.py,sha256=lvaHMJkbixIMn8DqWUOA0fBEhco_rIx5YPOUBW8fQNU,3480

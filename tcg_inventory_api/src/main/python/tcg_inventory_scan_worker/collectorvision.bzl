@@ -48,50 +48,44 @@ def _feed():
         },
     }
 
-def _snapshot(key, catalog):
-    assets = {}
-    for asset_name, asset in catalog.assets.items():
-        assets[asset_name] = {
-            "filename": asset.filename,
-            "size": asset.size,
-            "sha256": asset.sha256,
-        }
-    return {
-        "schema": 2,
-        "catalog_key": "milo1/" + key,
-        "family": "milo1",
-        "version": catalog.version,
-        "rows": catalog.rows,
-        "embedding": EMBEDDING,
-        "descriptor": catalog.descriptor,
-        "metadata_loaded": True,
-        "assets": assets,
-    }
-
 def _cache_impl(ctx):
-    feed = ctx.outputs.feed
-    magic_snapshot = ctx.outputs.magic_snapshot
-    pokemon_snapshot = ctx.outputs.pokemon_snapshot
-    pokemon_japan_snapshot = ctx.outputs.pokemon_japan_snapshot
+    feed = ctx.actions.declare_file(ctx.label.name + "-feed.json")
+    cache = ctx.actions.declare_directory(ctx.label.name)
     ctx.actions.write(output = feed, content = json.encode(_feed()))
-    ctx.actions.write(output = magic_snapshot, content = json.encode(_snapshot("scryfall/mtg", CATALOGS["scryfall/mtg"])))
-    ctx.actions.write(output = pokemon_snapshot, content = json.encode(_snapshot("tcgplayer/pokemon", CATALOGS["tcgplayer/pokemon"])))
-    ctx.actions.write(output = pokemon_japan_snapshot, content = json.encode(_snapshot("tcgplayer/pokemon-japan", CATALOGS["tcgplayer/pokemon-japan"])))
-    return [DefaultInfo(files = depset([feed, magic_snapshot, pokemon_snapshot, pokemon_japan_snapshot]))]
+    args = ctx.actions.args()
+    args.add("--feed", feed.path)
+    args.add("--output", cache.path)
+    inputs = [feed]
+    for target, url in ctx.attr.assets.items():
+        asset = target[DefaultInfo].files.to_list()[0]
+        inputs.append(asset)
+        args.add("--asset")
+        args.add(url)
+        args.add(asset.path)
+    ctx.actions.run(
+        executable = ctx.attr._installer[DefaultInfo].files_to_run,
+        arguments = [args],
+        inputs = inputs,
+        outputs = [cache],
+        mnemonic = "InstallCollectorVisionCatalogs",
+    )
+    return [DefaultInfo(files = depset([cache]))]
 
 collectorvision_cache = rule(
     implementation = _cache_impl,
     attrs = {
-        "feed": attr.output(mandatory = True),
-        "magic_snapshot": attr.output(mandatory = True),
-        "pokemon_snapshot": attr.output(mandatory = True),
-        "pokemon_japan_snapshot": attr.output(mandatory = True),
+        "assets": attr.label_keyed_string_dict(allow_files = True, mandatory = True),
+        "_installer": attr.label(
+            default = "//third_party/collectorvision:install-catalogs",
+            executable = True,
+            cfg = "exec",
+        ),
     },
 )
 
-def collectorvision_image(name, base, handler, repo_tag, application_files):
+def collectorvision_image(name, base, handler, repo_tag, application_files, catalog_files = {}):
     """Define the CollectorVision Lambda image and its minimal offline entrypoint."""
-    cache_metadata = name + "-cache-metadata"
+    catalogs = name + "-catalogs"
     cache_layer = name + "-cache"
     model = name + "-model"
     license_layer = name + "-license"
@@ -99,11 +93,12 @@ def collectorvision_image(name, base, handler, repo_tag, application_files):
     application = name + "-application"
 
     collectorvision_cache(
-        name = cache_metadata,
-        feed = name + "-feed.json",
-        magic_snapshot = name + "-snapshot.json",
-        pokemon_snapshot = name + "-pokemon-snapshot.json",
-        pokemon_japan_snapshot = name + "-pokemon-japan-snapshot.json",
+        name = catalogs,
+        assets = {
+            "@{}//file".format(asset.repository): asset.url
+            for catalog in CATALOGS.values()
+            for asset in catalog.assets.values()
+        },
     )
 
     python_package_layers = []
@@ -161,22 +156,12 @@ def collectorvision_image(name, base, handler, repo_tag, application_files):
         package_dir = "/var/task",
     )
 
-    cache_files = {":" + name + "-feed.json": "catalog-v2/feed.json"}
-    snapshot_labels = {
-        "scryfall/mtg": ":" + name + "-snapshot.json",
-        "tcgplayer/pokemon": ":" + name + "-pokemon-snapshot.json",
-        "tcgplayer/pokemon-japan": ":" + name + "-pokemon-japan-snapshot.json",
-    }
-    for key, catalog in CATALOGS.items():
-        path = "catalog-v2/snapshots/milo1--{}/metadata/version-{}".format(key.replace("/", "--"), catalog.version)
-        cache_files[snapshot_labels[key]] = path + "/snapshot.json"
-        for asset in catalog.assets.values():
-            cache_files["@{}//file".format(asset.repository)] = path + "/" + asset.filename
-
     pkg_tar(
         name = cache_layer,
-        files = cache_files,
+        srcs = [":" + catalogs],
+        files = catalog_files,
         package_dir = "/opt/collectorvision",
+        strip_prefix = catalogs,
     )
 
     pkg_tar(

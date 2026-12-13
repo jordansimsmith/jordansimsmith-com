@@ -1,4 +1,15 @@
+load("@rules_python//python:defs.bzl", "py_binary")
+
 exports_files([
+    "local-catalog-assets.patch",
     "pins.bzl",
     "repositories.bzl",
 ])
+
+py_binary(
+    name = "install-catalogs",
+    srcs = ["install_catalogs.py"],
+    main = "install_catalogs.py",
+    visibility = ["//tcg_inventory_api/src/main/python/tcg_inventory_scan_worker:__pkg__"],
+    deps = ["@pypi//collectorvision"],
+)

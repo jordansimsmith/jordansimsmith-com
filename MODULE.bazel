@@ -164,6 +164,11 @@ python.toolchain(
 )
 
 pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.override(
+    file = "collectorvision-0.1.0.dev0-py3-none-any.whl",
+    patch_strip = 1,
+    patches = ["//third_party/collectorvision:local-catalog-assets.patch"],
+)
 pip.parse(
     hub_name = "pypi",
     python_version = "3.12",
