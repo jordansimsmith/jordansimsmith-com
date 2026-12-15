@@ -244,17 +244,6 @@ public class TcgInventoryE2ETest {
     assertThat(searchResponse.statusCode()).isEqualTo(200);
     assertThat(objectMapper.readTree(searchResponse.body()).get("cards")).hasSize(2);
 
-    var cardImagesResponse =
-        get(
-            "/catalog/cardimages?game=mtg&external_ids="
-                + SCRYFALL_ID
-                + "&external_ids="
-                + HIT_SCRYFALL_ID);
-    assertThat(cardImagesResponse.statusCode()).isEqualTo(200);
-    var cardImages = objectMapper.readTree(cardImagesResponse.body()).get("images");
-    assertThat(cardImages).hasSize(2);
-    assertThat(cardImages.get(0).get("external_id").asText()).isEqualTo(SCRYFALL_ID);
-
     // arrange - save credentials through the FetchTCG endpoint
     var inventoryCredentialsResponse =
         put("/fetchtcg/credentials", "{\"refresh_token\":\"fake-token\"}");
@@ -398,6 +387,7 @@ public class TcgInventoryE2ETest {
     assertThat(skuResponse.statusCode()).isEqualTo(200);
     var skuBody = objectMapper.readTree(skuResponse.body());
     assertThat(skuBody.get("sku").get("sku_id").asText()).isEqualTo(HIT_SKU_ID);
+    assertThat(skuBody.get("image_urls").get("normal").asText()).contains(HIT_SCRYFALL_ID);
     var unitResponse =
         get("/skus/" + URLEncoder.encode(HIT_SKU_ID, StandardCharsets.UTF_8) + "/units");
     var unitBody = objectMapper.readTree(unitResponse.body());
@@ -482,6 +472,8 @@ public class TcgInventoryE2ETest {
     assertThat(orderDetailResponse.statusCode()).isEqualTo(200);
     var orderDetailBody = objectMapper.readTree(orderDetailResponse.body());
     assertThat(orderDetailBody.get("order_id").asText()).isEqualTo("99001");
+    assertThat(orderDetailBody.get("units").get(0).get("image_urls").get("small").asText())
+        .contains(HIT_SCRYFALL_ID);
     assertThat(orderDetailBody.get("state").asText()).isEqualTo("to_pick");
     assertThat(orderDetailBody.get("delivery_mode").asText()).isEqualTo("DELIVERY");
     assertThat(orderDetailBody.get("buyer_name").asText()).isEqualTo("Chris Andrew (generic)");

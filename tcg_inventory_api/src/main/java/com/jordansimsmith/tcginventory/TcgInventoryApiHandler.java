@@ -7,7 +7,6 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.jordansimsmith.http.HttpHandler;
 import com.jordansimsmith.http.RequestBinding;
 import com.jordansimsmith.tcginventory.catalog.client.FindCardAlternativesRequest;
-import com.jordansimsmith.tcginventory.catalog.client.FindCardImagesRequest;
 import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
 import com.jordansimsmith.tcginventory.catalog.client.SearchCardsRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetAccountRequest;
@@ -67,11 +66,6 @@ public class TcgInventoryApiHandler
                 "/catalog/cards/{external_id}/alternatives",
                 FindCardAlternativesRequest.class,
                 factory.catalogService()::findCardAlternatives,
-                200)
-            .get(
-                "/catalog/cardimages",
-                FindCardImagesRequest.class,
-                factory.catalogService()::findCardImages,
                 200)
             .get(
                 "/catalog/cards/{external_id}",

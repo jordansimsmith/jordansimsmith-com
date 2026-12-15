@@ -17,6 +17,8 @@ import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.ConflictException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
+import com.jordansimsmith.tcginventory.catalog.client.FakeCatalogService;
+import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
 import com.jordansimsmith.tcginventory.inventory.client.Condition;
 import com.jordansimsmith.tcginventory.inventory.client.CreateUnitRequest;
@@ -196,7 +198,7 @@ class InventoryReadServiceIntegrationTest {
         new FindUnitsService(new InventoryReadRepository(skuTable, unitTable), new ObjectMapper());
     var repository = new InventoryReadRepository(skuTable, unitTable);
     findSkusService = new FindSkusService(repository, new ObjectMapper());
-    getSkuService = new GetSkuService(repository);
+    getSkuService = new GetSkuService(repository, new FakeCatalogService());
     findUnitLocationsService = new FindUnitLocationsService(repository);
     nextAuditId = 0;
     var mutationRepository =
@@ -1558,7 +1560,7 @@ class InventoryReadServiceIntegrationTest {
     // arrange
     var inventoryRepository = mock(InventoryReadRepository.class);
     var findService = new FindSkusService(inventoryRepository, new ObjectMapper());
-    var getService = new GetSkuService(inventoryRepository);
+    var getService = new GetSkuService(inventoryRepository, new FakeCatalogService());
 
     // act / assert
     assertThatThrownBy(
@@ -1613,6 +1615,28 @@ class InventoryReadServiceIntegrationTest {
         .isInstanceOf(BadRequestException.class)
         .hasMessage("search requires game");
     verifyNoInteractions(inventoryRepository);
+  }
+
+  @Test
+  void getSkuShouldIncludeCatalogImagesAlongsideStoredMetadata() throws Exception {
+    // arrange
+    var item = sku("alice", "images", "Stored card name", null);
+    skuTable.putItem(item);
+    var catalog = new FakeCatalogService();
+    var images = new ImageUrls("https://images.test/small", "https://images.test/normal");
+    catalog.seedCardImages(item.getGame(), item.getExternalId(), images);
+    var service = new GetSkuService(new InventoryReadRepository(skuTable, unitTable), catalog);
+
+    // act
+    var response = service.getSku(new RequestContext("alice"), new GetSkuRequest("images"));
+
+    // assert
+    assertThat(response.sku().name()).isEqualTo("Stored card name");
+    assertThat(response.imageUrls()).isEqualTo(images);
+    assertThat(catalog.requestedImageIds()).containsExactly(item.getExternalId());
+    var json = new ObjectMapper().readTree(new ObjectMapper().writeValueAsString(response));
+    assertThat(json.get("image_urls").get("normal").asText())
+        .isEqualTo("https://images.test/normal");
   }
 
   @Test

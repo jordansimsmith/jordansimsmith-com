@@ -68,6 +68,8 @@ bazel run //:apply -- --path tcg_inventory_web/infra
 - [GamesProvider](src/GamesProvider.tsx) loads game names, languages, finishes,
   and intake capabilities from `GET /games` for the authenticated workspace.
   Use those values when rendering game labels and choosing available actions.
+- Order units and SKU detail include catalog image URLs in their responses, so
+  these pages render images without separate catalog requests.
 - The Basic auth session persists in browser storage and clears on logout.
   The FetchTCG refresh token is write-only in the browser. Scan uploads use
   presigned S3 URLs without the API authorization header.

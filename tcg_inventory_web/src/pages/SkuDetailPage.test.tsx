@@ -132,10 +132,22 @@ describe('SkuDetailPage', () => {
     vi.spyOn(clientModule.apiClient, 'getSku').mockImplementation(
       async (skuId) => {
         if (skuId === nmDetail.sku_id) {
-          return { sku: structuredClone(nmDetail) };
+          return {
+            sku: structuredClone(nmDetail),
+            image_urls: {
+              small: null,
+              normal: 'https://images.test/catalog-image',
+            },
+          };
         }
         if (skuId === lpDetail.sku_id) {
-          return { sku: structuredClone(lpDetail) };
+          return {
+            sku: structuredClone(lpDetail),
+            image_urls: {
+              small: null,
+              normal: 'https://images.test/catalog-image',
+            },
+          };
         }
         throw new Error('Not Found');
       },
@@ -152,17 +164,6 @@ describe('SkuDetailPage', () => {
         next_continuation: null,
       }),
     );
-    vi.spyOn(clientModule.apiClient, 'findCardImages').mockResolvedValue({
-      images: [
-        {
-          external_id: SCRYFALL_ID,
-          image_urls: {
-            small: null,
-            normal: 'https://images.test/catalog-image',
-          },
-        },
-      ],
-    });
     vi.spyOn(clientModule.apiClient, 'findPhotos').mockImplementation(
       async ({ photo_ids }) => ({
         photos: photo_ids.map((photo_id) => ({
@@ -261,10 +262,9 @@ describe('SkuDetailPage', () => {
   });
 
   it('shows the image placeholder when Catalog has no card image', async () => {
-    vi.spyOn(clientModule.apiClient, 'findCardImages').mockResolvedValue({
-      images: [
-        { external_id: SCRYFALL_ID, image_urls: { small: null, normal: null } },
-      ],
+    vi.spyOn(clientModule.apiClient, 'getSku').mockResolvedValue({
+      sku: nmDetail,
+      image_urls: { small: null, normal: null },
     });
 
     renderSkuDetailPage();
@@ -276,6 +276,7 @@ describe('SkuDetailPage', () => {
   it('shows the image placeholder when the card image fails to load', async () => {
     vi.spyOn(clientModule.apiClient, 'getSku').mockResolvedValue({
       sku: nmDetail,
+      image_urls: { small: null, normal: 'https://images.test/catalog-image' },
     });
 
     renderSkuDetailPage();
@@ -286,23 +287,6 @@ describe('SkuDetailPage', () => {
     await waitFor(() =>
       expect(image.getAttribute('src')).toMatch(/^data:image\/svg\+xml/),
     );
-  });
-
-  it('keeps inventory controls usable when Catalog image lookup fails', async () => {
-    vi.spyOn(clientModule.apiClient, 'findCardImages').mockRejectedValue(
-      new Error('catalog is temporarily unavailable'),
-    );
-
-    renderSkuDetailPage();
-
-    expect(
-      await screen.findByText('catalog is temporarily unavailable'),
-    ).toBeDefined();
-    expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(2);
-    expect(screen.getByRole('region', { name: 'Units' })).toBeDefined();
-    expect(
-      screen.getByRole('img', { name: 'Sol Ring' }).getAttribute('src'),
-    ).toMatch(/^data:image\/svg\+xml/);
   });
 
   it('removes a unit with a reason and refreshes the unit list', async () => {

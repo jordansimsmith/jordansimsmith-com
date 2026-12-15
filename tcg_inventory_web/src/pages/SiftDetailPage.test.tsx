@@ -163,7 +163,6 @@ describe('SiftDetailPage', () => {
   it('resets show all on a different sift without refetching when toggling', async () => {
     // arrange
     const user = userEvent.setup();
-    vi.spyOn(apiClient, 'findCardImages');
     renderDetail();
     await screen.findByRole('heading', { name: 'manabox-all-below.csv' });
 
@@ -186,6 +185,5 @@ describe('SiftDetailPage', () => {
     ).toBeNull();
     expect(screen.getByText('3 to pull')).toBeDefined();
     expect(apiClient.getSift).toHaveBeenCalledTimes(2);
-    expect(apiClient.findCardImages).not.toHaveBeenCalled();
   });
 });

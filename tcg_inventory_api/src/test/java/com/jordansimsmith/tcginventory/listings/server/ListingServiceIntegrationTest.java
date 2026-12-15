@@ -21,6 +21,7 @@ import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceUnavailableException;
+import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.fetchtcg.client.CreateListingImageResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FakeFetchTcgService;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
@@ -324,7 +325,7 @@ class ListingServiceIntegrationTest {
     var provider = mock(FetchTcgService.class);
     var ctx = new RequestContext("alice");
     when(inventory.getSku(ctx, new GetSkuRequest("sku")))
-        .thenReturn(new GetSkuResponse(listingSku()));
+        .thenReturn(new GetSkuResponse(listingSku(), new ImageUrls("small/card", "normal/card")));
     when(inventory.findUnits(ctx, new FindUnitsRequest("sku", 100, null)))
         .thenReturn(new FindUnitsResponse(List.of(), "next"));
     when(inventory.findUnits(ctx, new FindUnitsRequest("sku", 100, "next")))
@@ -392,7 +393,8 @@ class ListingServiceIntegrationTest {
     var photos = mock(PhotosService.class);
     var provider = mock(FetchTcgService.class);
     var failure = new ServiceUnavailableException("unavailable");
-    when(inventory.getSku(any(), any())).thenReturn(new GetSkuResponse(listingSku()));
+    when(inventory.getSku(any(), any()))
+        .thenReturn(new GetSkuResponse(listingSku(), new ImageUrls("small/card", "normal/card")));
     when(inventory.findUnits(any(), any()))
         .thenReturn(new FindUnitsResponse(List.of(), "next"))
         .thenThrow(failure);
@@ -413,7 +415,8 @@ class ListingServiceIntegrationTest {
     // arrange
     var inventory = mock(InventoryService.class);
     var failure = new IllegalStateException("version changed");
-    when(inventory.getSku(any(), any())).thenReturn(new GetSkuResponse(listingSku()));
+    when(inventory.getSku(any(), any()))
+        .thenReturn(new GetSkuResponse(listingSku(), new ImageUrls("small/card", "normal/card")));
     when(inventory.findUnits(any(), any()))
         .thenReturn(
             new FindUnitsResponse(
@@ -440,7 +443,8 @@ class ListingServiceIntegrationTest {
     var inventory = mock(InventoryService.class);
     var provider = mock(FetchTcgService.class);
     var ctx = new RequestContext("alice");
-    when(inventory.getSku(any(), any())).thenReturn(new GetSkuResponse(listingSku()));
+    when(inventory.getSku(any(), any()))
+        .thenReturn(new GetSkuResponse(listingSku(), new ImageUrls("small/card", "normal/card")));
     when(inventory.findUnits(any(), any()))
         .thenReturn(
             new FindUnitsResponse(

@@ -15,8 +15,6 @@ import type {
   FindCardAlternativesRequest,
   SearchCardsRequest,
   SearchCardsResponse,
-  FindCardImagesRequest,
-  FindCardImagesResponse,
   FindPhotosResponse,
   FindPhotosRequest,
   FindImportsParams,
@@ -333,17 +331,6 @@ export function createHttpClient(): ApiClient {
       const response = await authenticatedFetch(
         `/catalog/cards/${encodeURIComponent(request.external_id)}?${query}`,
       );
-      return response.json();
-    },
-
-    async findCardImages(
-      request: FindCardImagesRequest,
-    ): Promise<FindCardImagesResponse> {
-      const query = new URLSearchParams({ game: request.game });
-      for (const externalId of request.external_ids) {
-        query.append('external_ids', externalId);
-      }
-      const response = await authenticatedFetch(`/catalog/cardimages?${query}`);
       return response.json();
     },
 

@@ -15,8 +15,6 @@ import type {
   FindCardAlternativesRequest,
   SearchCardsRequest,
   SearchCardsResponse,
-  FindCardImagesRequest,
-  FindCardImagesResponse,
   FindPhotosResponse,
   FindScansParams,
   FindScansResponse,
@@ -2051,6 +2049,7 @@ function toOrderDetail(order: FakeOrder, skus: FakeSku[]): OrderDetail {
             : null,
         name: sku.name,
         external_id: sku.external_id,
+        image_urls: fakeImageUrls(sku.external_id),
         set_code: sku.set_code,
         set_name: sku.set_name,
         collector_number: sku.collector_number,
@@ -2809,17 +2808,6 @@ export function createFakeClient(): ApiClient {
       };
     },
 
-    async findCardImages(
-      request: FindCardImagesRequest,
-    ): Promise<FindCardImagesResponse> {
-      return {
-        images: [...new Set(request.external_ids)].map((external_id) => ({
-          external_id,
-          image_urls: fakeImageUrls(external_id),
-        })),
-      };
-    },
-
     async findCardAlternatives(
       params: FindCardAlternativesRequest,
     ): Promise<FindCardAlternativesResponse> {
@@ -2979,7 +2967,8 @@ export function createFakeClient(): ApiClient {
     },
 
     async getSku(skuId: string): Promise<GetSkuResponse> {
-      return { sku: toSummary(getSkuOrThrow(skuId)) };
+      const sku = toSummary(getSkuOrThrow(skuId));
+      return { sku, image_urls: fakeImageUrls(sku.external_id) };
     },
 
     async findUnits({

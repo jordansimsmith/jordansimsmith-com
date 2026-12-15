@@ -3,6 +3,9 @@ package com.jordansimsmith.tcginventory.orders.server;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
+import com.jordansimsmith.tcginventory.catalog.client.CatalogService;
+import com.jordansimsmith.tcginventory.catalog.client.FindCardImagesRequest;
+import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.inventory.client.FindUnitLocationsRequest;
 import com.jordansimsmith.tcginventory.inventory.client.GetSkuRequest;
 import com.jordansimsmith.tcginventory.inventory.client.InventoryService;
@@ -22,6 +25,8 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -29,14 +34,19 @@ import javax.annotation.Nullable;
 
 public class GetOrderService {
   private static final int LOCATION_BATCH_SIZE = 100;
+  private static final int IMAGE_BATCH_SIZE = 100;
 
   private final OrderReadRepository orderReadRepository;
   private final InventoryService inventoryService;
+  private final CatalogService catalogService;
 
   public GetOrderService(
-      OrderReadRepository orderReadRepository, InventoryService inventoryService) {
+      OrderReadRepository orderReadRepository,
+      InventoryService inventoryService,
+      CatalogService catalogService) {
     this.orderReadRepository = orderReadRepository;
     this.inventoryService = inventoryService;
+    this.catalogService = catalogService;
   }
 
   public GetOrderResponse getOrder(RequestContext ctx, GetOrderRequest request)
@@ -51,7 +61,10 @@ public class GetOrderService {
     }
     findMissingSkus(ctx, rows, skuById);
 
-    var units = toUnits(rows, skuById, locationByReference, "to_pick".equals(order.getStatus()));
+    var imagesByGame = findImages(ctx, rows, skuById);
+    var units =
+        toUnits(
+            rows, skuById, locationByReference, imagesByGame, "to_pick".equals(order.getStatus()));
     return new GetOrderResponse(
         order.getOrderId(),
         OrderState.valueOf(order.getStatus().toUpperCase(Locale.ROOT)),
@@ -121,6 +134,35 @@ public class GetOrderService {
     }
   }
 
+  private Map<String, Map<String, ImageUrls>> findImages(
+      RequestContext ctx, List<OrderRowItem> rows, Map<String, Sku> skuById)
+      throws ServiceException {
+    var idsByGame = new LinkedHashMap<String, LinkedHashSet<String>>();
+    for (var row : rows) {
+      if (row.getAllocatedSequenceNumbers().isEmpty()) {
+        continue;
+      }
+      var sku = skuById.get(row.getSkuId());
+      idsByGame.computeIfAbsent(sku.game(), ignored -> new LinkedHashSet<>()).add(sku.externalId());
+    }
+    var imagesByGame = new HashMap<String, Map<String, ImageUrls>>();
+    for (var entry : idsByGame.entrySet()) {
+      var game = entry.getKey();
+      var externalIds = new ArrayList<>(entry.getValue());
+      var imagesById = new HashMap<String, ImageUrls>();
+      for (var start = 0; start < externalIds.size(); start += IMAGE_BATCH_SIZE) {
+        var batch =
+            externalIds.subList(start, Math.min(start + IMAGE_BATCH_SIZE, externalIds.size()));
+        var response = catalogService.findCardImages(ctx, new FindCardImagesRequest(game, batch));
+        for (var image : response.images()) {
+          imagesById.put(image.externalId(), image.imageUrls());
+        }
+      }
+      imagesByGame.put(game, imagesById);
+    }
+    return imagesByGame;
+  }
+
   private static List<OrderLine> toLines(List<OrderRowItem> rows, Map<String, Sku> skuById) {
     var lines = new ArrayList<OrderLine>();
     for (var row : rows) {
@@ -145,6 +187,7 @@ public class GetOrderService {
       List<OrderRowItem> rows,
       Map<String, Sku> skuById,
       Map<UnitReference, UnitLocation> locationByReference,
+      Map<String, Map<String, ImageUrls>> imagesByGame,
       boolean includeLocations) {
     var units = new ArrayList<OrderUnit>();
     for (var row : rows) {
@@ -162,6 +205,7 @@ public class GetOrderService {
                 location == null ? null : location.location(),
                 location == null ? null : location.currentLocation(),
                 sku.externalId(),
+                imagesByGame.get(sku.game()).get(sku.externalId()),
                 sku.name(),
                 sku.setCode(),
                 sku.setName(),

@@ -183,7 +183,6 @@ module "java_api" {
     get_catalog_card            = { path = "catalog/cards/{external_id}", method = "GET", lambda = "api" }
     find_catalog_alternatives   = { path = "catalog/cards/{external_id}/alternatives", method = "GET", lambda = "api" }
     find_catalog_cards          = { path = "catalog/cards", method = "GET", lambda = "api" }
-    find_card_images            = { path = "catalog/cardimages", method = "GET", lambda = "api" }
     find_photos                 = { path = "photos", method = "GET", lambda = "api" }
     get_games                   = { path = "games", method = "GET", lambda = "api" }
     get_fetchtcg_account        = { path = "fetchtcg/account", method = "GET", lambda = "api" }

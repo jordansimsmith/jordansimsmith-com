@@ -4,18 +4,23 @@ import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
+import com.jordansimsmith.tcginventory.catalog.client.CatalogService;
+import com.jordansimsmith.tcginventory.catalog.client.FindCardImagesRequest;
 import com.jordansimsmith.tcginventory.inventory.client.Condition;
 import com.jordansimsmith.tcginventory.inventory.client.GetSkuRequest;
 import com.jordansimsmith.tcginventory.inventory.client.GetSkuResponse;
 import com.jordansimsmith.tcginventory.inventory.client.Sku;
 import java.math.BigDecimal;
+import java.util.List;
 import javax.annotation.Nullable;
 
 public class GetSkuService {
   private final InventoryReadRepository inventoryRepository;
+  private final CatalogService catalogService;
 
-  public GetSkuService(InventoryReadRepository inventoryRepository) {
+  public GetSkuService(InventoryReadRepository inventoryRepository, CatalogService catalogService) {
     this.inventoryRepository = inventoryRepository;
+    this.catalogService = catalogService;
   }
 
   public GetSkuResponse getSku(RequestContext ctx, GetSkuRequest request) throws ServiceException {
@@ -26,7 +31,14 @@ public class GetSkuService {
     if (item == null) {
       throw new NotFoundException("Not Found");
     }
-    return new GetSkuResponse(toSku(item));
+    var images =
+        catalogService
+            .findCardImages(
+                ctx, new FindCardImagesRequest(item.getGame(), List.of(item.getExternalId())))
+            .images()
+            .getFirst()
+            .imageUrls();
+    return new GetSkuResponse(toSku(item), images);
   }
 
   private static Sku toSku(InventorySkuItem item) {

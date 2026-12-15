@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.queue.QueueClient;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
+import com.jordansimsmith.tcginventory.catalog.client.CatalogService;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
 import com.jordansimsmith.tcginventory.inventory.client.InventoryService;
 import com.jordansimsmith.tcginventory.listings.client.ListingService;
@@ -75,6 +76,7 @@ public class OrdersModule {
       @Named("tcgInventoryTableName") String tableName,
       ObjectMapper objectMapper,
       InventoryService inventoryService,
+      CatalogService catalogService,
       FetchTcgService fetchTcgService,
       ListingService listingService,
       OrderReadRepository orderReadRepository,
@@ -87,7 +89,8 @@ public class OrdersModule {
     var getOrderSettingsService = new GetOrderSettingsService(settingsRepository);
     var updateOrderSettingsService = new UpdateOrderSettingsService(settingsRepository);
     var findOrdersService = new FindOrdersService(orderReadRepository, objectMapper);
-    var getOrderService = new GetOrderService(orderReadRepository, inventoryService);
+    var getOrderService =
+        new GetOrderService(orderReadRepository, inventoryService, catalogService);
     var updateOrdersService =
         new UpdateOrdersService(
             orderReadRepository,

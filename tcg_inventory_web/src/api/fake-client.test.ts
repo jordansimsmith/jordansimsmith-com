@@ -298,39 +298,17 @@ describe('createFakeClient', () => {
     });
   });
 
-  it('returns units and resolves images independently for opaque catalog IDs', async () => {
+  it('returns SKU images alongside inventory details', async () => {
     const client = createFakeClient();
     const response = await client.findSkus({ game: 'mtg', search: 'sol ring' });
     const nmSku = response.skus.find((sku) => sku.condition === 'NM');
 
-    const detail = (await client.getSku(nmSku!.sku_id)).sku;
+    const { sku: detail, image_urls } = await client.getSku(nmSku!.sku_id);
     const units = await findAllUnits(client, detail.sku_id);
 
     expect(units.filter((unit) => unit.status === 'in_stock')).toHaveLength(6);
     expect(units.filter((unit) => unit.status === 'reserved')).toHaveLength(2);
-    await expect(
-      client.findCardImages({ game: 'mtg', external_ids: ['unknown/id'] }),
-    ).resolves.toMatchObject({
-      images: [
-        {
-          external_id: 'unknown/id',
-          image_urls: {
-            normal: expect.stringMatching(/^data:image\/svg\+xml/),
-          },
-        },
-      ],
-    });
-  });
-
-  it('generates fake card images for Magic and Pokémon IDs', async () => {
-    const client = createFakeClient();
-
-    await expect(
-      client.findCardImages({ game: 'mtg', external_ids: ['missing'] }),
-    ).resolves.toMatchObject({ images: [{ external_id: 'missing' }] });
-    await expect(
-      client.findCardImages({ game: 'pokemon', external_ids: ['283917'] }),
-    ).resolves.toMatchObject({ images: [{ external_id: '283917' }] });
+    expect(image_urls.normal).toMatch(/^data:image\/svg\+xml/);
   });
 
   it('returns units ascending with derived locations', async () => {
@@ -1655,7 +1633,8 @@ describe('createFakeClient orders', () => {
       const block = Math.floor(unit.sequence_number / 100);
       expect(unit.location).toBe(`A${block}-${unit.sequence_number % 100}`);
       expect(unit).not.toHaveProperty('external_source');
-      expect(unit).not.toHaveProperty('image_urls');
+      expect(unit.image_urls.small).toMatch(/^data:image\/svg\+xml/);
+      expect(unit.image_urls.normal).toMatch(/^data:image\/svg\+xml/);
       expect(unit.external_id).toBeTruthy();
       if (unit.game === 'mtg') {
         expect(unit.external_id).toMatch(/^[0-9a-f-]{36}$/);

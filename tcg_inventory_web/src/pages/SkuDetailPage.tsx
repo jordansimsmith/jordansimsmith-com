@@ -19,7 +19,7 @@ import { RemoveUnitModal } from '../components/RemoveUnitModal';
 import { EditConditionModal } from '../components/EditConditionModal';
 import { apiClient } from '../api/client';
 import { useGames } from '../GamesProvider';
-import type { Condition, Sku, SkuUnit } from '../api/client';
+import type { Condition, GetSkuResponse, SkuUnit } from '../api/client';
 import classes from './SkuDetailPage.module.css';
 
 const CARD_IMAGE_FALLBACK =
@@ -73,12 +73,10 @@ export function SkuDetailPage() {
   const { getFinish } = useGames();
   const { skuId } = useParams<{ skuId: string }>();
   const navigate = useNavigate();
-  const [sku, setSku] = useState<Sku | null>(null);
+  const [detail, setDetail] = useState<GetSkuResponse | null>(null);
+  const sku = detail?.sku ?? null;
   const [units, setUnits] = useState<SkuUnit[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
-  const [cardImage, setCardImage] = useState<string | null>(null);
-  const [cardImageLoading, setCardImageLoading] = useState(false);
-  const [cardImageError, setCardImageError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [unitsLoading, setUnitsLoading] = useState(true);
@@ -95,11 +93,11 @@ export function SkuDetailPage() {
     const fetchSku = async () => {
       setLoading(true);
       setError(null);
-      setSku(null);
+      setDetail(null);
       try {
         const response = await apiClient.getSku(skuId);
         if (!cancelled) {
-          setSku(response.sku);
+          setDetail(response);
         }
       } catch (e) {
         if (!cancelled) {
@@ -152,41 +150,6 @@ export function SkuDetailPage() {
       cancelled = true;
     };
   }, [skuId]);
-
-  useEffect(() => {
-    if (!sku) {
-      return;
-    }
-    let cancelled = false;
-    setCardImage(null);
-    setCardImageError(null);
-    setCardImageLoading(true);
-    const fetchCardImage = async () => {
-      try {
-        const response = await apiClient.findCardImages({
-          game: sku.game,
-          external_ids: [sku.external_id],
-        });
-        if (!cancelled) {
-          setCardImage(response.images[0].image_urls.normal);
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setCardImageError(
-            e instanceof Error ? e.message : 'Failed to load card image',
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setCardImageLoading(false);
-        }
-      }
-    };
-    fetchCardImage();
-    return () => {
-      cancelled = true;
-    };
-  }, [sku?.game, sku?.external_id]);
 
   const handleRemoveConfirm = async (reason: string) => {
     if (!sku || !removingUnit) {
@@ -298,26 +261,17 @@ export function SkuDetailPage() {
               <Box className={classes.overview}>
                 <Stack className={classes.cardImage} gap="xs">
                   <Box className={classes.cardImageFrame}>
-                    {cardImageLoading ? (
-                      <Skeleton w="100%" h="100%" />
-                    ) : (
-                      <Image
-                        src={cardImage ?? CARD_IMAGE_FALLBACK}
-                        fallbackSrc={CARD_IMAGE_FALLBACK}
-                        alt={sku.name}
-                        w="100%"
-                        h="100%"
-                        fit="contain"
-                        style={{ aspectRatio: CARD_IMAGE_ASPECT_RATIO }}
-                        radius="sm"
-                      />
-                    )}
+                    <Image
+                      src={detail!.image_urls.normal ?? CARD_IMAGE_FALLBACK}
+                      fallbackSrc={CARD_IMAGE_FALLBACK}
+                      alt={sku.name}
+                      w="100%"
+                      h="100%"
+                      fit="contain"
+                      style={{ aspectRatio: CARD_IMAGE_ASPECT_RATIO }}
+                      radius="sm"
+                    />
                   </Box>
-                  {cardImageError && (
-                    <Text size="xs" c="red">
-                      {cardImageError}
-                    </Text>
-                  )}
                 </Stack>
                 <Stack gap="md" className={classes.overviewDetails}>
                   <div className={classes.attributes}>

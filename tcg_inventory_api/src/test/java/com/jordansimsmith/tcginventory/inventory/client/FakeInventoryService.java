@@ -5,6 +5,7 @@ import com.jordansimsmith.service.ConflictException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
+import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
 import java.math.BigDecimal;
@@ -369,7 +370,8 @@ public class FakeInventoryService implements InventoryService {
     if (sku == null) {
       throw new NotFoundException("Not Found");
     }
-    return new GetSkuResponse(sku);
+    return new GetSkuResponse(
+        sku, new ImageUrls("small/" + sku.externalId(), "normal/" + sku.externalId()));
   }
 
   @Override

@@ -19,6 +19,7 @@ import com.jordansimsmith.queue.QueueClient;
 import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
+import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
 import com.jordansimsmith.tcginventory.inventory.client.Condition;
 import com.jordansimsmith.tcginventory.inventory.client.FakeInventoryService;
@@ -628,7 +629,9 @@ class RepricingServiceIntegrationTest {
         .thenAnswer(
             invocation -> {
               var request = (GetSkuRequest) invocation.getArgument(1);
-              return new GetSkuResponse(request.skuId().equals(first.skuId()) ? first : second);
+              return new GetSkuResponse(
+                  request.skuId().equals(first.skuId()) ? first : second,
+                  new ImageUrls("small/" + request.skuId(), "normal/" + request.skuId()));
             });
     when(inventory.findUnits(any(), any()))
         .thenAnswer(
@@ -728,7 +731,10 @@ class RepricingServiceIntegrationTest {
     var sku = sku("mtg#scryfall#card-1#normal#NM", "card-1");
     when(inventory.findSkus(any(), any()))
         .thenReturn(new FindSkusResponse(List.of(sku), "opaque-next"));
-    when(inventory.getSku(any(), any())).thenReturn(new GetSkuResponse(sku));
+    when(inventory.getSku(any(), any()))
+        .thenReturn(
+            new GetSkuResponse(
+                sku, new ImageUrls("small/" + sku.externalId(), "normal/" + sku.externalId())));
     when(inventory.findUnits(any(), any())).thenReturn(new FindUnitsResponse(List.of(), null));
     var queue = mock(QueueClient.class);
     var handler =
@@ -755,7 +761,10 @@ class RepricingServiceIntegrationTest {
     var sku = sku("mtg#scryfall#card-1#normal#NM", "card-1");
     when(inventory.findSkus(any(), any()))
         .thenReturn(new FindSkusResponse(List.of(sku), "opaque-next"));
-    when(inventory.getSku(any(), any())).thenReturn(new GetSkuResponse(sku));
+    when(inventory.getSku(any(), any()))
+        .thenReturn(
+            new GetSkuResponse(
+                sku, new ImageUrls("small/" + sku.externalId(), "normal/" + sku.externalId())));
     when(inventory.findUnits(any(), any())).thenReturn(new FindUnitsResponse(List.of(), null));
     var failure = new IllegalStateException("dispatch failed");
     var queue = mock(QueueClient.class);

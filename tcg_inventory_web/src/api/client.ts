@@ -107,6 +107,7 @@ export interface SkuUnit {
 
 export interface GetSkuResponse {
   sku: Sku;
+  image_urls: ImageUrls;
 }
 
 export interface FindUnitsRequest {
@@ -322,18 +323,6 @@ export interface ImageUrls {
   normal: string | null;
 }
 
-export interface FindCardImagesRequest {
-  game: GameId;
-  external_ids: string[];
-}
-
-export interface FindCardImagesResponse {
-  images: Array<{
-    external_id: string;
-    image_urls: ImageUrls;
-  }>;
-}
-
 export interface FindCardAlternativesResponse {
   cards: CatalogCard[];
   next_continuation: string | null;
@@ -429,6 +418,7 @@ export interface OrderUnit {
   location: string | null;
   current_location: string | null;
   external_id: string;
+  image_urls: ImageUrls;
   name: string;
   set_code: string | null;
   set_name: string;
@@ -616,9 +606,6 @@ export interface ApiClient {
   findScans(params?: FindScansParams): Promise<FindScansResponse>;
   getScan(scanId: string): Promise<ScanDetail>;
   getCard(request: GetCardRequest): Promise<GetCardResponse>;
-  findCardImages(
-    request: FindCardImagesRequest,
-  ): Promise<FindCardImagesResponse>;
   findCardAlternatives(
     params: FindCardAlternativesRequest,
   ): Promise<FindCardAlternativesResponse>;

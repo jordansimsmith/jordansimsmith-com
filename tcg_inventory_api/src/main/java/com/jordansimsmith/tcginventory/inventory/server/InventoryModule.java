@@ -3,6 +3,7 @@ package com.jordansimsmith.tcginventory.inventory.server;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
+import com.jordansimsmith.tcginventory.catalog.client.CatalogService;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.tcginventory.inventory.client.CreateUnitRequest;
 import com.jordansimsmith.tcginventory.inventory.client.CreateUnitResponse;
@@ -51,14 +52,15 @@ public class InventoryModule {
       ObjectMapper objectMapper,
       Clock clock,
       UlidGenerator ulidGenerator,
-      GamesService gamesService) {
+      GamesService gamesService,
+      CatalogService catalogService) {
     DynamoDbTable<InventorySkuItem> skuTable =
         dynamoDb.table(tableName, TableSchema.fromBean(InventorySkuItem.class));
     DynamoDbTable<InventoryUnitItem> unitTable =
         dynamoDb.table(tableName, TableSchema.fromBean(InventoryUnitItem.class));
     var inventoryRepository = new InventoryReadRepository(skuTable, unitTable);
     var findSkusService = new FindSkusService(inventoryRepository, objectMapper);
-    var getSkuService = new GetSkuService(inventoryRepository);
+    var getSkuService = new GetSkuService(inventoryRepository, catalogService);
     var getUnitService = new GetUnitService(inventoryRepository);
     var findUnitsService = new FindUnitsService(inventoryRepository, objectMapper);
     var findUnitLocationsService = new FindUnitLocationsService(inventoryRepository);

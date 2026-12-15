@@ -1,6 +1,7 @@
 package com.jordansimsmith.tcginventory.orders.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import javax.annotation.Nullable;
 
 public record OrderUnit(
@@ -9,6 +10,7 @@ public record OrderUnit(
     @JsonProperty("location") @Nullable String location,
     @JsonProperty("current_location") @Nullable String currentLocation,
     @JsonProperty("external_id") String externalId,
+    @JsonProperty("image_urls") ImageUrls imageUrls,
     @JsonProperty("name") String name,
     @JsonProperty("set_code") @Nullable String setCode,
     @JsonProperty("set_name") String setName,

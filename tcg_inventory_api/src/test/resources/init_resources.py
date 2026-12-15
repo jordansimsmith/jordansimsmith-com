@@ -309,7 +309,6 @@ root_resources = {
 
 child_resources = {
     "catalog_cards": {"parent": "catalog", "path": "cards"},
-    "catalog_cardimages": {"parent": "catalog", "path": "cardimages"},
     "fetchtcg_account": {"parent": "fetchtcg", "path": "account"},
     "fetchtcg_credentials": {"parent": "fetchtcg", "path": "credentials"},
     "catalog_card_detail": {"parent": "catalog_cards", "path": "{external_id}"},
@@ -349,10 +348,6 @@ endpoints = {
     },
     "find_catalog_cards": {
         "resource": "catalog_cards",
-        "method": "GET",
-    },
-    "find_card_images": {
-        "resource": "catalog_cardimages",
         "method": "GET",
     },
     "find_photos": {

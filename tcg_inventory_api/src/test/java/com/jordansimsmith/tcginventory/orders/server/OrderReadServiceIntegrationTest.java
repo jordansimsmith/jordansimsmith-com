@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -14,6 +15,9 @@ import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.RequestContext;
+import com.jordansimsmith.tcginventory.catalog.client.FakeCatalogService;
+import com.jordansimsmith.tcginventory.catalog.client.FindCardImagesRequest;
+import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.inventory.client.Condition;
 import com.jordansimsmith.tcginventory.inventory.client.FindUnitLocationsRequest;
 import com.jordansimsmith.tcginventory.inventory.client.FindUnitLocationsResponse;
@@ -32,6 +36,7 @@ import com.jordansimsmith.tcginventory.orders.client.OrderSummary;
 import com.jordansimsmith.tcginventory.orders.client.OrderSummaryRow;
 import com.jordansimsmith.tcginventory.orders.client.OrderUnit;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,6 +62,7 @@ class OrderReadServiceIntegrationTest {
   private InventoryService inventoryService;
   private FindOrdersService service;
   private GetOrderService getOrderService;
+  private FakeCatalogService catalogService;
 
   @BeforeAll
   static void setUpBeforeClass() {
@@ -76,8 +82,10 @@ class OrderReadServiceIntegrationTest {
     DynamoDbUtils.reset(dynamoDbClient);
     service = new FindOrdersService(new OrderReadRepository(orderTable, rowTable), objectMapper);
     inventoryService = mock(InventoryService.class);
+    catalogService = spy(new FakeCatalogService());
     getOrderService =
-        new GetOrderService(new OrderReadRepository(orderTable, rowTable), inventoryService);
+        new GetOrderService(
+            new OrderReadRepository(orderTable, rowTable), inventoryService, catalogService);
   }
 
   @Test
@@ -244,8 +252,21 @@ class OrderReadServiceIntegrationTest {
     assertThat(response.units())
         .containsExactly(
             new OrderUnit(
-                "mtg", 7, "A0-7", "A0-6", "card-a", "Card A", "set", "Set", "1", "normal", "NM",
-                "3.00", null, null));
+                "mtg",
+                7,
+                "A0-7",
+                "A0-6",
+                "card-a",
+                new ImageUrls("small/card-a", "normal/card-a"),
+                "Card A",
+                "set",
+                "Set",
+                "1",
+                "normal",
+                "NM",
+                "3.00",
+                null,
+                null));
   }
 
   @Test
@@ -254,7 +275,9 @@ class OrderReadServiceIntegrationTest {
     rowTable.putItem(row("alice", "42", 0, "sku-a", 1, "3.00", "3.50", List.of(7)));
     var sku = sku("sku-a");
     when(inventoryService.getSku(new RequestContext("alice"), new GetSkuRequest("sku-a")))
-        .thenReturn(new GetSkuResponse(sku));
+        .thenReturn(
+            new GetSkuResponse(
+                sku, new ImageUrls("small/" + sku.externalId(), "normal/" + sku.externalId())));
 
     var response = getOrderService.getOrder(new RequestContext("alice"), new GetOrderRequest("42"));
 
@@ -281,6 +304,65 @@ class OrderReadServiceIntegrationTest {
             () -> getOrderService.getOrder(new RequestContext("alice"), new GetOrderRequest("42")))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("order allocation has no physical location");
+  }
+
+  @Test
+  void getOrderShouldIncludeImagesInBatchesGroupedByGameWithoutDuplicateIds() throws Exception {
+    // arrange
+    var context = new RequestContext("alice");
+    orderTable.putItem(order("alice", "images", "fulfilled", "PICKUP", null, 103, 1700000000));
+    var externalIds = new ArrayList<String>();
+    for (var index = 0; index < 103; index++) {
+      var game = index == 102 ? "pokemon" : "mtg";
+      var externalId = "card-" + (index < 101 ? index : 0);
+      var skuId = "sku-" + index;
+      var sku =
+          new Sku(
+              skuId,
+              game,
+              externalId,
+              "Card",
+              "set",
+              "Set",
+              "1",
+              "normal",
+              Condition.NM,
+              null,
+              null,
+              1,
+              1);
+      var images = new ImageUrls(game + "/small/" + externalId, game + "/normal/" + externalId);
+      catalogService.seedCardImages(game, externalId, images);
+      when(inventoryService.getSku(context, new GetSkuRequest(skuId)))
+          .thenReturn(new GetSkuResponse(sku, images));
+      rowTable.putItem(row("alice", "images", index, skuId, 1, null, null, List.of(index)));
+      if (index < 101) {
+        externalIds.add(externalId);
+      }
+    }
+
+    // act
+    var response = getOrderService.getOrder(context, new GetOrderRequest("images"));
+
+    // assert
+    assertThat(response.units()).hasSize(103);
+    for (var unit : response.units()) {
+      assertThat(unit.imageUrls())
+          .isEqualTo(
+              new ImageUrls(
+                  unit.game() + "/small/" + unit.externalId(),
+                  unit.game() + "/normal/" + unit.externalId()));
+    }
+    verify(catalogService)
+        .findCardImages(context, new FindCardImagesRequest("mtg", externalIds.subList(0, 100)));
+    verify(catalogService)
+        .findCardImages(context, new FindCardImagesRequest("mtg", externalIds.subList(100, 101)));
+    verify(catalogService)
+        .findCardImages(context, new FindCardImagesRequest("pokemon", List.of("card-0")));
+    assertThat(catalogService.requestedImageIds()).hasSize(102);
+    var json = objectMapper.readTree(objectMapper.writeValueAsString(response));
+    assertThat(json.get("units").get(0).get("image_urls").get("small").asText())
+        .isEqualTo("mtg/small/card-0");
   }
 
   private static Sku sku(String id) {
