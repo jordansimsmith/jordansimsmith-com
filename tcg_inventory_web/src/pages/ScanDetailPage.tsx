@@ -123,9 +123,8 @@ export function ScanDetailPage() {
   const [deleteScanLoading, setDeleteScanLoading] = useState(false);
   const [deleteScanError, setDeleteScanError] = useState<string | null>(null);
   const [reviewMutationLoading, setReviewMutationLoading] = useState(false);
-  const [reviewSession, setReviewSession] = useState(false);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const confirmationPending = useRef(false);
-  const pollScan = useRef<(() => void) | null>(null);
 
   const deleteScan = async () => {
     if (!scanId || deleteScanLoading || reviewMutationLoading) {
@@ -172,9 +171,6 @@ export function ScanDetailPage() {
           return;
         }
         setScan(response);
-        if (response.status === 'reviewing') {
-          setReviewSession(true);
-        }
         setError(null);
         polling =
           response.status === 'identifying' || response.status === 'confirming';
@@ -193,18 +189,12 @@ export function ScanDetailPage() {
       }
     };
 
-    pollScan.current = () => {
-      clearTimeout(timer);
-      polling = true;
-      void poll();
-    };
     void poll();
     return () => {
       cancelled = true;
       clearTimeout(timer);
-      pollScan.current = null;
     };
-  }, [navigate, scanId]);
+  }, [navigate, scanId, refreshVersion]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -292,9 +282,9 @@ export function ScanDetailPage() {
                 </Group>
               }
             />
-            {scan.status === 'reviewing' ||
-            (scan.status === 'confirming' && reviewSession) ? (
+            {scan.status === 'reviewing' || scan.status === 'confirming' ? (
               <ScanReview
+                key={scan.scan_id}
                 scan={scan}
                 confirmationPending={scan.status === 'confirming'}
                 onDeleteRow={async (scanPosition) => {
@@ -315,11 +305,8 @@ export function ScanDetailPage() {
                     });
                     confirmationPending.current = true;
                     setScan({ ...scan, status: 'confirming' });
-                    pollScan.current?.();
-                  } catch (e) {
-                    pollScan.current?.();
-                    throw e;
                   } finally {
+                    setRefreshVersion((version) => version + 1);
                     setReviewMutationLoading(false);
                   }
                 }}

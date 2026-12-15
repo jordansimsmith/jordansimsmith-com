@@ -1228,7 +1228,12 @@ describe('createFakeClient scans', () => {
       const identified = await client.getScan(created.scan_id);
       expect(identified.status).toBe('reviewing');
       expect(identified.rows[0].suggestions).toEqual([
-        expect.objectContaining({ external_id: externalId, name: 'Charizard' }),
+        expect.objectContaining({
+          card: expect.objectContaining({
+            external_id: externalId,
+            name: 'Charizard',
+          }),
+        }),
       ]);
 
       await client.confirmScan(created.scan_id, {
@@ -1268,7 +1273,7 @@ describe('createFakeClient scans', () => {
       await client.identifyScan(created.scan_id);
       vi.advanceTimersByTime(1_000);
       const identified = await client.getScan(created.scan_id);
-      expect(identified.rows[0].suggestions[0]).toMatchObject({
+      expect(identified.rows[0].suggestions[0].card).toMatchObject({
         external_id: externalId,
       });
 
@@ -1319,7 +1324,12 @@ describe('createFakeClient scans', () => {
       // assert
       expect(identified.status).toBe('reviewing');
       expect(identified.rows[0].suggestions).toEqual([
-        expect.objectContaining({ external_id: externalId, name: 'Bulbasaur' }),
+        expect.objectContaining({
+          card: expect.objectContaining({
+            external_id: externalId,
+            name: 'Bulbasaur',
+          }),
+        }),
       ]);
       expect(imported.game).toBe('pokemon_cn');
       expect(imported.rows).toMatchObject([

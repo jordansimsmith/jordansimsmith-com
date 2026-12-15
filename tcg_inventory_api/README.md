@@ -29,6 +29,9 @@ lookup and appraisal use daily FetchTCG snapshots; existing inventory and
 imports keep their Scryfall or TCGplayer IDs and image URLs. Pokémon CSV intake
 remains disabled.
 
+Scan detail responses enrich each recognition suggestion with its score and the
+current catalog card, including images, set metadata, and available finishes.
+
 Simplified Chinese Pokémon (`pokemon_cn`) is also registered.
 
 ## Build and deployment

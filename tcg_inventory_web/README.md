@@ -91,8 +91,11 @@ bazel run //:apply -- --path tcg_inventory_web/infra
   visible during refresh.
 - **Keep keyboard and touch controls.** In inventory, `/` focuses the current
   game's search. In scan review, `j`/`k` move between rows, `n`/`N` cycle forward
-  and backward through identifier suggestions in descending score order, wrapping
-  at either end, and `h`/`l` move between the active suggestion's printings.
+  and backward through identifier suggestions supporting the scan's finish in
+  descending score order, wrapping at either end, and `h`/`l` move between the
+  active suggestion's printings.
+  Each row defaults to the highest-scoring suggestion supporting the scan's
+  finish, or the top suggestion if none support it.
   `/` focuses search, and `c` confirms the selected printing.
   Shortcuts pause while editing text. Use explicit buttons for deleting a row
   and confirming the whole scan.
@@ -117,7 +120,14 @@ These patterns were checked in the seeded app at 1440 px and 390 px.
 - **Review.** Place the scan, selected printing, and detail crops side by side
   on desktop. Below the comparison, show ranked identifier suggestions and
   their other printings in separate horizontal selectors. Keep the active
-  suggestion highlighted while browsing its printings. On phones, stack the comparison panels, use a horizontal card
+  suggestion highlighted while browsing its printings. Scan suggestions include
+  catalog cards, so names, images, finishes, and the default selection are available
+  with the scan response. Suggestions are immediately available for review. Load
+  the first page of printings for all suggestions together when opening a row;
+  printing lookups do not block selection or confirmation. Switching suggestions,
+  printings, and revisiting rows uses local state. Pagination and manual search
+  fetch data as needed. Show printing lookup errors alongside the available choices.
+  On phones, stack the comparison panels, use a horizontal card
   selector, and keep match actions in a fixed bottom bar. Keep condition,
   decision, and photo controls with each import row and confirmation below.
   [Scan review](src/components/ScanReview.tsx) ·

@@ -60,7 +60,6 @@ import type {
   ScanRowUpload,
   ScanRowStatus,
   ScanStatus,
-  ScanSuggestion,
   ScanSummary,
   OrderSettingsResponse,
   GetSkuResponse,
@@ -1361,6 +1360,12 @@ function toImportDetail(importRecord: FakeImport): ImportDetail {
 
 const SCAN_ROWS_PER_SECOND = 2;
 
+interface FakeScanSuggestion {
+  external_id: string;
+  name: string;
+  score: number;
+}
+
 interface FakeScanRow extends ScanFile {
   scan_position: number;
   uploaded: boolean;
@@ -1368,7 +1373,7 @@ interface FakeScanRow extends ScanFile {
   upload_headers: Record<string, string> | null;
   status: ScanRowStatus | null;
   needs_review: boolean;
-  suggestions: ScanSuggestion[];
+  suggestions: FakeScanSuggestion[];
   source_url: string | null;
   deleted: boolean;
 }
@@ -1399,7 +1404,7 @@ function scanSuggestion(
   externalId: string,
   name: string,
   score: number,
-): ScanSuggestion {
+): FakeScanSuggestion {
   return {
     external_id: externalId,
     name,
@@ -1413,7 +1418,7 @@ function createFakeScanRow(
   filename: string,
   uploaded: boolean,
   status: ScanRowStatus | null = null,
-  suggestions: ScanSuggestion[] = [],
+  suggestions: FakeScanSuggestion[] = [],
 ): FakeScanRow {
   return {
     scan_position: scanPosition,
@@ -1663,7 +1668,7 @@ function toScanRowUpload(row: FakeScanRow): ScanRowUpload {
   };
 }
 
-function toScanRow(row: FakeScanRow): ScanRow {
+function toScanRow(game: GameId, row: FakeScanRow): ScanRow {
   return {
     scan_position: row.scan_position,
     filename: row.filename,
@@ -1671,7 +1676,17 @@ function toScanRow(row: FakeScanRow): ScanRow {
     uploaded: row.uploaded,
     status: row.status,
     needs_review: row.needs_review,
-    suggestions: row.suggestions.map((suggestion) => ({ ...suggestion })),
+    suggestions: row.suggestions.map((suggestion) => {
+      const card = FAKE_CATALOG_CARDS.find(
+        (candidate) =>
+          candidate.game === game &&
+          candidate.external_id === suggestion.external_id,
+      );
+      if (!card) {
+        throw new Error('card not found');
+      }
+      return { score: suggestion.score, card: copyCatalogCard(card) };
+    }),
     source_url: row.source_url,
   };
 }
@@ -1680,7 +1695,7 @@ function toScanDetail(scan: FakeScan): ScanDetail {
   progressFakeScan(scan);
   return {
     ...toScanSummary(scan),
-    rows: activeScanRows(scan).map(toScanRow),
+    rows: activeScanRows(scan).map((row) => toScanRow(scan.game, row)),
   };
 }
 

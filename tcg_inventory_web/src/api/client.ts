@@ -246,9 +246,8 @@ export type ScanStatus =
 export type ScanRowStatus = 'suggested' | 'needs_review';
 
 export interface ScanSuggestion {
-  external_id: string;
-  name: string;
   score: number;
+  card: CatalogCard;
 }
 
 export interface ScanFile {

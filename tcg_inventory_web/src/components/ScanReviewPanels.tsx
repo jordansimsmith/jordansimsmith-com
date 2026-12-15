@@ -8,7 +8,6 @@ import {
   Group,
   Image,
   Paper,
-  Skeleton,
   Stack,
   Text,
   TextInput,
@@ -43,8 +42,6 @@ interface ScanReviewPanelsProps {
   selectedIndex: number;
   rowCount: number;
   suggestions: ScanSuggestion[];
-  suggestionCards: ReadonlyMap<string, CatalogCard>;
-  suggestionErrors: ReadonlyMap<string, string>;
   suggestionIndex: number;
   selection: ReviewSelection | undefined;
   products: CatalogCard[];
@@ -62,7 +59,6 @@ interface ScanReviewPanelsProps {
   searchResults: CatalogCard[];
   searching: boolean;
   searchError: string | null;
-  searchSelectionLoading: boolean;
   onMoveRow: (change: number) => void;
   onMoveSuggestion: (change: number) => void;
   onChooseSuggestion: (index: number) => void;
@@ -73,7 +69,6 @@ interface ScanReviewPanelsProps {
   onSearchResult: (card: CatalogCard) => void;
   onConfirm: () => void;
   onDelete: () => void;
-  deleteDisabled: boolean;
   controlsDisabled: boolean;
 }
 
@@ -237,8 +232,6 @@ export function ScanReviewPanels({
   selectedIndex,
   rowCount,
   suggestions,
-  suggestionCards,
-  suggestionErrors,
   suggestionIndex,
   selection,
   products,
@@ -256,7 +249,6 @@ export function ScanReviewPanels({
   searchResults,
   searching,
   searchError,
-  searchSelectionLoading,
   onMoveRow,
   onMoveSuggestion,
   onChooseSuggestion,
@@ -267,20 +259,20 @@ export function ScanReviewPanels({
   onSearchResult,
   onConfirm,
   onDelete,
-  deleteDisabled,
   controlsDisabled,
 }: ScanReviewPanelsProps) {
   const suggestion = suggestions[suggestionIndex];
   const suggestionCount = suggestions.length;
 
   const currentName =
-    selection?.card.name ?? suggestion?.name ?? 'Manual selection required';
+    selection?.card.name ??
+    suggestion?.card.name ??
+    'Manual selection required';
   const sourceImage = selectedRow.source_url;
   const candidateImage = selection?.card.image_urls.normal ?? null;
   const needsReview =
     selectedRow.needs_review ||
     suggestion === undefined ||
-    error !== undefined ||
     (selection !== undefined && !finishAvailable);
 
   function selectTopSearchResult(event: KeyboardEvent<HTMLInputElement>) {
@@ -329,6 +321,12 @@ export function ScanReviewPanels({
         )}
       </Paper>
 
+      {loading && (
+        <Text size="sm" c="dimmed" role="status">
+          Loading printings…
+        </Text>
+      )}
+
       <div
         className={`${classes.comparison} ${imageRegions.length === 0 ? classes.comparisonWithoutRegions : ''}`}
       >
@@ -356,14 +354,7 @@ export function ScanReviewPanels({
               Reference
             </Badge>
           </Group>
-          {loading && !selection ? (
-            <Skeleton height={420} radius="sm" />
-          ) : (
-            <ScanImage
-              image={candidateImage}
-              alt={`${currentName} reference`}
-            />
-          )}
+          <ScanImage image={candidateImage} alt={`${currentName} reference`} />
         </Paper>
         {imageRegions.length > 0 && (
           <Paper
@@ -437,44 +428,21 @@ export function ScanReviewPanels({
             aria-label="Identifier suggestions"
           >
             {suggestions.map((candidate, index) => {
-              const card = suggestionCards.get(candidate.external_id);
-              const error = suggestionErrors.get(candidate.external_id);
+              const card = candidate.card;
               return (
                 <button
                   type="button"
-                  key={candidate.external_id}
+                  key={card.external_id}
                   aria-pressed={index === suggestionIndex}
-                  aria-busy={!card && !error}
                   disabled={controlsDisabled}
                   className={`${classes.printingButton} ${index === suggestionIndex ? classes.printingButtonSelected : ''}`}
                   onClick={() => onChooseSuggestion(index)}
                 >
-                  {card ? (
-                    <ProductOption
-                      card={card}
-                      finishName={finishName}
-                      finishAvailable={card.available_finishes.includes(finish)}
-                    />
-                  ) : (
-                    <>
-                      <span
-                        className={classes.productThumbnailFallback}
-                        aria-hidden="true"
-                      >
-                        <IconPhoto size={16} />
-                      </span>
-                      <span className={classes.productOptionDetails}>
-                        <strong className={classes.productOptionName}>
-                          {candidate.name}
-                        </strong>
-                        {error ? (
-                          <small role="alert">{error}</small>
-                        ) : (
-                          <Skeleton height={12} width={90} />
-                        )}
-                      </span>
-                    </>
-                  )}
+                  <ProductOption
+                    card={card}
+                    finishName={finishName}
+                    finishAvailable={card.available_finishes.includes(finish)}
+                  />
                 </button>
               );
             })}
@@ -583,16 +551,11 @@ export function ScanReviewPanels({
             onKeyDown={selectTopSearchResult}
             placeholder="Search by card name or ID…"
             leftSection={<IconSearch size={16} />}
-            disabled={controlsDisabled || searchSelectionLoading}
+            disabled={controlsDisabled}
           />
           {searching && (
             <Text size="xs" c="dimmed">
               Searching catalog…
-            </Text>
-          )}
-          {searchSelectionLoading && (
-            <Text size="xs" c="dimmed">
-              Loading related printings…
             </Text>
           )}
           {searchError && (
@@ -615,7 +578,7 @@ export function ScanReviewPanels({
                   type="button"
                   key={card.external_id}
                   className={classes.searchResult}
-                  disabled={controlsDisabled || searchSelectionLoading}
+                  disabled={controlsDisabled}
                   onClick={() => onSearchResult(card)}
                 >
                   <ProductOption
@@ -664,7 +627,7 @@ export function ScanReviewPanels({
               color="red"
               variant="subtle"
               leftSection={<IconTrash size={16} />}
-              disabled={deleteDisabled || controlsDisabled}
+              disabled={controlsDisabled}
               title="Permanently delete this card and remove it from the physical stack"
               onClick={onDelete}
             >

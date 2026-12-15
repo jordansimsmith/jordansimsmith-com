@@ -89,8 +89,7 @@ function reviewableDetail(overrides: Partial<ScanDetail> = {}): ScanDetail {
       ...scanRow,
       suggestions: [
         {
-          external_id: suggestedProduct.external_id,
-          name: suggestedProduct.name,
+          card: suggestedProduct,
           score: 0.9,
         },
       ],
@@ -351,7 +350,9 @@ describe('ScanDetailPage', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(screen.getByText('Scan confirmation is in progress.')).toBeDefined();
+    expect(
+      screen.getByRole('region', { name: 'Scan confirmation' }),
+    ).toBeDefined();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);

@@ -66,6 +66,7 @@ public class ScansModule {
       Clock clock,
       UlidGenerator ulidGenerator,
       GamesService gamesService,
+      CatalogService catalogService,
       S3Client s3Client,
       S3Presigner s3Presigner,
       @Named("scanImagesBucket") String bucket,
@@ -81,7 +82,7 @@ public class ScansModule {
     var findScansService = new FindScansService(readRepository, objectMapper);
     var scanUploadVerifier = new ScanUploadVerifier(s3Client, bucket);
     var getScanService =
-        new GetScanService(readRepository, scanUploadVerifier, s3Presigner, bucket);
+        new GetScanService(readRepository, scanUploadVerifier, catalogService, s3Presigner, bucket);
     QueueClient<ScanMessage> scanQueue =
         SqsQueueClient.create(sqsClient, objectMapper, "tcg_inventory_scan_identification.fifo");
     var identifyScanService =

@@ -15,7 +15,6 @@ import type {
   CatalogCard,
   FindCardAlternativesResponse,
   Game,
-  GetCardResponse,
   ScanConfirmationRow,
   ScanDetail,
   ScanRow,
@@ -102,8 +101,7 @@ function row(overrides: Partial<ScanRow> = {}): ScanRow {
     needs_review: false,
     suggestions: [
       {
-        external_id: firstCard.external_id,
-        name: firstCard.name,
+        card: firstCard,
         score: 0.98,
       },
     ],
@@ -154,13 +152,10 @@ function renderReview(
 }
 
 function mockSuggestionLookup(
-  selectedCard = firstCard,
   alternatives: CatalogCard[] = [firstCard, secondCard],
   nextContinuation: string | null = null,
 ) {
-  const detail = vi
-    .spyOn(apiClient, 'getCard')
-    .mockResolvedValue({ card: selectedCard, fetchtcg_cards: {} });
+  const getCard = vi.spyOn(apiClient, 'getCard');
   const findAlternatives = vi
     .spyOn(apiClient, 'findCardAlternatives')
     .mockResolvedValue({
@@ -171,7 +166,7 @@ function mockSuggestionLookup(
     cards: [],
     next_continuation: null,
   });
-  return { detail, findAlternatives };
+  return { getCard, findAlternatives };
 }
 
 describe('ScanReview', () => {
@@ -181,7 +176,7 @@ describe('ScanReview', () => {
   });
 
   it('loads the exact suggestion and displays catalog metadata and configured regions', async () => {
-    const { detail, findAlternatives } = mockSuggestionLookup();
+    const { getCard, findAlternatives } = mockSuggestionLookup();
 
     renderReview(scan([row()]));
 
@@ -202,10 +197,7 @@ describe('ScanReview', () => {
     );
     expect(screen.getByText('Your scan · Set code')).toBeDefined();
     expect(screen.getByText('Reference · Set symbol')).toBeDefined();
-    expect(detail).toHaveBeenCalledWith({
-      game: 'mtg',
-      external_id: firstCard.external_id,
-    });
+    expect(getCard).not.toHaveBeenCalled();
     expect(findAlternatives).toHaveBeenCalledWith({
       game: 'mtg',
       external_id: firstCard.external_id,
@@ -214,12 +206,163 @@ describe('ScanReview', () => {
     expect(screen.queryByText(/scryfall/i)).toBeNull();
   });
 
-  it('keeps an exact suggestion selected when the scan finish is unavailable', async () => {
+  it.each([
+    { supportedIndices: [1, 2], expectedIndex: 1 },
+    { supportedIndices: [2], expectedIndex: 2 },
+    { supportedIndices: [], expectedIndex: 0 },
+  ])(
+    'loadSuggestedProductShouldSelectSuggestion$expectedIndexWhenSupportedIndicesAre$supportedIndices',
+    async ({ supportedIndices, expectedIndex }) => {
+      // arrange
+      const user = userEvent.setup();
+      const cards = [firstCard, secondCard, thirdCard].map(
+        (candidate, index) => ({
+          ...candidate,
+          available_finishes: supportedIndices.includes(index)
+            ? ['normal']
+            : ['foil'],
+        }),
+      );
+      const { getCard, findAlternatives } = mockSuggestionLookup();
+      findAlternatives.mockImplementation(async ({ external_id }) => ({
+        cards: cards.filter(
+          (candidate) => candidate.external_id === external_id,
+        ),
+        next_continuation: null,
+      }));
+
+      // act
+      renderReview(
+        scan([
+          row({
+            suggestions: [cards[2], cards[0], cards[1]].map((candidate) => ({
+              card: candidate,
+              score: 1 - cards.indexOf(candidate) * 0.1,
+            })),
+          }),
+          row({ scan_position: 2, filename: '002.jpg' }),
+        ]),
+      );
+
+      // assert
+      await waitFor(() =>
+        expect(findAlternatives).toHaveBeenCalledWith({
+          game: 'mtg',
+          external_id: cards[expectedIndex].external_id,
+          finish: 'normal',
+        }),
+      );
+      expect(
+        screen.getByText(`Suggestion ${expectedIndex + 1} of 3`),
+      ).toBeDefined();
+      expect(
+        screen.getByRole('button', { name: 'Confirm match' }),
+      ).toHaveProperty('disabled', supportedIndices.length === 0);
+
+      await user.click(
+        within(screen.getByLabelText('Identifier suggestions')).getByRole(
+          'button',
+          { name: /2X2.*#117/ },
+        ),
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Confirm match' }),
+        ).toHaveProperty('disabled', true),
+      );
+      await user.keyboard('jk');
+      expect(screen.getByText('Suggestion 1 of 3')).toBeDefined();
+      expect(screen.getByText('Normal unavailable')).toBeDefined();
+      expect(getCard).not.toHaveBeenCalled();
+    },
+  );
+
+  it('loadRowShouldAllowReviewWhilePrintingsArePending', async () => {
+    // arrange
+    const user = userEvent.setup();
+    const ineligibleCard = { ...firstCard, available_finishes: ['foil'] };
+    let resolveAlternatives!: (response: FindCardAlternativesResponse) => void;
+    const pendingAlternatives = new Promise<FindCardAlternativesResponse>(
+      (resolve) => {
+        resolveAlternatives = resolve;
+      },
+    );
+    const { getCard, findAlternatives } = mockSuggestionLookup();
+    findAlternatives.mockImplementation(async ({ external_id }) =>
+      external_id === firstCard.external_id
+        ? { cards: [ineligibleCard], next_continuation: null }
+        : pendingAlternatives,
+    );
+    renderReview(
+      scan([
+        row({
+          suggestions: [ineligibleCard, secondCard, thirdCard].map(
+            (candidate, index) => ({
+              card: candidate,
+              score: 1 - index * 0.1,
+            }),
+          ),
+        }),
+        row({
+          scan_position: 2,
+          filename: '002.jpg',
+          suggestions: [{ card: firstCard, score: 0.9 }],
+        }),
+      ]),
+    );
+
+    // assert
+    expect(screen.getByText('Suggestion 2 of 3')).toBeDefined();
+    expect(screen.getByText('Loading printings…')).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: 'Confirm match' }),
+    ).toHaveProperty('disabled', false);
+    expect(
+      screen.getByRole('textbox', { name: 'Search catalog cards' }),
+    ).toHaveProperty('disabled', false);
+    for (const button of within(
+      screen.getByLabelText('Identifier suggestions'),
+    ).getAllByRole('button')) {
+      expect(button).toHaveProperty('disabled', false);
+    }
+
+    // act
+    await user.keyboard('n');
+    expect(screen.getByText('Suggestion 3 of 3')).toBeDefined();
+    await user.keyboard('Nc');
+    expect(screen.getByText('Card 2 of 2')).toBeDefined();
+    await act(async () =>
+      resolveAlternatives({
+        cards: [secondCard, thirdCard],
+        next_continuation: null,
+      }),
+    );
+
+    // assert
+    expect(screen.getByText('Card 2 of 2')).toBeDefined();
+    expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
+    await user.keyboard('k');
+    expect(screen.getByText('Suggestion 2 of 3')).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: 'Match confirmed' }),
+    ).toBeDefined();
+    expect(
+      within(screen.getByLabelText('Printings'))
+        .getByRole('button', { name: /M11.*#149/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(getCard).not.toHaveBeenCalled();
+    expect(findAlternatives).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps an exact suggestion selected when no suggestion supports the scan finish', async () => {
     const user = userEvent.setup();
     const ineligibleCard = card('product-1', { available_finishes: ['foil'] });
-    mockSuggestionLookup(ineligibleCard, [secondCard]);
+    mockSuggestionLookup([secondCard]);
 
-    renderReview(scan([row()]));
+    renderReview(
+      scan([row({ suggestions: [{ card: ineligibleCard, score: 0.98 }] })]),
+    );
 
     expect(await screen.findByText('Normal unavailable')).toBeDefined();
     expect(screen.getAllByText('Double Masters 2022 · 2X2 #117')).toHaveLength(
@@ -244,12 +387,7 @@ describe('ScanReview', () => {
   it('moveSuggestionShouldCycleRankedSuggestionsAndPreservePrintingAndRowNavigation', async () => {
     // arrange
     const user = userEvent.setup();
-    const cards = [firstCard, secondCard, thirdCard];
-    const { detail, findAlternatives } = mockSuggestionLookup();
-    detail.mockImplementation(async ({ external_id }) => ({
-      card: cards.find((candidate) => candidate.external_id === external_id)!,
-      fetchtcg_cards: {},
-    }));
+    const { getCard, findAlternatives } = mockSuggestionLookup();
     findAlternatives.mockImplementation(async ({ external_id }) => ({
       cards:
         external_id === secondCard.external_id
@@ -262,8 +400,7 @@ describe('ScanReview', () => {
         row({
           suggestions: [thirdCard, firstCard, secondCard].map(
             (candidate, index) => ({
-              external_id: candidate.external_id,
-              name: candidate.name,
+              card: candidate,
               score: [0.6, 0.98, 0.8][index],
             }),
           ),
@@ -351,6 +488,7 @@ describe('ScanReview', () => {
     await user.keyboard('kn');
     expect(screen.getByText('Suggestion 1 of 3')).toBeDefined();
     expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
+    expect(getCard).not.toHaveBeenCalled();
     await waitFor(() =>
       expect(
         screen.getByRole('button', { name: 'Confirm match' }),
@@ -358,14 +496,70 @@ describe('ScanReview', () => {
     );
   });
 
+  it.each([
+    { supportedIndices: [1, 3], expectedIndices: [3, 1, 3, 1] },
+    { supportedIndices: [1], expectedIndices: [1, 1, 1, 1] },
+    { supportedIndices: [], expectedIndices: [0, 0, 0, 0] },
+  ])(
+    'moveSuggestionShouldCycleOnlyEligibleSuggestionsWhenSupportedIndicesAre$supportedIndices',
+    async ({ supportedIndices, expectedIndices }) => {
+      // arrange
+      const user = userEvent.setup();
+      const cards = Array.from({ length: 5 }, (_, index) =>
+        card(`product-${index + 1}`, {
+          collector_number: `${index + 1}`,
+          available_finishes: supportedIndices.includes(index)
+            ? ['normal']
+            : ['foil'],
+        }),
+      );
+      const { getCard, findAlternatives } = mockSuggestionLookup();
+      findAlternatives.mockImplementation(async ({ external_id }) => ({
+        cards: cards.filter(
+          (candidate) => candidate.external_id === external_id,
+        ),
+        next_continuation: null,
+      }));
+      renderReview(
+        scan([
+          row({
+            suggestions: [...cards].reverse().map((candidate) => ({
+              card: candidate,
+              score: 1 - cards.indexOf(candidate) * 0.1,
+            })),
+          }),
+        ]),
+      );
+      await screen.findByText(
+        supportedIndices.length === 0
+          ? 'Normal unavailable'
+          : 'Normal available',
+      );
+      if (supportedIndices.length === 1) {
+        await user.keyboard('c');
+      }
+
+      // act
+      for (const [index, shortcut] of ['n', 'n', 'N', 'N'].entries()) {
+        await user.keyboard(shortcut);
+
+        // assert
+        expect(
+          screen.getByText(`Suggestion ${expectedIndices[index] + 1} of 5`),
+        ).toBeDefined();
+        if (supportedIndices.length === 1) {
+          expect(screen.getByText('1 of 1 confirmed')).toBeDefined();
+        }
+      }
+      expect(findAlternatives).toHaveBeenCalledTimes(5);
+      expect(getCard).not.toHaveBeenCalled();
+    },
+  );
+
   it('chooseSuggestionShouldKeepItsHighlightWhileBrowsingPrintingsAndRestoreItsExactProduct', async () => {
     // arrange
     const user = userEvent.setup();
-    const { detail, findAlternatives } = mockSuggestionLookup();
-    detail.mockImplementation(async ({ external_id }) => ({
-      card: external_id === firstCard.external_id ? firstCard : secondCard,
-      fetchtcg_cards: {},
-    }));
+    const { getCard, findAlternatives } = mockSuggestionLookup();
     findAlternatives.mockImplementation(async ({ external_id }) => ({
       cards: external_id === firstCard.external_id ? [firstCard] : [thirdCard],
       next_continuation: null,
@@ -374,8 +568,7 @@ describe('ScanReview', () => {
       scan([
         row({
           suggestions: [firstCard, secondCard].map((candidate, index) => ({
-            external_id: candidate.external_id,
-            name: candidate.name,
+            card: candidate,
             score: 1 - index * 0.1,
           })),
         }),
@@ -421,140 +614,123 @@ describe('ScanReview', () => {
     );
     expect(screen.getByText('0 of 1 confirmed')).toBeDefined();
     expect(secondSuggestion.getAttribute('aria-pressed')).toBe('true');
-    expect(detail).toHaveBeenCalledTimes(2);
+    expect(getCard).not.toHaveBeenCalled();
   });
 
-  it('chooseSuggestionShouldShowLookupErrorsAndRetryWhenSelected', async () => {
+  it('loadRowShouldAllowSwitchingSuggestionsAfterPrintingLookupFails', async () => {
     // arrange
     const user = userEvent.setup();
-    const { detail } = mockSuggestionLookup();
-    detail.mockResolvedValueOnce({ card: firstCard, fetchtcg_cards: {} });
-    detail.mockRejectedValueOnce(new Error('Suggestion lookup unavailable'));
-    detail.mockResolvedValueOnce({ card: secondCard, fetchtcg_cards: {} });
+    const { getCard, findAlternatives } = mockSuggestionLookup();
+    findAlternatives.mockRejectedValueOnce(
+      new Error('Printing lookup unavailable'),
+    );
     renderReview(
       scan([
         row({
           suggestions: [firstCard, secondCard].map((candidate, index) => ({
-            external_id: candidate.external_id,
-            name: candidate.name,
+            card: candidate,
             score: 1 - index * 0.1,
           })),
         }),
       ]),
     );
-    const suggestions = within(screen.getByLabelText('Identifier suggestions'));
-    expect(await suggestions.findByRole('alert')).toHaveProperty(
+    expect(await screen.findByRole('alert')).toHaveProperty(
       'textContent',
-      'Suggestion lookup unavailable',
+      'Printing lookup unavailable',
     );
+    expect(
+      screen.getByRole('button', { name: 'Confirm match' }),
+    ).toHaveProperty('disabled', false);
 
     // act
-    await user.click(
-      suggestions.getByRole('button', {
-        name: /Suggestion lookup unavailable/,
-      }),
-    );
+    await user.keyboard('n');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.keyboard('N');
 
     // assert
-    const selected = await suggestions.findByRole('button', {
-      name: /M11.*#149/,
-    });
-    expect(selected.getAttribute('aria-pressed')).toBe('true');
-    expect(suggestions.queryByRole('alert')).toBeNull();
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Confirm match' }),
-      ).toHaveProperty('disabled', false),
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Printing lookup unavailable',
     );
-    expect(detail).toHaveBeenCalledTimes(3);
+    expect(
+      screen.queryByRole('button', { name: 'Retry loading card' }),
+    ).toBeNull();
+    expect(screen.getByText('Suggestion 1 of 2')).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: 'Confirm match' }),
+    ).toHaveProperty('disabled', false);
+    expect(getCard).not.toHaveBeenCalled();
+    expect(findAlternatives).toHaveBeenCalledTimes(2);
   });
 
-  it('moveSuggestionShouldIgnoreStaleCardAndAlternativesResponsesWhenSwitchingQuickly', async () => {
+  it('loadMoreProductsShouldCacheResponsesForTheirSuggestionWhileSwitching', async () => {
     // arrange
     const user = userEvent.setup();
-    let resolveCard!: (response: GetCardResponse) => void;
     let resolveAlternatives!: (response: FindCardAlternativesResponse) => void;
-    const pendingCard = new Promise<GetCardResponse>((resolve) => {
-      resolveCard = resolve;
-    });
     const pendingAlternatives = new Promise<FindCardAlternativesResponse>(
       (resolve) => {
         resolveAlternatives = resolve;
       },
     );
-    const { detail, findAlternatives } = mockSuggestionLookup();
-    detail.mockResolvedValueOnce({ card: firstCard, fetchtcg_cards: {} });
-    detail.mockReturnValueOnce(pendingCard);
-    detail.mockResolvedValueOnce({ card: thirdCard, fetchtcg_cards: {} });
-    findAlternatives.mockResolvedValueOnce({
-      cards: [firstCard],
-      next_continuation: null,
-    });
-    findAlternatives.mockReturnValueOnce(pendingAlternatives);
+    const cards = [firstCard, secondCard, thirdCard];
+    const { getCard, findAlternatives } = mockSuggestionLookup();
+    findAlternatives.mockImplementation(
+      async ({ external_id, continuation }) =>
+        continuation
+          ? pendingAlternatives
+          : {
+              cards: cards.filter(
+                (candidate) => candidate.external_id === external_id,
+              ),
+              next_continuation:
+                external_id === firstCard.external_id ? 'next-printings' : null,
+            },
+    );
     renderReview(
       scan([
         row({
-          suggestions: [firstCard, secondCard, thirdCard].map(
-            (candidate, index) => ({
-              external_id: candidate.external_id,
-              name: candidate.name,
-              score: 1 - index * 0.1,
-            }),
-          ),
+          suggestions: cards.map((candidate, index) => ({
+            card: candidate,
+            score: 1 - index * 0.1,
+          })),
         }),
       ]),
     );
-    await within(screen.getByLabelText('Printings')).findByRole('button', {
-      name: /2X2.*#117/,
-    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Load more printings' }),
+    );
 
     // act
-    await user.keyboard('nn');
-    await waitFor(() =>
-      expect(findAlternatives).toHaveBeenCalledWith({
-        game: 'mtg',
-        external_id: thirdCard.external_id,
-        finish: 'normal',
-      }),
-    );
+    await user.keyboard('n');
     await act(async () =>
-      resolveCard({ card: secondCard, fetchtcg_cards: {} }),
+      resolveAlternatives({ cards: [thirdCard], next_continuation: null }),
     );
 
     // assert
-    expect(screen.getByText('Suggestion 3 of 3')).toBeDefined();
+    const printings = within(screen.getByLabelText('Printings'));
+    expect(screen.getByText('Suggestion 2 of 3')).toBeDefined();
     expect(
-      within(screen.getByLabelText('Printings'))
-        .getByRole('button', { name: /STA.*#42/ })
+      printings
+        .getByRole('button', { name: /M11.*#149/ })
         .getAttribute('aria-pressed'),
     ).toBe('true');
-    expect(findAlternatives).not.toHaveBeenCalledWith({
-      game: 'mtg',
-      external_id: secondCard.external_id,
-      finish: 'normal',
-    });
-    await user.keyboard('n');
-    await within(screen.getByLabelText('Printings')).findByRole('button', {
-      name: /M11.*#149/,
-    });
-    await act(async () =>
-      resolveAlternatives({
-        cards: [thirdCard],
-        next_continuation: 'stale-page',
-      }),
-    );
+    expect(printings.queryByRole('button', { name: /STA.*#42/ })).toBeNull();
+    await user.keyboard('N');
     expect(screen.getByText('Suggestion 1 of 3')).toBeDefined();
-    expect(
-      within(screen.getByLabelText('Printings')).queryByRole('button', {
-        name: /STA.*#42/,
-      }),
-    ).toBeNull();
+    expect(printings.getByRole('button', { name: /STA.*#42/ })).toBeDefined();
     expect(
       screen.queryByRole('button', { name: 'Load more printings' }),
     ).toBeNull();
+    expect(getCard).not.toHaveBeenCalled();
+    expect(findAlternatives).toHaveBeenCalledTimes(4);
+    expect(findAlternatives).toHaveBeenLastCalledWith({
+      game: 'mtg',
+      external_id: firstCard.external_id,
+      finish: 'normal',
+      continuation: 'next-printings',
+    });
   });
 
-  it('moveSuggestionShouldFinishLoadingPrintingsWhenNavigatingAwayAndBack', async () => {
+  it('loadRowShouldCacheBackgroundLoadsWhenNavigatingAwayAndBack', async () => {
     // arrange
     const user = userEvent.setup();
     let resolveAlternatives!: (response: FindCardAlternativesResponse) => void;
@@ -563,63 +739,80 @@ describe('ScanReview', () => {
         resolveAlternatives = resolve;
       },
     );
-    const { detail, findAlternatives } = mockSuggestionLookup();
-    detail.mockResolvedValueOnce({ card: firstCard, fetchtcg_cards: {} });
-    detail.mockResolvedValueOnce({ card: secondCard, fetchtcg_cards: {} });
-    findAlternatives.mockResolvedValueOnce({
-      cards: [firstCard],
-      next_continuation: null,
-    });
-    findAlternatives.mockReturnValueOnce(pendingAlternatives);
+    const cards = [firstCard, secondCard, thirdCard];
+    const { getCard, findAlternatives } = mockSuggestionLookup();
+    findAlternatives.mockImplementation(async ({ external_id }) =>
+      external_id === secondCard.external_id
+        ? pendingAlternatives
+        : {
+            cards: cards.filter(
+              (candidate) => candidate.external_id === external_id,
+            ),
+            next_continuation: null,
+          },
+    );
     renderReview(
       scan([
         row({
           suggestions: [firstCard, secondCard].map((candidate, index) => ({
-            external_id: candidate.external_id,
-            name: candidate.name,
+            card: candidate,
             score: 1 - index * 0.1,
           })),
         }),
-        row({ scan_position: 2, filename: '002.jpg' }),
+        row({
+          scan_position: 2,
+          filename: '002.jpg',
+          suggestions: [
+            {
+              card: thirdCard,
+              score: 1,
+            },
+          ],
+        }),
       ]),
     );
-    await within(screen.getByLabelText('Printings')).findByRole('button', {
-      name: /2X2.*#117/,
-    });
+    expect(getCard).not.toHaveBeenCalled();
+    expect(findAlternatives).toHaveBeenCalledTimes(2);
 
     // act
-    await user.keyboard('n');
-    await within(screen.getByLabelText('Printings')).findByRole('button', {
-      name: /M11.*#149/,
-    });
-    await user.keyboard('jk');
+    await user.keyboard('j');
+    await screen.findByText('Normal available');
     await act(async () =>
       resolveAlternatives({
         cards: [secondCard, thirdCard],
         next_continuation: null,
       }),
     );
-    await user.keyboard('l');
 
     // assert
+    expect(screen.getByText('Card 2 of 2')).toBeDefined();
+    expect(
+      within(screen.getByLabelText('Printings'))
+        .getByRole('button', { name: /STA.*#42/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    await user.keyboard('knl');
     expect(screen.getByText('Suggestion 2 of 2')).toBeDefined();
     expect(
       within(screen.getByLabelText('Printings'))
         .getByRole('button', { name: /STA.*#42/ })
         .getAttribute('aria-pressed'),
     ).toBe('true');
+    await user.keyboard('jk');
+    expect(screen.getByText('Suggestion 2 of 2')).toBeDefined();
+    expect(getCard).not.toHaveBeenCalled();
+    expect(findAlternatives).toHaveBeenCalledTimes(3);
   });
 
   it('moveSuggestionShouldPauseShortcutsWhenEditingOrUsingModifiers', async () => {
     // arrange
     const user = userEvent.setup();
-    const { detail } = mockSuggestionLookup();
+    const { getCard } = mockSuggestionLookup();
     renderReview(
       scan([
         row({
           suggestions: [firstCard, secondCard].map((candidate, index) => ({
-            external_id: candidate.external_id,
-            name: candidate.name,
+            card: candidate,
             score: 1 - index * 0.1,
           })),
         }),
@@ -637,7 +830,7 @@ describe('ScanReview', () => {
 
     // assert
     expect(screen.getByText('Suggestion 1 of 2')).toBeDefined();
-    expect(detail).toHaveBeenCalledTimes(2);
+    expect(getCard).not.toHaveBeenCalled();
   });
 
   it.each([0, 1])(
@@ -645,7 +838,7 @@ describe('ScanReview', () => {
     async (count) => {
       // arrange
       const user = userEvent.setup();
-      const { detail } = mockSuggestionLookup();
+      const { getCard } = mockSuggestionLookup();
       renderReview(
         scan([row({ suggestions: row().suggestions.slice(0, count) })]),
       );
@@ -654,7 +847,7 @@ describe('ScanReview', () => {
       await user.keyboard('nN');
 
       // assert
-      expect(detail).toHaveBeenCalledTimes(count);
+      expect(getCard).not.toHaveBeenCalled();
       if (count === 0) {
         expect(
           screen.queryByRole('button', { name: 'Next suggestion' }),
@@ -764,11 +957,7 @@ describe('ScanReview', () => {
 
   it('loads more alternatives and keeps search to one page', async () => {
     const user = userEvent.setup();
-    mockSuggestionLookup(
-      firstCard,
-      [firstCard, secondCard],
-      'alternative-next',
-    );
+    mockSuggestionLookup([firstCard, secondCard], 'alternative-next');
     const findAlternatives = vi.spyOn(apiClient, 'findCardAlternatives');
     findAlternatives.mockResolvedValueOnce({
       cards: [firstCard, secondCard],
@@ -830,11 +1019,7 @@ describe('ScanReview', () => {
   it('preserves the confirmed selection and loaded printings when a continuation is invalid', async () => {
     // arrange
     const user = userEvent.setup();
-    mockSuggestionLookup(
-      firstCard,
-      [firstCard, secondCard],
-      'invalid-continuation',
-    );
+    mockSuggestionLookup([firstCard, secondCard], 'invalid-continuation');
     const findAlternatives = vi.spyOn(apiClient, 'findCardAlternatives');
     findAlternatives.mockResolvedValueOnce({
       cards: [firstCard, secondCard],
@@ -878,32 +1063,32 @@ describe('ScanReview', () => {
     ]);
   });
 
-  it('keeps a valid product selectable after related-printing lookup fails', async () => {
+  it('loadRowShouldKeepEmbeddedSuggestionConfirmableWhenPrintingLookupFails', async () => {
+    // arrange
     const user = userEvent.setup();
-    vi.spyOn(apiClient, 'getCard').mockResolvedValue({
-      card: firstCard,
-      fetchtcg_cards: {},
-    });
-    vi.spyOn(apiClient, 'findCardAlternatives').mockRejectedValue(
+    const { getCard, findAlternatives } = mockSuggestionLookup();
+    findAlternatives.mockRejectedValueOnce(
       new Error('catalog is temporarily unavailable'),
     );
-    vi.spyOn(apiClient, 'searchCards').mockResolvedValue({
-      cards: [],
-      next_continuation: null,
-    });
-
     renderReview(scan([row()]));
-
     expect(
       await screen.findByText('catalog is temporarily unavailable'),
     ).toBeDefined();
-    expect(screen.getAllByText('Double Masters 2022 · 2X2 #117')).toHaveLength(
-      3,
+    expect(
+      screen.getByRole('button', { name: 'Confirm match' }),
+    ).toHaveProperty('disabled', false);
+
+    // act
+    await user.keyboard('c');
+
+    // assert
+    expect(screen.getByRole('alert').textContent).toBe(
+      'catalog is temporarily unavailable',
     );
-    const confirm = screen.getByRole('button', { name: 'Confirm match' });
-    expect(confirm).toHaveProperty('disabled', false);
-    await user.click(confirm);
+    expect(screen.queryByRole('button', { name: /Retry/ })).toBeNull();
     expect(screen.getByText('1 of 1 confirmed')).toBeDefined();
+    expect(getCard).not.toHaveBeenCalled();
+    expect(findAlternatives).toHaveBeenCalledTimes(1);
   });
 
   it('clears search results when the selected row changes', async () => {
@@ -915,6 +1100,7 @@ describe('ScanReview', () => {
     });
 
     renderReview(scan([row(), row({ scan_position: 2, filename: '002.jpg' })]));
+    await screen.findByText('Normal available');
 
     const searchInput = screen.getByRole('textbox', {
       name: 'Search catalog cards',
@@ -934,11 +1120,77 @@ describe('ScanReview', () => {
     });
   });
 
+  it('searchShouldIgnoreResultsForAPreviouslySelectedRow', async () => {
+    // arrange
+    const user = userEvent.setup();
+    mockSuggestionLookup();
+    let resolveSearch!: (response: {
+      cards: CatalogCard[];
+      next_continuation: null;
+    }) => void;
+    const searchCards = vi.spyOn(apiClient, 'searchCards').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSearch = resolve;
+        }),
+    );
+    renderReview(scan([row(), row({ scan_position: 2, filename: '002.jpg' })]));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Search catalog cards' }),
+      'Archive',
+    );
+    await waitFor(() => expect(searchCards).toHaveBeenCalledTimes(1));
+
+    // act
+    await user.click(screen.getByRole('button', { name: 'Next scan card' }));
+    await act(async () =>
+      resolveSearch({ cards: [thirdCard], next_continuation: null }),
+    );
+
+    // assert
+    expect(screen.getByText('Card 2 of 2')).toBeDefined();
+    expect(screen.queryByLabelText('Catalog results')).toBeNull();
+    expect(screen.queryByText('Searching catalog…')).toBeNull();
+  });
+
+  it('deleteRowShouldIgnorePendingPrintingResultsForTheDeletedRow', async () => {
+    // arrange
+    const user = userEvent.setup();
+    let resolvePrintings!: (response: FindCardAlternativesResponse) => void;
+    const { findAlternatives } = mockSuggestionLookup();
+    findAlternatives.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePrintings = resolve;
+        }),
+    );
+    const { onDeleteRow } = renderReview(
+      scan([row(), row({ scan_position: 2, filename: '002.jpg' })]),
+    );
+
+    // act
+    await user.click(screen.getByRole('button', { name: 'Delete card' }));
+    await waitFor(() => expect(onDeleteRow).toHaveBeenCalledWith(1));
+    await act(async () =>
+      resolvePrintings({ cards: [thirdCard], next_continuation: null }),
+    );
+
+    // assert
+    expect(screen.getByText('Card 1 of 1')).toBeDefined();
+    expect(screen.getByAltText('Scanned 002.jpg')).toBeDefined();
+    expect(
+      within(screen.getByLabelText('Printings')).queryByRole('button', {
+        name: /STA.*#42/,
+      }),
+    ).toBeNull();
+    expect(screen.getByText('0 of 1 confirmed')).toBeDefined();
+  });
+
   it('shows a missing-image state and uses game-configured image regions', async () => {
     const noImage = card('product-1', {
       image_urls: { small: null, normal: null },
     });
-    mockSuggestionLookup(noImage, [noImage]);
+    mockSuggestionLookup([noImage]);
     const games: Game[] = [
       {
         ...REGISTERED_GAMES[0],
@@ -955,7 +1207,10 @@ describe('ScanReview', () => {
       },
     ];
 
-    renderReview(scan([row()]), { games });
+    renderReview(
+      scan([row({ suggestions: [{ card: noImage, score: 0.98 }] })]),
+      { games },
+    );
 
     expect(
       await screen.findByRole('img', {
@@ -974,18 +1229,11 @@ describe('ScanReview', () => {
       filename: '002.jpg',
       suggestions: [
         {
-          external_id: secondCard.external_id,
-          name: secondCard.name,
+          card: secondCard,
           score: 0.7,
         },
       ],
     });
-    vi.spyOn(apiClient, 'getCard').mockImplementation(
-      async ({ external_id }) => ({
-        card: external_id === firstCard.external_id ? firstCard : secondCard,
-        fetchtcg_cards: {},
-      }),
-    );
     vi.spyOn(apiClient, 'findCardAlternatives').mockImplementation(
       async ({ external_id }) => ({
         cards: [external_id === firstCard.external_id ? firstCard : secondCard],
@@ -997,7 +1245,7 @@ describe('ScanReview', () => {
       next_continuation: null,
     });
     const onConfirmScan = vi.fn().mockResolvedValue(undefined);
-    renderReview(scan([row(), secondRow]), { onConfirmScan });
+    renderReview(scan([secondRow, row()]), { onConfirmScan });
 
     await user.click(
       await screen.findByRole('button', { name: 'Confirm match' }),

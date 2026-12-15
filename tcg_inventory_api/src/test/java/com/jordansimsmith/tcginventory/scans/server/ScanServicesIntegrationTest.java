@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -22,6 +23,10 @@ import com.jordansimsmith.service.ConflictException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
+import com.jordansimsmith.tcginventory.catalog.client.Card;
+import com.jordansimsmith.tcginventory.catalog.client.FakeCatalogService;
+import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
+import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.games.client.Finish;
 import com.jordansimsmith.tcginventory.games.client.Game;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
@@ -41,6 +46,7 @@ import com.jordansimsmith.tcginventory.scans.client.ScanStatus;
 import com.jordansimsmith.tcginventory.scans.client.ScanSuggestion;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterAll;
@@ -83,6 +89,7 @@ class ScanServicesIntegrationTest {
 
   private FindScansService findScansService;
   private GetScanService getScanService;
+  private FakeCatalogService catalogService;
   private CreateScanService createScanService;
   private DeleteScanRowService deleteScanRowService;
   private DeleteScanService deleteScanService;
@@ -143,7 +150,9 @@ class ScanServicesIntegrationTest {
             scanTable, scanRowTable, dynamoDbClient, () -> CREATED_AT, TABLE_NAME);
     findScansService = new FindScansService(readRepository, objectMapper);
     var scanUploadVerifier = new ScanUploadVerifier(s3Client, BUCKET);
-    getScanService = new GetScanService(readRepository, scanUploadVerifier, s3Presigner, BUCKET);
+    catalogService = new FakeCatalogService();
+    getScanService =
+        new GetScanService(readRepository, scanUploadVerifier, catalogService, s3Presigner, BUCKET);
     identifyScanService =
         new IdentifyScanService(
             readRepository, scanMutationRepository, scanUploadVerifier, scanQueue);
@@ -525,6 +534,17 @@ class ScanServicesIntegrationTest {
   @Test
   void getScanShouldPreserveMetadataRetainedPositionsAndProjectPendingRows() throws Exception {
     // arrange
+    var card =
+        new Card(
+            "mtg",
+            "printing-1",
+            "Catalog name",
+            "set",
+            "Set name",
+            "1",
+            new ImageUrls("small.jpg", "normal.jpg"),
+            List.of("normal", "foil"));
+    catalogService.seedCard(card, Map.of());
     var scan = scan("alice", "scan-1", "reviewing", 8);
     scan.setImportId("import-1");
     scanTable.putItem(scan);
@@ -554,11 +574,78 @@ class ScanServicesIntegrationTest {
     assertThat(response.rows()).extracting("scanPosition").containsExactly(1, 5);
     assertThat(response.rows().getFirst().status()).isEqualTo(ScanRowStatus.SUGGESTED);
     assertThat(response.rows().getFirst().suggestions())
-        .containsExactly(new ScanSuggestion("printing-1", "Card name", 0.92));
+        .containsExactly(new ScanSuggestion(0.92, card));
     assertThat(response.rows().get(1).status()).isNull();
     assertThat(response.rows().get(1).needsReview()).isTrue();
     assertThat(response.rows().get(1).suggestions()).isEmpty();
     assertThat(response.rows()).allMatch(row -> row.sourceUrl() != null);
+    var json = objectMapper.readTree(objectMapper.writeValueAsString(response));
+    var suggestion = json.get("rows").get(0).get("suggestions").get(0);
+    assertThat(suggestion.get("score").asDouble()).isEqualTo(0.92);
+    assertThat(suggestion.get("card").get("external_id").asText()).isEqualTo("printing-1");
+    assertThat(suggestion.get("card").get("available_finishes").get(1).asText()).isEqualTo("foil");
+    assertThat(suggestion.has("external_id")).isFalse();
+  }
+
+  @Test
+  void getScanShouldRetrieveCatalogCardsForEverySuggestion() throws Exception {
+    // arrange
+    var ctx = new RequestContext("alice");
+    var scan = scan("alice", "scan-catalog", "reviewing", 2);
+    scan.setGame("pokemon_jp");
+    scanTable.putItem(scan);
+    var firstCard =
+        new Card(
+            "pokemon_jp",
+            "566488",
+            "Snorlax",
+            "SV2a",
+            "Pokémon 151",
+            "143/165",
+            new ImageUrls("small-1.jpg", "normal-1.jpg"),
+            List.of("normal"));
+    var secondCard =
+        new Card(
+            "pokemon_jp",
+            "566685",
+            "Snorlax (Poké Ball Pattern)",
+            "SV2a",
+            "Pokémon 151",
+            "143/165",
+            new ImageUrls("small-2.jpg", "normal-2.jpg"),
+            List.of("holofoil"));
+    catalogService.seedCard(firstCard, Map.of());
+    catalogService.seedCard(secondCard, Map.of());
+    var catalog = spy(catalogService);
+    var reads = new ScanReadRepository(scanTable, scanRowTable);
+    var service =
+        new GetScanService(
+            reads, new ScanUploadVerifier(s3Client, BUCKET), catalog, s3Presigner, BUCKET);
+    for (var position : List.of(1, 2)) {
+      var row = row("alice", "scan-catalog", position, "image-" + position, 10);
+      row.setSuggestions(
+          List.of(
+              ScanRowItem.ScanSuggestion.create(firstCard.externalId(), "Recognized name", 0.98),
+              ScanRowItem.ScanSuggestion.create(secondCard.externalId(), "Recognized name", 0.92)));
+      scanRowTable.putItem(row);
+    }
+
+    // act
+    var response = service.getScan(ctx, new GetScanRequest("scan-catalog"));
+
+    // assert
+    assertThat(response.rows())
+        .hasSize(2)
+        .allSatisfy(
+            row ->
+                assertThat(row.suggestions())
+                    .containsExactly(
+                        new ScanSuggestion(0.98, firstCard), new ScanSuggestion(0.92, secondCard)));
+    verify(catalog, times(2))
+        .getCard(ctx, new GetCardRequest("pokemon_jp", firstCard.externalId()));
+    verify(catalog, times(2))
+        .getCard(ctx, new GetCardRequest("pokemon_jp", secondCard.externalId()));
+    verifyNoMoreInteractions(catalog);
   }
 
   @Test
