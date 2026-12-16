@@ -23,9 +23,12 @@ import com.jordansimsmith.service.ConflictException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
+import com.jordansimsmith.service.ServiceUnavailableException;
 import com.jordansimsmith.tcginventory.catalog.client.Card;
+import com.jordansimsmith.tcginventory.catalog.client.CatalogService;
 import com.jordansimsmith.tcginventory.catalog.client.FakeCatalogService;
 import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
+import com.jordansimsmith.tcginventory.catalog.client.GetCardResponse;
 import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.games.client.Finish;
 import com.jordansimsmith.tcginventory.games.client.Game;
@@ -646,6 +649,91 @@ class ScanServicesIntegrationTest {
     verify(catalog, times(2))
         .getCard(ctx, new GetCardRequest("pokemon_jp", secondCard.externalId()));
     verifyNoMoreInteractions(catalog);
+  }
+
+  @Test
+  void getScanShouldRetainRowsAndAvailableSuggestionsWhenCatalogCardsAreMissing() throws Exception {
+    // arrange
+    putScan("alice", "missing-cards", "reviewing", 2);
+    var card =
+        new Card(
+            "mtg",
+            "available",
+            "Available card",
+            "set",
+            "Set name",
+            "1",
+            new ImageUrls("small.jpg", "normal.jpg"),
+            List.of("normal"));
+    var catalog = mock(CatalogService.class);
+    var ctx = new RequestContext("alice");
+    for (var externalId : List.of("missing-first", "missing-last", "missing")) {
+      when(catalog.getCard(ctx, new GetCardRequest("mtg", externalId)))
+          .thenThrow(new NotFoundException("card not found"));
+    }
+    when(catalog.getCard(ctx, new GetCardRequest("mtg", "available")))
+        .thenReturn(new GetCardResponse(card, Map.of()));
+    var service =
+        new GetScanService(
+            new ScanReadRepository(scanTable, scanRowTable),
+            new ScanUploadVerifier(s3Client, BUCKET),
+            catalog,
+            s3Presigner,
+            BUCKET);
+    var mixed = row("alice", "missing-cards", 1, "mixed.jpg", 10);
+    mixed.setStatus("suggested");
+    mixed.setSuggestions(
+        List.of(
+            ScanRowItem.ScanSuggestion.create("missing-first", "Missing card", 0.99),
+            ScanRowItem.ScanSuggestion.create("available", "Recognized name", 0.92),
+            ScanRowItem.ScanSuggestion.create("missing-last", "Missing card", 0.85)));
+    scanRowTable.putItem(mixed);
+    var missing = row("alice", "missing-cards", 2, "missing.jpg", 10);
+    missing.setStatus("suggested");
+    missing.setSuggestions(
+        List.of(ScanRowItem.ScanSuggestion.create("missing", "Missing card", 0.95)));
+    scanRowTable.putItem(missing);
+
+    // act
+    var response = service.getScan(ctx, new GetScanRequest("missing-cards"));
+
+    // assert
+    assertThat(response.rows()).extracting("scanPosition").containsExactly(1, 2);
+    assertThat(response.rows().getFirst().suggestions())
+        .containsExactly(new ScanSuggestion(0.92, card));
+    assertThat(response.rows().getFirst().status()).isEqualTo(ScanRowStatus.SUGGESTED);
+    assertThat(response.rows().get(1).suggestions()).isEmpty();
+    assertThat(response.rows().get(1).status()).isEqualTo(ScanRowStatus.NEEDS_REVIEW);
+    assertThat(response.rows().get(1).needsReview()).isTrue();
+    assertThat(response.rows()).allSatisfy(row -> assertThat(row.sourceUrl()).isNotBlank());
+    assertThat(scanRowTable.getItem(mixed).getSuggestions()).hasSize(3);
+    assertThat(scanRowTable.getItem(missing).getSuggestions()).hasSize(1);
+  }
+
+  @Test
+  void getScanShouldPropagateCatalogUnavailability() throws Exception {
+    // arrange
+    putScan("alice", "unavailable-catalog", "reviewing", 1);
+    var row = row("alice", "unavailable-catalog", 1, "card.jpg", 10);
+    row.setSuggestions(List.of(ScanRowItem.ScanSuggestion.create("printing", "Card", 0.95)));
+    scanRowTable.putItem(row);
+    var catalog = mock(CatalogService.class);
+    var failure = new ServiceUnavailableException("catalog is temporarily unavailable");
+    when(catalog.getCard(any(), any())).thenThrow(failure);
+    var service =
+        new GetScanService(
+            new ScanReadRepository(scanTable, scanRowTable),
+            new ScanUploadVerifier(s3Client, BUCKET),
+            catalog,
+            s3Presigner,
+            BUCKET);
+
+    // act / assert
+    assertThatThrownBy(
+            () ->
+                service.getScan(
+                    new RequestContext("alice"), new GetScanRequest("unavailable-catalog")))
+        .isSameAs(failure);
   }
 
   @Test

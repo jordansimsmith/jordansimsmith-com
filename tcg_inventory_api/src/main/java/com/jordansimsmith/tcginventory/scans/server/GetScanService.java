@@ -13,11 +13,15 @@ import com.jordansimsmith.tcginventory.scans.client.ScanRowStatus;
 import com.jordansimsmith.tcginventory.scans.client.ScanSuggestion;
 import java.util.ArrayList;
 import javax.annotation.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 public class GetScanService {
+  private static final Logger LOGGER = LoggerFactory.getLogger(GetScanService.class);
+
   private final ScanReadRepository scanRepository;
   private final ScanUploadVerifier scanUploadVerifier;
   private final CatalogService catalogService;
@@ -76,10 +80,23 @@ public class GetScanService {
     if (row.getSuggestions() != null) {
       for (var suggestion : row.getSuggestions()) {
         var externalId = suggestion.getExternalId();
-        var card =
-            catalogService.getCard(ctx, new GetCardRequest(scan.getGame(), externalId)).card();
-        suggestions.add(new ScanSuggestion(suggestion.getScore(), card));
+        try {
+          var card =
+              catalogService.getCard(ctx, new GetCardRequest(scan.getGame(), externalId)).card();
+          suggestions.add(new ScanSuggestion(suggestion.getScore(), card));
+        } catch (NotFoundException e) {
+          LOGGER.warn(
+              "scan suggestion missing from catalog: scan_id={} scan_position={} game={}"
+                  + " external_id={}",
+              scan.getScanId(),
+              row.getScanPosition(),
+              scan.getGame(),
+              externalId);
+        }
       }
+    }
+    if (status == ScanRowStatus.SUGGESTED && suggestions.isEmpty()) {
+      status = ScanRowStatus.NEEDS_REVIEW;
     }
     return new ScanRow(
         row.getScanPosition() == null ? 0 : row.getScanPosition(),
