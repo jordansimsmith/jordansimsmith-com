@@ -32,6 +32,8 @@ const REGISTERED_GAMES: Game[] = [
     csv_import_enabled: true,
     sifting_enabled: true,
     default_finish_id: 'normal',
+    scan_confirmation_name_keywords: [],
+    scan_confirmation_set_keywords: [],
     scan_review_image_regions: [],
     finishes: [
       { id: 'normal', display_name: 'Normal' },
@@ -186,6 +188,8 @@ describe('ScanPage', () => {
         csv_import_enabled: false,
         sifting_enabled: true,
         default_finish_id: 'normal',
+        scan_confirmation_name_keywords: [],
+        scan_confirmation_set_keywords: [],
         scan_review_image_regions: [],
         finishes: [
           { id: 'foil', display_name: 'Gloss A' },
@@ -200,6 +204,8 @@ describe('ScanPage', () => {
         csv_import_enabled: false,
         sifting_enabled: false,
         default_finish_id: 'etched',
+        scan_confirmation_name_keywords: [],
+        scan_confirmation_set_keywords: [],
         scan_review_image_regions: [],
         finishes: [
           { id: 'foil', display_name: 'Gloss B' },
@@ -256,6 +262,8 @@ describe('ScanPage', () => {
         { id: 'holofoil', display_name: 'Holofoil' },
         { id: 'reverse_holofoil', display_name: 'Reverse Holofoil' },
       ],
+      scan_confirmation_name_keywords: [],
+      scan_confirmation_set_keywords: [],
       scan_review_image_regions: [
         {
           id: 'set_and_number',

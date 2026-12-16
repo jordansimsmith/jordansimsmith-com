@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   Group,
+  Modal,
   Paper,
   Progress,
   Stack,
@@ -24,6 +25,7 @@ import type {
   ScanRow,
 } from '../api/client';
 import { useGames } from '../GamesProvider';
+import { findScanConfirmationWarnings } from '../domain/scan-confirmation-warnings';
 import classes from './ScanReview.module.css';
 import { ScanReviewPanels, type ReviewSelection } from './ScanReviewPanels';
 
@@ -174,6 +176,10 @@ export function ScanReview({
       .map((row) => createReviewRow(row, scan.finish)),
   );
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [pendingSpecialConfirmation, setPendingSpecialConfirmation] = useState<{
+    position: number;
+    externalId: string;
+  } | null>(null);
   const [operation, setOperation] = useState<{
     kind: 'delete' | 'confirm';
     pending: boolean;
@@ -220,6 +226,25 @@ export function ScanReview({
   const deleteError = operation?.kind === 'delete' ? operation.error : null;
   const canConfirm =
     rows.length > 0 && confirmedCount === rows.length && !controlsDisabled;
+  const confirmationWarnings = selectedSelection
+    ? findScanConfirmationWarnings(game, selectedSelection.card)
+    : [];
+  const specialConfirmationOpened =
+    pendingSpecialConfirmation !== null &&
+    pendingSpecialConfirmation.position === selectedPosition &&
+    pendingSpecialConfirmation.externalId ===
+      selectedSelection?.card.external_id &&
+    !controlsDisabled;
+
+  useEffect(() => {
+    setPendingSpecialConfirmation(null);
+  }, [selectedPosition, selectedSelection?.card.external_id, controlsDisabled]);
+
+  useEffect(() => {
+    if (!specialConfirmationOpened) {
+      rowRefs.current[selectedIndex]?.focus({ preventScroll: true });
+    }
+  }, [specialConfirmationOpened, selectedIndex]);
 
   const updateRow = useCallback(
     (position: number, update: (row: ReviewRow) => ReviewRow) => {
@@ -432,10 +457,19 @@ export function ScanReview({
     if (
       !selectedSelection ||
       selectedSelection.confirmed ||
-      !selectedFinishAvailable
+      !selectedFinishAvailable ||
+      controlsDisabled
     ) {
       return;
     }
+    if (confirmationWarnings.length > 0 && !specialConfirmationOpened) {
+      setPendingSpecialConfirmation({
+        position: selectedPosition!,
+        externalId: selectedSelection.card.external_id,
+      });
+      return;
+    }
+    setPendingSpecialConfirmation(null);
     updateRow(selectedPosition!, (row) => ({
       ...row,
       selection: { ...selectedSelection, confirmed: true },
@@ -492,6 +526,7 @@ export function ScanReview({
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        setPendingSpecialConfirmation(null);
         if (event.target instanceof HTMLElement) {
           event.target.blur();
         }
@@ -543,7 +578,9 @@ export function ScanReview({
           break;
         case 'c':
           event.preventDefault();
-          confirmCurrent();
+          if (!event.repeat) {
+            confirmCurrent();
+          }
           break;
       }
     }
@@ -726,6 +763,43 @@ export function ScanReview({
           {deleteError}
         </Text>
       )}
+      <Modal
+        opened={specialConfirmationOpened}
+        onClose={() => setPendingSpecialConfirmation(null)}
+        title="Confirm special printing"
+        returnFocus={false}
+        centered
+      >
+        <Stack gap="md">
+          <Text fw={600}>{selectedSelection?.card.name}</Text>
+          <Group gap="xs">
+            {confirmationWarnings.map((warning) => (
+              <Badge key={warning} color="yellow" variant="light">
+                {warning}
+              </Badge>
+            ))}
+          </Group>
+          <Text size="sm">
+            Check the treatment or stamp on your card. Matching the set and
+            number alone is not enough for this printing.
+          </Text>
+          <Text size="sm" c="dimmed">
+            Press C again to confirm, or Esc to go back.
+          </Text>
+          <Group justify="flex-end">
+            <Button
+              variant="default"
+              data-autofocus
+              onClick={() => setPendingSpecialConfirmation(null)}
+            >
+              Cancel
+            </Button>
+            <Button color="teal" onClick={confirmCurrent}>
+              Confirm special printing
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Stack>
   );
 }

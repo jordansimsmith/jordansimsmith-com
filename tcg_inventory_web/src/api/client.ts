@@ -29,6 +29,8 @@ export interface Game {
   default_finish_id: Finish;
   finishes: GameFinish[];
   scan_review_image_regions: ScanReviewImageRegion[];
+  scan_confirmation_name_keywords: string[];
+  scan_confirmation_set_keywords: string[];
 }
 
 export interface GamesResponse {

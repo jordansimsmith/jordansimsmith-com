@@ -54,6 +54,8 @@ class SiftServiceIntegrationTest {
           true,
           "normal",
           List.of(new Finish("normal", "Normal"), new Finish("foil", "Foil")),
+          List.of(),
+          List.of(),
           List.of());
   private static final String CSV_HEADER =
       "Name,Set code,Set name,Collector number,Foil,Quantity,Scryfall ID,Purchase price,Purchase"
@@ -202,6 +204,8 @@ class SiftServiceIntegrationTest {
         false,
         "normal",
         List.of(new Finish("normal", "Normal")),
+        List.of(),
+        List.of(),
         List.of());
   }
 }

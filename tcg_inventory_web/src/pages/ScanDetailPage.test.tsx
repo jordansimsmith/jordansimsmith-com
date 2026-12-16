@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ScanDetailPage } from './ScanDetailPage';
 import { GamesProvider } from '../GamesProvider';
 import * as clientModule from '../api/client';
+import { createFakeClient } from '../api/fake-client';
 import type { CatalogCard, Game, ScanDetail, ScanRow } from '../api/client';
 
 const REGISTERED_GAMES: Game[] = [
@@ -24,6 +25,8 @@ const REGISTERED_GAMES: Game[] = [
     csv_import_enabled: true,
     sifting_enabled: true,
     default_finish_id: 'normal',
+    scan_confirmation_name_keywords: [],
+    scan_confirmation_set_keywords: [],
     scan_review_image_regions: [],
     finishes: [
       { id: 'normal', display_name: 'Normal' },
@@ -98,10 +101,10 @@ function reviewableDetail(overrides: Partial<ScanDetail> = {}): ScanDetail {
   });
 }
 
-function renderDetailPage() {
+function renderDetailPage(games: Game[] = REGISTERED_GAMES) {
   return render(
     <MantineProvider>
-      <GamesProvider initialGames={REGISTERED_GAMES}>
+      <GamesProvider initialGames={games}>
         <MemoryRouter initialEntries={['/scans/scan-identifying']}>
           <Routes>
             <Route path="/scans/:scanId" element={<ScanDetailPage />} />
@@ -119,6 +122,54 @@ describe('ScanDetailPage', () => {
     cleanup();
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  it('cancels the special-printing warning with Escape without leaving the scan', async () => {
+    // arrange
+    const user = userEvent.setup();
+    const { games } = await createFakeClient().getGames();
+    const card: CatalogCard = {
+      ...suggestedProduct,
+      game: 'pokemon_jp',
+      name: 'Snorlax (Master Ball Pattern)',
+      available_finishes: ['holofoil'],
+    };
+    vi.spyOn(clientModule.apiClient, 'getScan').mockResolvedValue(
+      reviewableDetail({
+        game: 'pokemon_jp',
+        finish: 'holofoil',
+        rows: [{ ...row(1, 'suggested'), suggestions: [{ card, score: 0.9 }] }],
+      }),
+    );
+    vi.spyOn(clientModule.apiClient, 'findCardAlternatives').mockResolvedValue({
+      cards: [card],
+      next_continuation: null,
+    });
+    renderDetailPage(games);
+    await user.click(
+      await screen.findByRole('button', { name: 'Confirm match' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Confirm special printing',
+    });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(dialog).getByRole('button', { name: 'Cancel' }),
+      ),
+    );
+
+    // act
+    await user.keyboard('{Escape}');
+
+    // assert
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('heading', { name: 'Scan' })).toBeDefined();
+    expect(screen.getByText('0 of 1 confirmed')).toBeDefined();
+    expect(screen.queryByText('Scans list')).toBeNull();
+    await user.keyboard('c');
+    expect(
+      await screen.findByRole('dialog', { name: 'Confirm special printing' }),
+    ).toBeDefined();
   });
 
   it('renders identification progress', async () => {

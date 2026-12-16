@@ -76,6 +76,28 @@ public class RegisteredGamesTest {
   }
 
   @Test
+  void gameShouldExposeScanConfirmationRulesForEnglishAndJapanesePokemonOnly() {
+    // arrange
+    var objectMapper = new ObjectMapper();
+
+    // act
+    var english = objectMapper.valueToTree(RegisteredGames.POKEMON_ENGLISH);
+    var japanese = objectMapper.valueToTree(RegisteredGames.POKEMON_JAPANESE);
+
+    // assert
+    assertThat(english.get("scan_confirmation_name_keywords"))
+        .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("cosmos holo"));
+    assertThat(english.get("scan_confirmation_set_keywords"))
+        .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("deck exclusives"));
+    assertThat(japanese.get("scan_confirmation_name_keywords"))
+        .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("quick ball pattern"));
+    assertThat(RegisteredGames.MAGIC_THE_GATHERING.scanConfirmationNameKeywords()).isEmpty();
+    assertThat(RegisteredGames.MAGIC_THE_GATHERING.scanConfirmationSetKeywords()).isEmpty();
+    assertThat(RegisteredGames.POKEMON_CHINESE.scanConfirmationNameKeywords()).isEmpty();
+    assertThat(RegisteredGames.POKEMON_CHINESE.scanConfirmationSetKeywords()).isEmpty();
+  }
+
+  @Test
   void gameShouldSerializeSiftingCapabilityInTheApiContract() {
     var objectMapper = new ObjectMapper();
 

@@ -22,6 +22,8 @@ const REGISTERED_GAMES: Game[] = [
     csv_import_enabled: true,
     sifting_enabled: true,
     default_finish_id: 'normal',
+    scan_confirmation_name_keywords: [],
+    scan_confirmation_set_keywords: [],
     scan_review_image_regions: [],
     finishes: [
       { id: 'normal', display_name: 'Normal' },
@@ -43,6 +45,8 @@ const POKEMON_CN_GAME: Game = {
     { id: 'normal', display_name: 'Normal' },
     { id: 'holofoil', display_name: 'Holofoil' },
   ],
+  scan_confirmation_name_keywords: [],
+  scan_confirmation_set_keywords: [],
   scan_review_image_regions: [],
 };
 
@@ -488,6 +492,8 @@ describe('ReportsPage', () => {
         csv_import_enabled: false,
         sifting_enabled: true,
         default_finish_id: 'foil',
+        scan_confirmation_name_keywords: [],
+        scan_confirmation_set_keywords: [],
         scan_review_image_regions: [],
         finishes: [
           { id: 'foil', display_name: 'Reflective' },

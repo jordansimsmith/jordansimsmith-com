@@ -31,6 +31,8 @@ remains disabled.
 
 Scan detail responses enrich each recognition suggestion with its score and the
 current catalog card, including images, set metadata, and available finishes.
+Game metadata includes scan confirmation keywords for English and Japanese
+Pokémon name qualifiers and special sets, including deck exclusives.
 Order units and SKU detail responses include catalog image URLs. Image lookup
 remains an internal Catalog service operation.
 

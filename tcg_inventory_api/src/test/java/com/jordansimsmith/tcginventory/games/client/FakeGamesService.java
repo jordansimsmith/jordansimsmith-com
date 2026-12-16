@@ -26,7 +26,9 @@ public class FakeGamesService implements GamesService {
               new Finish("etched", "Etched")),
           List.of(
               new ScanReviewImageRegion("set_code", "Set code", 0, 0.9, 0.25, 0.1),
-              new ScanReviewImageRegion("set_symbol", "Set symbol", 0.75, 0.535, 0.25, 0.1)));
+              new ScanReviewImageRegion("set_symbol", "Set symbol", 0.75, 0.535, 0.25, 0.1)),
+          List.of(),
+          List.of());
   public static final Game POKEMON_ENGLISH =
       new Game(
           "pokemon",
@@ -46,7 +48,48 @@ public class FakeGamesService implements GamesService {
               new ScanReviewImageRegion(
                   "artwork_stamps_left", "Left artwork stamps", 0, 0.32, 0.45, 0.22),
               new ScanReviewImageRegion(
-                  "artwork_stamps_right", "Right artwork stamps", 0.55, 0.32, 0.45, 0.22)));
+                  "artwork_stamps_right", "Right artwork stamps", 0.55, 0.32, 0.45, 0.22)),
+          List.of(
+              "cosmos holo",
+              "cosmos reverse holo",
+              "cosmo holo",
+              "cosmos foil",
+              "cosmo foil",
+              "cracked ice",
+              "sequin",
+              "confetti",
+              "water web",
+              "tinsel",
+              "vertical stripe",
+              "line holo",
+              "pixel holo",
+              "sheen holo",
+              "sparkle holo",
+              "starless holo",
+              "poke ball pattern",
+              "master ball pattern",
+              "energy symbol pattern",
+              "stamp",
+              "staff",
+              "prerelease",
+              "exclusive",
+              "pokemon center",
+              "league",
+              "championship",
+              "prize pack",
+              "player rewards",
+              "trick or trade",
+              "yellow a alternate",
+              "1st edition",
+              "shadowless",
+              "no e-reader code",
+              "deck"),
+          List.of(
+              "deck exclusives",
+              "battle academy",
+              "world championship decks",
+              "prize pack",
+              "trick or trade"));
   public static final Game POKEMON_JAPANESE =
       new Game(
           "pokemon_jp",
@@ -70,7 +113,24 @@ public class FakeGamesService implements GamesService {
                   0.42,
                   0.54,
                   0.58,
-                  0.35)));
+                  0.35)),
+          List.of(
+              "poke ball pattern",
+              "master ball pattern",
+              "friend ball pattern",
+              "love ball pattern",
+              "dusk ball pattern",
+              "quick ball pattern",
+              "energy symbol pattern",
+              "team rocket pattern",
+              "terastal pattern",
+              "stamp",
+              "mirror holo",
+              "mirror foil",
+              "reverse holofoil",
+              "peelable ditto",
+              "no rarity symbol"),
+          List.of("battle academy", "world championships yokohama deck"));
 
   public static final Game POKEMON_CHINESE =
       new Game(
@@ -83,6 +143,8 @@ public class FakeGamesService implements GamesService {
           false,
           "normal",
           List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),
+          List.of(),
+          List.of(),
           List.of());
 
   private final Map<String, Game> gamesById = new LinkedHashMap<>();

@@ -173,6 +173,8 @@ class ScanServicesIntegrationTest {
                     true,
                     "normal",
                     List.of(new Finish("normal", "Normal")),
+                    List.of(),
+                    List.of(),
                     List.of())));
     createScanService =
         new CreateScanService(
@@ -225,6 +227,8 @@ class ScanServicesIntegrationTest {
                     false,
                     "normal",
                     List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),
+                    List.of(),
+                    List.of(),
                     List.of())));
     var service =
         new CreateScanService(

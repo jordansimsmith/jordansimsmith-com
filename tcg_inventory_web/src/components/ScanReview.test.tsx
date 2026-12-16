@@ -1,6 +1,7 @@
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -11,6 +12,7 @@ import { MantineProvider } from '@mantine/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GamesProvider } from '../GamesProvider';
 import { apiClient } from '../api/client';
+import { createFakeClient } from '../api/fake-client';
 import type {
   CatalogCard,
   FindCardAlternativesResponse,
@@ -49,6 +51,8 @@ const REGISTERED_GAMES: Game[] = [
     csv_import_enabled: true,
     sifting_enabled: true,
     default_finish_id: 'normal',
+    scan_confirmation_name_keywords: [],
+    scan_confirmation_set_keywords: [],
     scan_review_image_regions: REVIEW_REGIONS,
     finishes: [
       { id: 'normal', display_name: 'Normal' },
@@ -173,6 +177,164 @@ describe('ScanReview', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+  });
+
+  it('requires a fresh second C press for each special English printing', async () => {
+    // arrange
+    const user = userEvent.setup();
+    const { games } = await createFakeClient().getGames();
+    const special = card('cosmos', {
+      game: 'pokemon',
+      name: 'Abra - 063/165 (Cosmos Holo)',
+      available_finishes: ['holofoil'],
+    });
+    mockSuggestionLookup([special]);
+    const detail = {
+      ...scan([
+        row({ suggestions: [{ card: special, score: 0.98 }] }),
+        row({
+          scan_position: 2,
+          filename: '002.jpg',
+          suggestions: [{ card: special, score: 0.97 }],
+        }),
+      ]),
+      game: 'pokemon',
+      finish: 'holofoil',
+    };
+    renderReview(detail, { games });
+
+    // act / assert
+    await user.keyboard('c');
+    expect(
+      await screen.findByRole('dialog', { name: 'Confirm special printing' }),
+    ).toBeDefined();
+    expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
+    fireEvent.keyDown(window, { key: 'c', repeat: true });
+    expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
+
+    await user.keyboard('cc');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
+    fireEvent.keyDown(window, { key: 'c', repeat: true });
+    expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
+    await user.keyboard('c');
+    expect(
+      await screen.findByRole('dialog', { name: 'Confirm special printing' }),
+    ).toBeDefined();
+    expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
+    await user.keyboard('c');
+    expect(screen.getByText('2 of 2 confirmed')).toBeDefined();
+  });
+
+  it('clears the warning when changing printing or row and guards alternative printings', async () => {
+    // arrange
+    const user = userEvent.setup();
+    const { games } = await createFakeClient().getGames();
+    const special = card('cosmos', {
+      game: 'pokemon',
+      name: 'Abra (Cosmos Holo)',
+      available_finishes: ['holofoil'],
+    });
+    const alternative = {
+      ...special,
+      external_id: 'cracked',
+      name: 'Abra (Cracked Ice Holo)',
+    };
+    mockSuggestionLookup([special, alternative]);
+    renderReview(
+      {
+        ...scan([
+          row({ suggestions: [{ card: special, score: 0.98 }] }),
+          row({
+            scan_position: 2,
+            filename: '002.jpg',
+            suggestions: [{ card: special, score: 0.97 }],
+          }),
+        ]),
+        game: 'pokemon',
+        finish: 'holofoil',
+      },
+      { games },
+    );
+    await within(screen.getByLabelText('Printings')).findByRole('button', {
+      name: /Cracked Ice Holo/,
+    });
+
+    // act / assert
+    await user.keyboard('cl');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.keyboard('c');
+    expect(
+      within(await screen.findByRole('dialog')).getByText(
+        'Abra (Cracked Ice Holo)',
+      ),
+    ).toBeDefined();
+    expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
+    await user.keyboard('j');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.keyboard('kc');
+    expect(
+      within(await screen.findByRole('dialog')).getByText(
+        'Abra (Cracked Ice Holo)',
+      ),
+    ).toBeDefined();
+    expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
+    await user.keyboard('c');
+    expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
+  });
+
+  it('warns for a Japanese Quick Ball Pattern chosen through manual search and confirms by button', async () => {
+    // arrange
+    const user = userEvent.setup();
+    const { games } = await createFakeClient().getGames();
+    const special = card('quick-ball-pattern', {
+      game: 'pokemon_jp',
+      name: 'Bisharp (Quick Ball Pattern)',
+      available_finishes: ['holofoil'],
+    });
+    mockSuggestionLookup([special]);
+    vi.spyOn(apiClient, 'searchCards').mockResolvedValue({
+      cards: [special],
+      next_continuation: null,
+    });
+    renderReview(
+      {
+        ...scan([
+          row({ suggestions: [], needs_review: true, status: 'needs_review' }),
+        ]),
+        game: 'pokemon_jp',
+        finish: 'holofoil',
+      },
+      { games },
+    );
+    // act / assert
+    await user.type(
+      screen.getByRole('textbox', { name: 'Search catalog cards' }),
+      'Bisharp',
+    );
+    const result = await within(
+      await screen.findByLabelText('Catalog results'),
+    ).findByRole('button', { name: /Bisharp/ });
+    await user.click(result);
+    await user.click(screen.getByRole('button', { name: 'Confirm match' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Confirm special printing',
+    });
+    expect(within(dialog).getByText('quick ball pattern')).toBeDefined();
+    expect(screen.getByText('0 of 1 confirmed')).toBeDefined();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByText('0 of 1 confirmed')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Confirm match' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Confirm special printing',
+      }),
+    );
+    expect(screen.getByText('1 of 1 confirmed')).toBeDefined();
   });
 
   it('loads the exact suggestion and displays catalog metadata and configured regions', async () => {
@@ -1194,6 +1356,8 @@ describe('ScanReview', () => {
     const games: Game[] = [
       {
         ...REGISTERED_GAMES[0],
+        scan_confirmation_name_keywords: [],
+        scan_confirmation_set_keywords: [],
         scan_review_image_regions: [
           {
             id: 'collector_number',

@@ -49,6 +49,8 @@ class ManaBoxCsvParserTest {
             false,
             "normal",
             FakeGamesService.POKEMON_ENGLISH.finishes(),
+            List.of(),
+            List.of(),
             List.of());
 
     assertThat(parser.parse(header + "\nPikachu,SV1,Set,1,Normal,1,id,good,ja", japaneseGame))
@@ -101,6 +103,8 @@ class ManaBoxCsvParserTest {
             false,
             "normal",
             FakeGamesService.POKEMON_ENGLISH.finishes(),
+            List.of(),
+            List.of(),
             List.of());
     assertThatThrownBy(
             () -> parser.parse(header + "\nPikachu,SV1,Set,1,Normal,1,id,good,jp", japaneseGame))

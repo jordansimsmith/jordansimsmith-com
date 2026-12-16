@@ -27,6 +27,8 @@ class ManaBoxCsvParserTest {
               new Finish("normal", "Normal"),
               new Finish("foil", "Foil"),
               new Finish("etched", "Etched")),
+          List.of(),
+          List.of(),
           List.of());
 
   private final ManaBoxCsvParser parser = new ManaBoxCsvParser();

@@ -204,7 +204,7 @@ export function ScanDetailPage() {
       const target = event.target;
       if (
         target instanceof HTMLElement &&
-        target.closest('[data-scan-review-editable]')
+        target.closest('[data-scan-review-editable], [role="dialog"]')
       ) {
         return;
       }

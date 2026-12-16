@@ -96,6 +96,8 @@ const FAKE_GAMES: Game[] = [
       { id: 'foil', display_name: 'Foil' },
       { id: 'etched', display_name: 'Etched' },
     ],
+    scan_confirmation_name_keywords: [],
+    scan_confirmation_set_keywords: [],
     scan_review_image_regions: [
       {
         id: 'set_code',
@@ -127,6 +129,49 @@ const FAKE_GAMES: Game[] = [
       { id: 'normal', display_name: 'Normal' },
       { id: 'holofoil', display_name: 'Holofoil' },
       { id: 'reverse_holofoil', display_name: 'Reverse Holofoil' },
+    ],
+    scan_confirmation_name_keywords: [
+      'cosmos holo',
+      'cosmos reverse holo',
+      'cosmo holo',
+      'cosmos foil',
+      'cosmo foil',
+      'cracked ice',
+      'sequin',
+      'confetti',
+      'water web',
+      'tinsel',
+      'vertical stripe',
+      'line holo',
+      'pixel holo',
+      'sheen holo',
+      'sparkle holo',
+      'starless holo',
+      'poke ball pattern',
+      'master ball pattern',
+      'energy symbol pattern',
+      'stamp',
+      'staff',
+      'prerelease',
+      'exclusive',
+      'pokemon center',
+      'league',
+      'championship',
+      'prize pack',
+      'player rewards',
+      'trick or trade',
+      'yellow a alternate',
+      '1st edition',
+      'shadowless',
+      'no e-reader code',
+      'deck',
+    ],
+    scan_confirmation_set_keywords: [
+      'deck exclusives',
+      'battle academy',
+      'world championship decks',
+      'prize pack',
+      'trick or trade',
     ],
     scan_review_image_regions: [
       {
@@ -166,6 +211,27 @@ const FAKE_GAMES: Game[] = [
     finishes: [
       { id: 'normal', display_name: 'Normal' },
       { id: 'holofoil', display_name: 'Holofoil' },
+    ],
+    scan_confirmation_name_keywords: [
+      'poke ball pattern',
+      'master ball pattern',
+      'friend ball pattern',
+      'love ball pattern',
+      'dusk ball pattern',
+      'quick ball pattern',
+      'energy symbol pattern',
+      'team rocket pattern',
+      'terastal pattern',
+      'stamp',
+      'mirror holo',
+      'mirror foil',
+      'reverse holofoil',
+      'peelable ditto',
+      'no rarity symbol',
+    ],
+    scan_confirmation_set_keywords: [
+      'battle academy',
+      'world championships yokohama deck',
     ],
     scan_review_image_regions: [
       {
@@ -214,6 +280,8 @@ const FAKE_GAMES: Game[] = [
       { id: 'normal', display_name: 'Normal' },
       { id: 'holofoil', display_name: 'Holofoil' },
     ],
+    scan_confirmation_name_keywords: [],
+    scan_confirmation_set_keywords: [],
     scan_review_image_regions: [
       {
         id: 'set_and_number',
@@ -2398,6 +2466,12 @@ export function createFakeClient(): ApiClient {
       return {
         games: FAKE_GAMES.map((game) => ({
           ...game,
+          scan_confirmation_name_keywords: [
+            ...game.scan_confirmation_name_keywords,
+          ],
+          scan_confirmation_set_keywords: [
+            ...game.scan_confirmation_set_keywords,
+          ],
           finishes: game.finishes.map((finish) => ({ ...finish })),
           scan_review_image_regions: game.scan_review_image_regions.map(
             (region) => ({ ...region }),
