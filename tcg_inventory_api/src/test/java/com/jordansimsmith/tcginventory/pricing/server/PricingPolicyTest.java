@@ -3,8 +3,6 @@ package com.jordansimsmith.tcginventory.pricing.server;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +15,7 @@ public class PricingPolicyTest {
   }
 
   @Test
-  void calculatePriceShouldRoundMarketPriceAndApplySoleSourcePremium() {
+  void calculatePriceShouldApplySoleSourcePremiumOnlyAtFiveDollarsAndAbove() {
     // assert
     assertPrice("0.25", "0.25");
     assertPrice("0.74", "0.75");
@@ -27,82 +25,76 @@ public class PricingPolicyTest {
     assertPrice("0.88", "0.90");
     assertPrice("1.00", "1.00");
     assertPrice("1.99", "2.00");
-    assertPrice("2.00", "2.30");
-    assertPrice("3.20", "3.70");
+    assertPrice("2.00", "2.00");
+    assertPrice("3.20", "3.20");
+    assertPrice("4.99", "5.00");
+    assertPrice("5.00", "6.50");
+    assertPrice("5.01", "6.50");
+    assertPrice("10.00", "13.00");
   }
 
   @Test
-  void calculatePriceShouldUndercutLowestSaneCompetitor() {
+  void calculatePriceShouldUndercutLowestCompetitorWithoutSoleSourcePremium() {
     // arrange
-    var competitors =
-        List.of(new CompetitorPricing.CompetitorPriceTier(new BigDecimal("5.00"), Set.of("alpha")));
+    var lowestCompetitor = new BigDecimal("5.00");
 
     // act
-    var result = policy.calculatePrice(new BigDecimal("5.00"), competitors, PriceFloors.DEFAULT);
+    var result =
+        policy.calculatePrice(new BigDecimal("5.00"), lowestCompetitor, PriceFloors.DEFAULT);
 
     // assert
     assertThat(result).isEqualByComparingTo("4.85");
   }
 
   @Test
-  void calculatePriceShouldIgnoreDeepDiscountCompetitorWithoutSupport() {
+  void calculatePriceShouldUseNinetyPercentOfMarketWhenCompetitorIsDeeplyDiscounted() {
     // arrange
-    var competitors =
-        List.of(new CompetitorPricing.CompetitorPriceTier(new BigDecimal("0.40"), Set.of("alpha")));
+    var marketPrice = new BigDecimal("10.00");
+    var lowestCompetitor = new BigDecimal("4.00");
 
     // act
-    var result = policy.calculatePrice(new BigDecimal("1.00"), competitors, PriceFloors.DEFAULT);
+    var result = policy.calculatePrice(marketPrice, lowestCompetitor, PriceFloors.DEFAULT);
 
     // assert
-    assertThat(result).isEqualByComparingTo("1.00");
+    assertThat(result).isEqualByComparingTo("9.00");
   }
 
   @Test
-  void calculatePriceShouldUseTwoSellerSupportedFloor() {
+  void calculatePriceShouldClampUndercutAtNinetyPercentOfMarket() {
     // arrange
-    var competitors =
-        List.of(
-            new CompetitorPricing.CompetitorPriceTier(new BigDecimal("0.40"), Set.of("alpha")),
-            new CompetitorPricing.CompetitorPriceTier(new BigDecimal("0.76"), Set.of("beta")));
+    var marketPrice = new BigDecimal("10.00");
 
     // act
-    var result = policy.calculatePrice(new BigDecimal("1.40"), competitors, PriceFloors.DEFAULT);
+    var atFloor = policy.calculatePrice(marketPrice, new BigDecimal("9.00"), PriceFloors.DEFAULT);
+    var justAboveFloor =
+        policy.calculatePrice(marketPrice, new BigDecimal("9.10"), PriceFloors.DEFAULT);
+    var aboveFloor =
+        policy.calculatePrice(marketPrice, new BigDecimal("9.50"), PriceFloors.DEFAULT);
 
     // assert
-    assertThat(result).isEqualByComparingTo("0.75");
-  }
-
-  @Test
-  void calculatePriceShouldNotCountSameSellerAcrossTiersAsSupport() {
-    // arrange
-    var competitors =
-        List.of(
-            new CompetitorPricing.CompetitorPriceTier(new BigDecimal("0.40"), Set.of("alpha")),
-            new CompetitorPricing.CompetitorPriceTier(new BigDecimal("0.50"), Set.of("alpha")));
-
-    // act
-    var result = policy.calculatePrice(new BigDecimal("1.01"), competitors, PriceFloors.DEFAULT);
-
-    // assert
-    assertThat(result).isEqualByComparingTo("1.00");
+    assertThat(atFloor).isEqualByComparingTo("9.00");
+    assertThat(justAboveFloor).isEqualByComparingTo("9.00");
+    assertThat(aboveFloor).isEqualByComparingTo("9.25");
   }
 
   @Test
   void calculatePriceShouldApplyFloorAfterBenchmarkRounding() {
     // arrange
-    var competitors =
-        List.of(new CompetitorPricing.CompetitorPriceTier(new BigDecimal("0.25"), Set.of("alpha")));
+    var lowestCompetitor = new BigDecimal("0.20");
 
     // act
     var defaultFloor =
-        policy.calculatePrice(new BigDecimal("0.30"), competitors, PriceFloors.DEFAULT);
+        policy.calculatePrice(new BigDecimal("0.20"), lowestCompetitor, PriceFloors.DEFAULT);
     var lowerFloor =
-        policy.calculatePrice(new BigDecimal("0.30"), competitors, new BigDecimal("0.10"));
-    var zeroFloor = policy.calculatePrice(new BigDecimal("0.30"), competitors, BigDecimal.ZERO);
-    var raisedFloor =
-        policy.calculatePrice(new BigDecimal("1.00"), List.of(), new BigDecimal("1.10"));
+        policy.calculatePrice(new BigDecimal("0.20"), lowestCompetitor, new BigDecimal("0.10"));
+    var zeroFloor =
+        policy.calculatePrice(new BigDecimal("0.20"), lowestCompetitor, BigDecimal.ZERO);
+    var raisedFloor = policy.calculatePrice(new BigDecimal("1.00"), null, new BigDecimal("1.10"));
     var centValuedFloor =
-        policy.calculatePrice(new BigDecimal("0.25"), List.of(), new BigDecimal("0.27"));
+        policy.calculatePrice(new BigDecimal("0.25"), null, new BigDecimal("0.27"));
+    var competitorWithRaisedFloor =
+        policy.calculatePrice(
+            new BigDecimal("10.00"), new BigDecimal("9.50"), new BigDecimal("11.00"));
 
     // assert
     assertThat(defaultFloor).isEqualByComparingTo("0.25");
@@ -110,6 +102,7 @@ public class PricingPolicyTest {
     assertThat(zeroFloor).isEqualByComparingTo("0.20");
     assertThat(raisedFloor).isEqualByComparingTo("1.10");
     assertThat(centValuedFloor).isEqualByComparingTo("0.27");
+    assertThat(competitorWithRaisedFloor).isEqualByComparingTo("11.00");
   }
 
   @Test
@@ -118,10 +111,10 @@ public class PricingPolicyTest {
     var marketPrice = new BigDecimal("0.10");
 
     // act
-    var defaultFloor = policy.calculatePrice(marketPrice, List.of(), PriceFloors.DEFAULT);
-    var lowerFloor = policy.calculatePrice(marketPrice, List.of(), new BigDecimal("0.05"));
-    var zeroFloor = policy.calculatePrice(marketPrice, List.of(), BigDecimal.ZERO);
-    var centValuedFloor = policy.calculatePrice(marketPrice, List.of(), new BigDecimal("0.13"));
+    var defaultFloor = policy.calculatePrice(marketPrice, null, PriceFloors.DEFAULT);
+    var lowerFloor = policy.calculatePrice(marketPrice, null, new BigDecimal("0.05"));
+    var zeroFloor = policy.calculatePrice(marketPrice, null, BigDecimal.ZERO);
+    var centValuedFloor = policy.calculatePrice(marketPrice, null, new BigDecimal("0.13"));
 
     // assert
     assertThat(defaultFloor).isEqualByComparingTo("0.25");
@@ -133,11 +126,8 @@ public class PricingPolicyTest {
   @Test
   void calculatePriceShouldComputeCompetitorTicks() {
     // arrange
-    var smallCompetitor =
-        List.of(new CompetitorPricing.CompetitorPriceTier(new BigDecimal("1.00"), Set.of("alpha")));
-    var largeCompetitor =
-        List.of(
-            new CompetitorPricing.CompetitorPriceTier(new BigDecimal("10.00"), Set.of("alpha")));
+    var smallCompetitor = new BigDecimal("1.00");
+    var largeCompetitor = new BigDecimal("10.00");
 
     // act
     var smallPrice =
@@ -151,7 +141,7 @@ public class PricingPolicyTest {
   }
 
   private void assertPrice(String marketPrice, String expectedPrice) {
-    var result = policy.calculatePrice(new BigDecimal(marketPrice), List.of(), PriceFloors.DEFAULT);
+    var result = policy.calculatePrice(new BigDecimal(marketPrice), null, PriceFloors.DEFAULT);
     assertThat(result).isEqualByComparingTo(expectedPrice);
   }
 }

@@ -58,6 +58,32 @@ class GetPriceServiceTest {
   }
 
   @Test
+  void getPriceShouldApplyMarketFloorWithoutTwoSellerSupport() throws Exception {
+    // arrange
+    var pricingRepository = mock(PricingRepository.class);
+    var fetchTcgService = new FakeFetchTcgService();
+    fetchTcgService.seedSellerUsername("alice", "seller-a");
+    fetchTcgService.seedCard(
+        "card-1", new GetCardResponse("card-1", "Card", new BigDecimal("10.00"), Map.of()));
+    fetchTcgService.seedListings(
+        "card-1",
+        List.of(
+            new CardListing(1, "raw-nm", new BigDecimal("4.00"), "seller-b", null),
+            new CardListing(2, "raw-nm", new BigDecimal("5.00"), "seller-c", null)));
+    var service = new GetPriceService(pricingRepository, fetchTcgService);
+
+    // act
+    var twoSellers = service.getPrice(ctx, new GetPriceRequest("card-1", Condition.NM));
+    fetchTcgService.seedListings(
+        "card-1", List.of(new CardListing(1, "raw-nm", new BigDecimal("4.00"), "seller-b", null)));
+    var oneSeller = service.getPrice(ctx, new GetPriceRequest("card-1", Condition.NM));
+
+    // assert
+    assertThat(twoSellers.suggestedPrice()).isEqualByComparingTo("9.00");
+    assertThat(oneSeller.suggestedPrice()).isEqualByComparingTo("9.00");
+  }
+
+  @Test
   void getPriceShouldReturnNoPricesWhenMarketPriceIsMissing() throws Exception {
     // arrange
     var pricingRepository = mock(PricingRepository.class);

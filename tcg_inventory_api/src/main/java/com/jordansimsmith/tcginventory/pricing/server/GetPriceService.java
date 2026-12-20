@@ -43,12 +43,12 @@ public class GetPriceService {
     }
     marketPrice = marketPrice.setScale(2, RoundingMode.HALF_UP);
     var sellerUsername = fetchTcgService.getAccount(ctx, new GetAccountRequest()).sellerUsername();
-    var competitors =
-        competitorPricing.findCompetitorPriceTiers(
+    var lowestCompetitor =
+        competitorPricing.getLowestCompetitorPrice(
             ctx, cardId, request.condition(), sellerUsername);
     var suggestedPrice =
         pricingPolicy
-            .calculatePrice(marketPrice, competitors, priceFloor)
+            .calculatePrice(marketPrice, lowestCompetitor, priceFloor)
             .setScale(2, RoundingMode.UNNECESSARY);
     return new GetPriceResponse(marketPrice, suggestedPrice);
   }

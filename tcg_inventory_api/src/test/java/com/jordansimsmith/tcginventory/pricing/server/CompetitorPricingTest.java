@@ -17,7 +17,6 @@ import com.jordansimsmith.tcginventory.inventory.client.Condition;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class CompetitorPricingTest {
@@ -26,7 +25,8 @@ class CompetitorPricingTest {
   private final RequestContext ctx = new RequestContext("jordan");
 
   @Test
-  void findCompetitorPriceTiersShouldAggregateAndFilterEveryPage() throws ServiceException {
+  void getLowestCompetitorPriceShouldFindLowestEligiblePriceAcrossEveryPage()
+      throws ServiceException {
     // arrange
     var listings =
         new ArrayList<>(
@@ -41,33 +41,32 @@ class CompetitorPricingTest {
     listings.addAll(
         List.of(
             listing(101, "raw-lp", "0.50", "worse-condition"),
-            listing(102, "raw-nm", "0.95", "alpha")));
+            listing(102, "raw-nm", "0.85", "alpha")));
     fetchTcgService.seedListings("card-1", listings);
 
     // act
-    var tiers = competitorPricing.findCompetitorPriceTiers(ctx, "card-1", Condition.NM, "jordan");
+    var lowestPrice =
+        competitorPricing.getLowestCompetitorPrice(ctx, "card-1", Condition.NM, "jordan");
 
     // assert
-    assertThat(tiers)
-        .containsExactly(
-            new CompetitorPricing.CompetitorPriceTier(
-                new BigDecimal("0.95"), Set.of("alpha", "beta")));
+    assertThat(lowestPrice).isEqualByComparingTo("0.85");
   }
 
   @Test
-  void findCompetitorPriceTiersShouldAllowEmptyFinalPage() throws ServiceException {
+  void getLowestCompetitorPriceShouldAllowEmptyFinalPage() throws ServiceException {
     // arrange
     fetchTcgService.seedListings("card-1", List.of());
 
     // act
-    var tiers = competitorPricing.findCompetitorPriceTiers(ctx, "card-1", Condition.LP, "jordan");
+    var lowestPrice =
+        competitorPricing.getLowestCompetitorPrice(ctx, "card-1", Condition.LP, "jordan");
 
     // assert
-    assertThat(tiers).isEmpty();
+    assertThat(lowestPrice).isNull();
   }
 
   @Test
-  void findCompetitorPriceTiersShouldContinueWhenFirstPageHasNoEligibleListings()
+  void getLowestCompetitorPriceShouldContinueWhenFirstPageHasNoEligibleListings()
       throws ServiceException {
     // arrange
     var listings = new ArrayList<CardListing>();
@@ -78,17 +77,15 @@ class CompetitorPricingTest {
     fetchTcgService.seedListings("card-1", listings);
 
     // act
-    var tiers = competitorPricing.findCompetitorPriceTiers(ctx, "card-1", Condition.LP, "jordan");
+    var lowestPrice =
+        competitorPricing.getLowestCompetitorPrice(ctx, "card-1", Condition.LP, "jordan");
 
     // assert
-    assertThat(tiers)
-        .containsExactly(
-            new CompetitorPricing.CompetitorPriceTier(
-                new BigDecimal("0.50"), Set.of("light-played-seller")));
+    assertThat(lowestPrice).isEqualByComparingTo("0.50");
   }
 
   @Test
-  void findCompetitorPriceTiersShouldExcludeNotesAndContinueToLaterPages() throws ServiceException {
+  void getLowestCompetitorPriceShouldExcludeNotesAndContinueToLaterPages() throws ServiceException {
     // arrange
     var listings = new ArrayList<CardListing>();
     listings.add(listing(1, "raw-nm", "2.45", "noted", "Japanese"));
@@ -97,36 +94,34 @@ class CompetitorPricingTest {
     while (listings.size() < 100) {
       listings.add(listing(listings.size() + 1, "raw-nm", "1.00", "noted", "Japanese"));
     }
-    listings.add(listing(101, "raw-nm", "2.70", "absent", null));
+    listings.add(listing(101, "raw-nm", "2.40", "absent", null));
     fetchTcgService.seedListings("card-1", listings);
 
     // act
-    var tiers = competitorPricing.findCompetitorPriceTiers(ctx, "card-1", Condition.NM, "jordan");
+    var lowestPrice =
+        competitorPricing.getLowestCompetitorPrice(ctx, "card-1", Condition.NM, "jordan");
 
     // assert
-    assertThat(tiers)
-        .containsExactly(
-            new CompetitorPricing.CompetitorPriceTier(new BigDecimal("2.50"), Set.of("empty")),
-            new CompetitorPricing.CompetitorPriceTier(new BigDecimal("2.60"), Set.of("whitespace")),
-            new CompetitorPricing.CompetitorPriceTier(new BigDecimal("2.70"), Set.of("absent")));
+    assertThat(lowestPrice).isEqualByComparingTo("2.40");
   }
 
   @Test
-  void findCompetitorPriceTiersShouldReturnNoRivalsWhenEveryListingHasANote()
+  void getLowestCompetitorPriceShouldReturnNoRivalsWhenEveryListingHasANote()
       throws ServiceException {
     // arrange
     fetchTcgService.seedListings(
         "card-1", List.of(listing(1, "raw-nm", "2.45", "noted", "Japanese")));
 
     // act
-    var tiers = competitorPricing.findCompetitorPriceTiers(ctx, "card-1", Condition.NM, "jordan");
+    var lowestPrice =
+        competitorPricing.getLowestCompetitorPrice(ctx, "card-1", Condition.NM, "jordan");
 
     // assert
-    assertThat(tiers).isEmpty();
+    assertThat(lowestPrice).isNull();
   }
 
   @Test
-  void findCompetitorPriceTiersShouldPropagateLaterPageFailure() throws ServiceException {
+  void getLowestCompetitorPriceShouldPropagateLaterPageFailure() throws ServiceException {
     // arrange
     var fetchTcgService = mock(FetchTcgService.class);
     when(fetchTcgService.findCardListings(ctx, new FindCardListingsRequest("card-1", 100, null)))
@@ -140,7 +135,7 @@ class CompetitorPricingTest {
         catchThrowable(
             () ->
                 new CompetitorPricing(fetchTcgService)
-                    .findCompetitorPriceTiers(ctx, "card-1", Condition.NM, "jordan"));
+                    .getLowestCompetitorPrice(ctx, "card-1", Condition.NM, "jordan"));
 
     // assert
     assertThat(thrown).isInstanceOf(ServiceUnavailableException.class);
