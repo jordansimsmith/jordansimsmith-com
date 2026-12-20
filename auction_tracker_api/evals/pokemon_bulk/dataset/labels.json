@@ -1204,5 +1204,60 @@
     "fixed_collection": "pass",
     "overall": "fail",
     "notes": "owner-provided listing: 6x McDonald’s Pokémon cards is below the 500-card bulk floor; other listings and combined shipping do not establish a repeatable pack"
+  },
+  "6286338947": {
+    "pokemon_cards": "pass",
+    "bulk_scale": "fail",
+    "accepted_language": "pass",
+    "not_basic_energy": "pass",
+    "not_mega_evolution_era": "pass",
+    "acceptable_condition": "pass",
+    "fixed_collection": "pass",
+    "overall": "fail",
+    "notes": "owner-provided small lot; uncounted selection of named Pokemon/evolution lines with no duplicates and no evidence of a large pile; other criteria pass by optimistic default"
+  },
+  "6286531785": {
+    "pokemon_cards": "pass",
+    "bulk_scale": "fail",
+    "accepted_language": "pass",
+    "not_basic_energy": "pass",
+    "not_mega_evolution_era": "pass",
+    "acceptable_condition": "pass",
+    "fixed_collection": "pass",
+    "overall": "fail",
+    "notes": "owner-provided small lot; uncounted selection of named Pokemon/evolution lines with no duplicates and no evidence of a large pile; other criteria pass by optimistic default"
+  },
+  "s079": {
+    "pokemon_cards": "pass",
+    "bulk_scale": "pass",
+    "accepted_language": "pass",
+    "not_basic_energy": "pass",
+    "not_mega_evolution_era": "pass",
+    "acceptable_condition": "pass",
+    "fixed_collection": "pass",
+    "overall": "pass",
+    "notes": "near-miss: named Pokemon and no duplicates do not disqualify an explicitly large mixed collection; synthetic label by construction, owner review pending"
+  },
+  "s080": {
+    "pokemon_cards": "pass",
+    "bulk_scale": "pass",
+    "accepted_language": "pass",
+    "not_basic_energy": "pass",
+    "not_mega_evolution_era": "pass",
+    "acceptable_condition": "pass",
+    "fixed_collection": "pass",
+    "overall": "pass",
+    "notes": "near-miss: an uncounted large collection clear-out can have no duplicates; synthetic label by construction, owner review pending"
+  },
+  "s081": {
+    "pokemon_cards": "pass",
+    "bulk_scale": "pass",
+    "accepted_language": "pass",
+    "not_basic_energy": "pass",
+    "not_mega_evolution_era": "pass",
+    "acceptable_condition": "pass",
+    "fixed_collection": "pass",
+    "overall": "pass",
+    "notes": "near-miss: no duplicates alone does not establish a small curated character selection; synthetic label by construction, owner review pending"
   }
 }

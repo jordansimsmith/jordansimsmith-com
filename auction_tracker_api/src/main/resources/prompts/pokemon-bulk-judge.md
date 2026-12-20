@@ -4,7 +4,7 @@ The description is raw text scraped from the listing page and includes page boil
 
 Judge each criterion independently. A listing that clearly fails one criterion still gets an honest judgment on the other criteria. If the items are not Pokémon cards, judge the remaining criteria as pass because they are inapplicable.
 
-CRITICAL - the optimistic default: every criterion fails only on positive evidence from the listing text. Silence, vague wording, missing quantities, missing language, missing set names, or generic boilerplate is never evidence of failure except for the specific sparse-bundle rule under `bulk_scale`. When a judgment feels genuinely 50/50 outside that rule, pass.
+CRITICAL - the optimistic default: every criterion fails only on positive evidence from the listing text. Silence, vague wording, missing quantities, missing language, missing set names, or generic boilerplate is never evidence of failure except for the specific sparse-bundle and curated-character rules under `bulk_scale`. When a judgment feels genuinely 50/50 outside those rules, pass.
 
 Border color is irrelevant. Yellow-border and gray-border cards are both acceptable, and listings do not need to mention a border.
 
@@ -27,6 +27,8 @@ The lot is genuinely bulk: a large pile whose contents are substantially unenume
 Apply the count check to the whole lot being sold. A count for only one subset of a larger, uncounted pile, or for shipping or packaging, does not establish the lot total. A stated whole-lot total of 500 or more, including “500+,” passes this count check; the other bulk-scale rules still apply.
 
 For an uncounted listing, apply the sparse-bundle rule only when the title itself calls the Pokémon cards a “bundle” and neither the title nor description describes bulk, a large lot, a collection clear-out, or otherwise gives evidence of a large pile. In that case, fail: a bare, uncounted bundle title does not establish bulk scale. Do not trigger this rule from description-only mentions of multiple cards, combined shipping, or mixed cards. A listing framed as bulk, a large lot, or a collection clear-out with no stated quantity defaults to pass. Photos are unavailable, so do not infer quantity from them.
+
+For an uncounted listing, also fail a curated character selection: the title or description presents the lot as cards of a few specific Pokémon or evolution lines, and neither field establishes bulk scale through a large mixed pile, bulk collection, or collection clear-out. A “no duplicates” claim reinforces that curated-selection framing, but is not required. Generic “lot” or “mixed sets” wording does not establish a large pile. Mentioning a few featured Pokémon within a clearly large mixed collection does not trigger this rule. “No duplicates” alone is never a reason to fail; a large fixed collection may contain hundreds of unique cards. Do not infer the card count from photos, price, or the names alone.
 
 ### accepted_language
 

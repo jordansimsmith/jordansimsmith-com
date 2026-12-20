@@ -1,6 +1,6 @@
 {
   "seed": 42,
-  "strategy": "owner-labeled real listings grouped by relist identity plus targeted synthetic label-gap cases; seed 42; the 6150549502 bundle listing and sparse bundles 6153519596 and 6153488007 are held out in dev, while sparse bundle 6153501092, guaranteed-EX pack s077, and exact-pile near-miss s078 are held out in test; no-duplicate/guaranteed-EX pack example s076 is in train; owner-provided 200+, 120+, and 6x count failures added to dev",
+  "strategy": "owner-labeled real listings grouped by relist identity plus targeted synthetic label-gap cases; seed 42; the 6150549502 bundle listing and sparse bundles 6153519596 and 6153488007 are held out in dev, while sparse bundle 6153501092, guaranteed-EX pack s077, and exact-pile near-miss s078 are held out in test; no-duplicate/guaranteed-EX pack example s076 is in train; owner-provided 200+, 120+, and 6x count failures added to dev; owner-provided curated character lots 6286338947 and 6286531785 grouped in dev with synthetic keeper guards s079-s081; existing split memberships unchanged",
   "train": [
     "6139138583",
     "6139617498",
@@ -70,7 +70,12 @@
     "6153488007",
     "6162600268",
     "6162497749",
-    "6162761525"
+    "6162761525",
+    "6286338947",
+    "6286531785",
+    "s079",
+    "s080",
+    "s081"
   ],
   "test": [
     "6141953620",
