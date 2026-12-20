@@ -102,8 +102,8 @@ bazel run //:apply -- --path tcg_inventory_web/infra
   Pokémon printings matching game-configured treatment or special-set keywords
   open a warning first; press `c` again or use the dialog button to confirm.
   Escape cancels, and changing the row or printing clears the pending warning.
-  Shortcuts pause while editing text. Use explicit buttons for deleting a row
-  and confirming the whole scan.
+  `Shift+C` confirms the whole scan once every row is confirmed.
+  Shortcuts pause while editing text. Use the explicit button for deleting a row.
 
 ## Design and verification
 

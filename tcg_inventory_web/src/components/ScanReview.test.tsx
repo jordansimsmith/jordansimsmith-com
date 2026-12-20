@@ -1386,6 +1386,73 @@ describe('ScanReview', () => {
     expect(screen.queryByText('Your scan · Set code')).toBeNull();
   });
 
+  it('confirms the scan with Shift+C only after every row is confirmed', async () => {
+    // arrange
+    const user = userEvent.setup();
+    mockSuggestionLookup();
+    const { onConfirmScan } = renderReview(
+      scan([row(), row({ scan_position: 2, filename: '002.jpg' })]),
+    );
+
+    // act / assert
+    await user.keyboard('{Shift>}c{/Shift}');
+    expect(onConfirmScan).not.toHaveBeenCalled();
+    expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
+    await user.keyboard('c');
+    await user.keyboard('{Shift>}c{/Shift}');
+    expect(onConfirmScan).not.toHaveBeenCalled();
+    expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
+    await user.keyboard('c');
+    await user.keyboard('{Shift>}c{/Shift}');
+    expect(onConfirmScan).toHaveBeenCalledExactlyOnceWith([
+      { scan_position: 1, external_id: firstCard.external_id },
+      { scan_position: 2, external_id: firstCard.external_id },
+    ]);
+  });
+
+  it('ignores Shift+C while editing or confirming and ignores repeated or unshifted C', async () => {
+    // arrange
+    const user = userEvent.setup();
+    mockSuggestionLookup();
+    let completeConfirmation!: () => void;
+    const onConfirmScan = vi.fn().mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          completeConfirmation = resolve;
+        }),
+    );
+    renderReview(scan([row()]), { onConfirmScan });
+    await user.keyboard('c');
+
+    // act / assert
+    fireEvent.keyDown(window, { key: 'C', shiftKey: true, repeat: true });
+    fireEvent.keyDown(window, { key: 'C', shiftKey: false });
+    expect(onConfirmScan).not.toHaveBeenCalled();
+    await user.click(
+      screen.getByRole('textbox', { name: 'Search catalog cards' }),
+    );
+    await user.keyboard('{Shift>}c{/Shift}');
+    expect(onConfirmScan).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    await user.keyboard('{Shift>}c{/Shift}');
+    expect(onConfirmScan).toHaveBeenCalledTimes(1);
+    await user.keyboard('{Shift>}c{/Shift}');
+    expect(onConfirmScan).toHaveBeenCalledTimes(1);
+    await act(async () => completeConfirmation());
+  });
+
+  it('does not confirm an empty scan with Shift+C', async () => {
+    // arrange
+    const user = userEvent.setup();
+    const { onConfirmScan } = renderReview(scan([]));
+
+    // act
+    await user.keyboard('{Shift>}c{/Shift}');
+
+    // assert
+    expect(onConfirmScan).not.toHaveBeenCalled();
+  });
+
   it('submits the catalog identity and metadata for every confirmed row', async () => {
     const user = userEvent.setup();
     const secondRow = row({

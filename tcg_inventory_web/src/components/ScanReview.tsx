@@ -139,6 +139,8 @@ function ReviewSummary({
               color="teal"
               loading={confirming}
               disabled={!canConfirm || confirming}
+              title="Confirm scan (Shift+C)"
+              aria-keyshortcuts="Shift+C"
               onClick={onConfirm}
             >
               Confirm scan
@@ -577,8 +579,16 @@ export function ScanReview({
           moveProduct(1);
           break;
         case 'c':
+        case 'C':
           event.preventDefault();
-          if (!event.repeat) {
+          if (event.repeat) {
+            break;
+          }
+          if (event.shiftKey) {
+            if (canConfirm) {
+              void confirmScan();
+            }
+          } else if (event.key === 'c') {
             confirmCurrent();
           }
           break;
