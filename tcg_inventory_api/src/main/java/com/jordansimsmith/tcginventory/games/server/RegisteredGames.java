@@ -76,6 +76,7 @@ public class RegisteredGames {
               "dusk ball",
               "quick ball",
               "energy symbol pattern",
+              "showcase",
               "promo",
               "stamp",
               "staff",
@@ -94,6 +95,7 @@ public class RegisteredGames {
               "deck"),
           List.of(
               "deck exclusives",
+              "special cards",
               "trainer kit",
               "starter set",
               "my first battle",
