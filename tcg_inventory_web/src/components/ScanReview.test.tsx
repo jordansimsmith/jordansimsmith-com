@@ -229,6 +229,39 @@ describe('ScanReview', () => {
     expect(screen.getByText('2 of 2 confirmed')).toBeDefined();
   });
 
+  it('requires a second C press for a Normal Flareon promo', async () => {
+    // arrange
+    const user = userEvent.setup();
+    const { games } = await createFakeClient().getGames();
+    const promo = card('flareon-promo', {
+      game: 'pokemon',
+      name: 'Flareon (Promo)',
+      set_code: 'PR-SM',
+      set_name: 'SM Black Star Promos',
+      collector_number: 'SM186',
+      available_finishes: ['normal'],
+    });
+    mockSuggestionLookup([promo]);
+    renderReview(
+      {
+        ...scan([row({ suggestions: [{ card: promo, score: 0.98 }] })]),
+        game: 'pokemon',
+      },
+      { games },
+    );
+
+    // act / assert
+    await user.keyboard('c');
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Confirm special printing',
+    });
+    expect(within(dialog).getByText('promo')).toBeDefined();
+    expect(screen.getByText('0 of 1 confirmed')).toBeDefined();
+    await user.keyboard('c');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByText('1 of 1 confirmed')).toBeDefined();
+  });
+
   it('clears the warning when changing printing or row and guards alternative printings', async () => {
     // arrange
     const user = userEvent.setup();
@@ -323,7 +356,7 @@ describe('ScanReview', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Confirm special printing',
     });
-    expect(within(dialog).getByText('quick ball pattern')).toBeDefined();
+    expect(within(dialog).getByText('quick ball')).toBeDefined();
     expect(screen.getByText('0 of 1 confirmed')).toBeDefined();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

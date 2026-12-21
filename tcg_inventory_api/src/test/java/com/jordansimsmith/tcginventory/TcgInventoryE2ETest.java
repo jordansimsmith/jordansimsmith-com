@@ -155,11 +155,15 @@ public class TcgInventoryE2ETest {
     assertThat(registeredGames).hasSize(4);
     assertThat(registeredGames.get(0).get("id").asText()).isEqualTo("mtg");
     assertThat(registeredGames.get(1).get("id").asText()).isEqualTo("pokemon");
+    assertThat(registeredGames.get(1).get("scan_confirmation_name_keywords"))
+        .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("promo"));
+    assertThat(registeredGames.get(1).get("scan_confirmation_set_keywords"))
+        .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("promo"));
     assertThat(registeredGames.get(2))
         .isEqualTo(
             objectMapper.readTree(
                 """
-                {"id":"pokemon_jp","display_name":"Pokémon (JP)","external_source":"tcgplayer","language":"ja","scanning_enabled":true,"csv_import_enabled":false,"sifting_enabled":false,"default_finish_id":"normal","finishes":[{"id":"normal","display_name":"Normal"},{"id":"holofoil","display_name":"Holofoil"}],"scan_review_image_regions":[{"id":"set_and_number","display_name":"Set and number","x":0.0,"y":0.85,"width":0.5,"height":0.15},{"id":"artwork_stamps_left","display_name":"Left artwork stamps","x":0.0,"y":0.3,"width":0.48,"height":0.28},{"id":"artwork_stamps_right","display_name":"Right artwork stamps","x":0.52,"y":0.3,"width":0.48,"height":0.28},{"id":"lower_right_stamp_and_foil","display_name":"Lower-right stamp and foil","x":0.42,"y":0.54,"width":0.58,"height":0.35}],"scan_confirmation_name_keywords":["poke ball pattern","master ball pattern","friend ball pattern","love ball pattern","dusk ball pattern","quick ball pattern","energy symbol pattern","team rocket pattern","terastal pattern","stamp","mirror holo","mirror foil","reverse holofoil","peelable ditto","no rarity symbol"],"scan_confirmation_set_keywords":["battle academy","world championships yokohama deck"]}
+                {"id":"pokemon_jp","display_name":"Pokémon (JP)","external_source":"tcgplayer","language":"ja","scanning_enabled":true,"csv_import_enabled":false,"sifting_enabled":false,"default_finish_id":"normal","finishes":[{"id":"normal","display_name":"Normal"},{"id":"holofoil","display_name":"Holofoil"}],"scan_review_image_regions":[{"id":"set_and_number","display_name":"Set and number","x":0.0,"y":0.85,"width":0.5,"height":0.15},{"id":"artwork_stamps_left","display_name":"Left artwork stamps","x":0.0,"y":0.3,"width":0.48,"height":0.28},{"id":"artwork_stamps_right","display_name":"Right artwork stamps","x":0.52,"y":0.3,"width":0.48,"height":0.28},{"id":"lower_right_stamp_and_foil","display_name":"Lower-right stamp and foil","x":0.42,"y":0.54,"width":0.58,"height":0.35}],"scan_confirmation_name_keywords":["poke ball","master ball","friend ball","love ball","dusk ball","quick ball","energy symbol pattern","team rocket pattern","terastal pattern","promo","stamp","mirror holo","mirror foil","reverse holofoil","peelable ditto","no rarity symbol"],"scan_confirmation_set_keywords":["promo","battle academy","world championships yokohama deck","deck","starter","trainer box","tcg classic"]}
                 """));
 
     assertThat(registeredGames.get(3))

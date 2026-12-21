@@ -88,9 +88,11 @@ public class RegisteredGamesTest {
     assertThat(english.get("scan_confirmation_name_keywords"))
         .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("cosmos holo"));
     assertThat(english.get("scan_confirmation_set_keywords"))
-        .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("deck exclusives"));
+        .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("trainer kit"));
     assertThat(japanese.get("scan_confirmation_name_keywords"))
-        .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("quick ball pattern"));
+        .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("quick ball"));
+    assertThat(japanese.get("scan_confirmation_set_keywords"))
+        .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("deck"));
     assertThat(RegisteredGames.MAGIC_THE_GATHERING.scanConfirmationNameKeywords()).isEmpty();
     assertThat(RegisteredGames.MAGIC_THE_GATHERING.scanConfirmationSetKeywords()).isEmpty();
     assertThat(RegisteredGames.POKEMON_CHINESE.scanConfirmationNameKeywords()).isEmpty();
