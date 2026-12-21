@@ -3,6 +3,14 @@ on:
   push:
     branches:
       - master
+  pull_request:
+    branches:
+      - master
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     name: Build
@@ -20,13 +28,23 @@ jobs:
         run: bazel build //...
       - name: Bazel test
         run: bazel test //...
+      - name: Check Bazel module dependencies
+        run: |
+          bazel mod tidy
+          git diff --exit-code
+      - name: Check formatting
+        run: |
+          bazel run //:format
+          git diff --exit-code
       - name: Upload anki-backup addon
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
           path: bazel-bin/anki_backup_api/anki-backup.ankiaddon
           if-no-files-found: error
           archive: false
       - name: Upload japanese-dictionary-importer addon
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
           path: bazel-bin/japanese_dictionary_api/japanese-dictionary-importer.ankiaddon
