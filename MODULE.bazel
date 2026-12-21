@@ -123,10 +123,10 @@ oci.pull(
 )
 oci.pull(
     name = "lambda_python312",
-    digest = "sha256:c285bb0323a375e0e553059a07a441cb3bdb4ddd9d491ab9cc526d5bd857caf3",
+    digest = "sha256:9935ca3dbb043ffd9655914870cb24ee6700649cb69782761c630a5c4d490eb6",
     image = "public.ecr.aws/lambda/python",
     platforms = ["linux/amd64"],
-    tag = "3.12.2026.12.17.19-x86_64",
+    tag = "3.12.2026.12.18.06-x86_64",
 )
 use_repo(oci, "dynamodb", "dynamodb_linux_amd64", "dynamodb_linux_arm64")
 use_repo(oci, "alpine", "alpine_linux_amd64", "alpine_linux_arm64_v8")
