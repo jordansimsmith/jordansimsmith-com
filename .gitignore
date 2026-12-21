@@ -13,3 +13,4 @@ pnpm-debug.log*
 **/__pycache__/
 **/evals/**/runs/
 tmp/
+*.log

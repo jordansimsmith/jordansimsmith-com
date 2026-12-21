@@ -36,8 +36,9 @@ cd tcg_inventory_web
 pnpm vite dev
 ```
 
-Development uses a seeded, in-memory fake client. Sign in with any credentials
-to exercise the workflows locally. Production uses the HTTP client.
+Development uses a seeded, in-memory fake client with one fictional game,
+Starfall. Sign in with any credentials to exercise the workflows locally.
+Production uses the HTTP client.
 Set `VITE_API_BASE_URL` at build time to override the default
 `https://api.tcg-inventory.jordansimsmith.com`.
 
@@ -149,8 +150,8 @@ These patterns were checked in the seeded app at 1440 px and 390 px.
 Check changed screens at desktop and phone widths. Keep horizontal scrolling
 inside controls that need it, such as the scan card selector.
 
-For a quick smoke check at 390 px in dev mode, review a Magic import, add a
+For a quick smoke check at 390 px in dev mode, review a Starfall import, add a
 photo to a flagged row, and confirm through to placement. Then open the seeded
-mixed-game order ready to pick. Check that the pull sheet fits the viewport,
+order ready to pick. Check that the pull sheet fits the viewport,
 shows the current positions and neighboring cards, and reaches fulfilled
 status after confirming the pull.

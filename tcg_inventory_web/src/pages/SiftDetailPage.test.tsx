@@ -46,7 +46,7 @@ describe('SiftDetailPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'manabox-all-below.csv' }),
     ).toBeDefined();
-    expect(screen.getByText(/Magic: The Gathering · Created/)).toBeDefined();
+    expect(screen.getByText(/Starfall · Created/)).toBeDefined();
     expect(screen.getByText('3')).toBeDefined();
     expect(screen.getByText('USD 0.25 or above')).toBeDefined();
     expect(apiClient.getSift).toHaveBeenCalledWith('fake-sift-1');
@@ -169,7 +169,7 @@ describe('SiftDetailPage', () => {
     // act
     await user.click(screen.getByRole('switch', { name: 'Show all' }));
     expect(
-      screen.getByRole('listitem', { name: 'Card 1: Island' }),
+      screen.getByRole('listitem', { name: 'Card 1: Cloud Isle' }),
     ).toBeDefined();
     expect(apiClient.getSift).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole('link', { name: 'Open second sift' }));
@@ -181,7 +181,7 @@ describe('SiftDetailPage', () => {
         .checked,
     ).toBe(false);
     expect(
-      screen.queryByRole('listitem', { name: 'Card 1: Ponder' }),
+      screen.queryByRole('listitem', { name: 'Card 1: Reflect' }),
     ).toBeNull();
     expect(screen.getByText('3 to pull')).toBeDefined();
     expect(apiClient.getSift).toHaveBeenCalledTimes(2);

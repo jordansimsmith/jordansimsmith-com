@@ -13,7 +13,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ScanDetailPage } from './ScanDetailPage';
 import { GamesProvider } from '../GamesProvider';
 import * as clientModule from '../api/client';
-import { createFakeClient } from '../api/fake-client';
 import type { CatalogCard, Game, ScanDetail, ScanRow } from '../api/client';
 
 const REGISTERED_GAMES: Game[] = [
@@ -33,6 +32,34 @@ const REGISTERED_GAMES: Game[] = [
       { id: 'foil', display_name: 'Foil' },
       { id: 'etched', display_name: 'Etched' },
     ],
+  },
+];
+
+const WARNING_GAMES: Game[] = [
+  {
+    ...REGISTERED_GAMES[0],
+    id: 'pokemon',
+    finishes: [
+      ...REGISTERED_GAMES[0].finishes,
+      { id: 'holofoil', display_name: 'Holofoil' },
+    ],
+    scan_confirmation_name_keywords: [
+      'cosmos holo',
+      'cracked ice',
+      'promo',
+      'stamp',
+    ],
+    scan_confirmation_set_keywords: ['promo'],
+  },
+  {
+    ...REGISTERED_GAMES[0],
+    id: 'pokemon_jp',
+    finishes: [
+      ...REGISTERED_GAMES[0].finishes,
+      { id: 'holofoil', display_name: 'Holofoil' },
+    ],
+    scan_confirmation_name_keywords: ['quick ball', 'master ball', 'promo'],
+    scan_confirmation_set_keywords: ['promo'],
   },
 ];
 
@@ -127,7 +154,7 @@ describe('ScanDetailPage', () => {
   it('cancels the special-printing warning with Escape without leaving the scan', async () => {
     // arrange
     const user = userEvent.setup();
-    const { games } = await createFakeClient().getGames();
+    const games = WARNING_GAMES;
     const card: CatalogCard = {
       ...suggestedProduct,
       game: 'pokemon_jp',

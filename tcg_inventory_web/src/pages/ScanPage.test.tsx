@@ -12,7 +12,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScanPage } from './ScanPage';
 import { GamesProvider } from '../GamesProvider';
-import { createFakeClient } from '../api/fake-client';
 import * as clientModule from '../api/client';
 import * as uploaderModule from '../api/scan-uploader';
 import type {
@@ -361,7 +360,18 @@ describe('ScanPage', () => {
         .spyOn(clientModule.apiClient, 'identifyScan')
         .mockResolvedValue(undefined);
       const user = userEvent.setup();
-      const games = (await createFakeClient().getGames()).games;
+      const games = [
+        ...REGISTERED_GAMES,
+        {
+          ...REGISTERED_GAMES[0],
+          id: 'pokemon_cn',
+          display_name: 'Pokémon (CN)',
+          finishes: [
+            { id: 'normal', display_name: 'Normal' },
+            { id: 'holofoil', display_name: 'Holofoil' },
+          ],
+        },
+      ];
       const { container } = renderScanPage(games);
       const jobs = screen.getByRole('region', { name: 'Scan jobs' });
       if (game === 'pokemon_cn') {

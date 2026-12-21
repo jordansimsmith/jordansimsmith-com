@@ -1,8 +1,79 @@
 import { describe, expect, it } from 'vitest';
-import type { CatalogCard } from '../api/client';
-import { createFakeClient } from '../api/fake-client';
+import type { CatalogCard, Game } from '../api/client';
 import { getGame } from './games';
 import { findScanConfirmationWarnings } from './scan-confirmation-warnings';
+
+const baseGame: Game = {
+  id: 'mtg',
+  display_name: 'Test game',
+  language: 'en',
+  scanning_enabled: true,
+  csv_import_enabled: true,
+  sifting_enabled: true,
+  default_finish_id: 'normal',
+  finishes: [],
+  scan_review_image_regions: [],
+  scan_confirmation_name_keywords: [],
+  scan_confirmation_set_keywords: [],
+};
+const TEST_GAMES: Game[] = [
+  baseGame,
+  {
+    ...baseGame,
+    id: 'pokemon',
+    scan_confirmation_name_keywords: [
+      'cosmos holo',
+      'cosmo holo',
+      'stamp',
+      'staff',
+      'pokemon center',
+      'energy holo',
+      'mirror reverse holo',
+      'poke ball',
+      'master ball',
+      'quick ball',
+      'love ball',
+      'dusk ball',
+      'friend ball',
+      'promo',
+      'prize pack',
+    ],
+    scan_confirmation_set_keywords: [
+      'deck exclusives',
+      'trainer kit',
+      'starter set',
+      'my first battle',
+      'trading card game classic',
+      'trick or trade',
+      'prize pack',
+      'battle academy',
+      'world championship decks',
+      'promo',
+    ],
+  },
+  {
+    ...baseGame,
+    id: 'pokemon_jp',
+    scan_confirmation_name_keywords: [
+      'master ball',
+      'poke ball',
+      'quick ball',
+      'mirror foil',
+      'stamp',
+      'peelable ditto',
+      'promo',
+    ],
+    scan_confirmation_set_keywords: [
+      'battle academy',
+      'deck',
+      'starter',
+      'trainer box',
+      'tcg classic',
+      'promo',
+    ],
+  },
+  { ...baseGame, id: 'pokemon_cn' },
+];
 
 describe('findScanConfirmationWarnings', () => {
   it.each([
@@ -84,7 +155,7 @@ describe('findScanConfirmationWarnings', () => {
     ['pokemon_jp', 'Bulbasaur', 'Pokemon TCG Classic: Venusaur', 'tcg classic'],
   ])('flags %s printing %s', async (gameId, name, setName, warning) => {
     // arrange
-    const { games } = await createFakeClient().getGames();
+    const games = TEST_GAMES;
     const card: CatalogCard = {
       game: gameId,
       external_id: 'printing',
@@ -112,7 +183,7 @@ describe('findScanConfirmationWarnings', () => {
     'warns once for a Normal %s promo %s in %s',
     async (gameId, name, setName) => {
       // arrange
-      const { games } = await createFakeClient().getGames();
+      const games = TEST_GAMES;
       const card: CatalogCard = {
         game: gameId,
         external_id: 'promo-printing',
@@ -133,7 +204,7 @@ describe('findScanConfirmationWarnings', () => {
 
   it('shows one reason when the name and set match the same keyword', async () => {
     // arrange
-    const { games } = await createFakeClient().getGames();
+    const games = TEST_GAMES;
     const card: CatalogCard = {
       game: 'pokemon',
       external_id: 'printing',
@@ -179,7 +250,7 @@ describe('findScanConfirmationWarnings', () => {
     'does not flag ordinary or out-of-scope %s card %s',
     async (gameId, name) => {
       // arrange
-      const { games } = await createFakeClient().getGames();
+      const games = TEST_GAMES;
       const card: CatalogCard = {
         game: gameId,
         external_id: 'printing',
@@ -200,7 +271,7 @@ describe('findScanConfirmationWarnings', () => {
 
   it('does not flag the ordinary Ultra Prism Eevee', async () => {
     // arrange
-    const { games } = await createFakeClient().getGames();
+    const games = TEST_GAMES;
     const card: CatalogCard = {
       game: 'pokemon',
       external_id: '157721',

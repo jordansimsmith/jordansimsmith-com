@@ -12,7 +12,6 @@ import { MantineProvider } from '@mantine/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GamesProvider } from '../GamesProvider';
 import { apiClient } from '../api/client';
-import { createFakeClient } from '../api/fake-client';
 import type {
   CatalogCard,
   FindCardAlternativesResponse,
@@ -59,6 +58,34 @@ const REGISTERED_GAMES: Game[] = [
       { id: 'foil', display_name: 'Foil' },
       { id: 'etched', display_name: 'Etched' },
     ],
+  },
+];
+
+const WARNING_GAMES: Game[] = [
+  {
+    ...REGISTERED_GAMES[0],
+    id: 'pokemon',
+    finishes: [
+      ...REGISTERED_GAMES[0].finishes,
+      { id: 'holofoil', display_name: 'Holofoil' },
+    ],
+    scan_confirmation_name_keywords: [
+      'cosmos holo',
+      'cracked ice',
+      'promo',
+      'stamp',
+    ],
+    scan_confirmation_set_keywords: ['promo'],
+  },
+  {
+    ...REGISTERED_GAMES[0],
+    id: 'pokemon_jp',
+    finishes: [
+      ...REGISTERED_GAMES[0].finishes,
+      { id: 'holofoil', display_name: 'Holofoil' },
+    ],
+    scan_confirmation_name_keywords: ['quick ball', 'master ball', 'promo'],
+    scan_confirmation_set_keywords: ['promo'],
   },
 ];
 
@@ -182,7 +209,7 @@ describe('ScanReview', () => {
   it('requires a fresh second C press for each special English printing', async () => {
     // arrange
     const user = userEvent.setup();
-    const { games } = await createFakeClient().getGames();
+    const games = WARNING_GAMES;
     const special = card('cosmos', {
       game: 'pokemon',
       name: 'Abra - 063/165 (Cosmos Holo)',
@@ -232,7 +259,7 @@ describe('ScanReview', () => {
   it('requires a second C press for a Normal Flareon promo', async () => {
     // arrange
     const user = userEvent.setup();
-    const { games } = await createFakeClient().getGames();
+    const games = WARNING_GAMES;
     const promo = card('flareon-promo', {
       game: 'pokemon',
       name: 'Flareon (Promo)',
@@ -265,7 +292,7 @@ describe('ScanReview', () => {
   it('clears the warning when changing printing or row and guards alternative printings', async () => {
     // arrange
     const user = userEvent.setup();
-    const { games } = await createFakeClient().getGames();
+    const games = WARNING_GAMES;
     const special = card('cosmos', {
       game: 'pokemon',
       name: 'Abra (Cosmos Holo)',
@@ -322,7 +349,7 @@ describe('ScanReview', () => {
   it('warns for a Japanese Quick Ball Pattern chosen through manual search and confirms by button', async () => {
     // arrange
     const user = userEvent.setup();
-    const { games } = await createFakeClient().getGames();
+    const games = WARNING_GAMES;
     const special = card('quick-ball-pattern', {
       game: 'pokemon_jp',
       name: 'Bisharp (Quick Ball Pattern)',

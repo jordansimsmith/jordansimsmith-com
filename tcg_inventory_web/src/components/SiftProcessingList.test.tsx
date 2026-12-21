@@ -52,15 +52,15 @@ describe('SiftProcessingList', () => {
     expect(screen.getAllByText('Skip 1 card')).toHaveLength(2);
     expect(screen.getByText('Skip 24 cards')).toBeDefined();
     expect(screen.getByText('Positions 7–30')).toBeDefined();
-    expect(screen.queryByText('Ponder')).toBeNull();
-    const opt = screen.getByRole('listitem', { name: 'Card 2: Opt' });
+    expect(screen.queryByText('Reflect')).toBeNull();
+    const opt = screen.getByRole('listitem', { name: 'Card 2: Glimpse' });
     expect(within(opt).getByText('Pull')).toBeDefined();
     expect(within(opt).getByText('USD 0.30')).toBeDefined();
-    expect(within(opt).getByText('Dominaria')).toBeDefined();
+    expect(within(opt).getByText('Starfall Set 25')).toBeDefined();
     expect(within(opt).getByText('DOM#60 · Normal')).toBeDefined();
     expect(screen.getByText('DOM#168 · Foil')).toBeDefined();
     const review = screen.getByRole('listitem', {
-      name: 'Card 6: Mystic Remora',
+      name: 'Card 6: Mystic Reef',
     });
     expect(within(review).getByText('Review')).toBeDefined();
     expect(within(review).getByText('Price unavailable')).toBeDefined();
@@ -92,7 +92,7 @@ describe('SiftProcessingList', () => {
 
     await user.click(screen.getByRole('switch', { name: 'Show all' }));
 
-    expect(screen.queryByText('Ponder')).toBeNull();
+    expect(screen.queryByText('Reflect')).toBeNull();
     expect(screen.getByText('Skip 24 cards')).toBeDefined();
   });
 
@@ -109,7 +109,7 @@ describe('SiftProcessingList', () => {
       screen.getByText('Check the unpriced cards manually.'),
     ).toBeDefined();
     expect(
-      screen.getByRole('listitem', { name: 'Card 3: Ponder' }),
+      screen.getByRole('listitem', { name: 'Card 3: Reflect' }),
     ).toBeDefined();
     expect(screen.getByText('Skip 2 cards')).toBeDefined();
   });
@@ -138,7 +138,7 @@ describe('SiftProcessingList', () => {
     // act
     renderList();
 
-    const opt = screen.getByRole('listitem', { name: 'Card 2: Opt' });
+    const opt = screen.getByRole('listitem', { name: 'Card 2: Glimpse' });
     // assert
     expect(opt.querySelector('img')!.getAttribute('src')).toMatch(
       /^data:image\/svg\+xml/,

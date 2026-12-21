@@ -70,22 +70,14 @@ import type {
   UpdatePricingRequest,
   UpdateUnitResponse,
 } from './client';
-import { getGame } from '../domain/games';
-import {
-  MAX_SCAN_FILE_BYTES,
-  compareScanFilenames,
-} from '../domain/scan-files';
+import { compareScanFilenames } from '../domain/scan-files';
 
-const VALID_CONDITIONS: Condition[] = ['NM', 'LP', 'MP', 'HP', 'DMG'];
 const SKU_PAGE_SIZE = 20;
-const MAGIC_THE_GATHERING = { id: 'mtg' };
-const POKEMON_ENGLISH = { id: 'pokemon' };
-const POKEMON_JAPANESE = { id: 'pokemon_jp' };
-const POKEMON_CHINESE = { id: 'pokemon_cn' };
+const FAKE_GAME = { id: 'starfall' };
 const FAKE_GAMES: Game[] = [
   {
-    id: 'mtg',
-    display_name: 'Magic: The Gathering',
+    id: FAKE_GAME.id,
+    display_name: 'Starfall',
     language: 'en',
     scanning_enabled: true,
     csv_import_enabled: true,
@@ -96,8 +88,8 @@ const FAKE_GAMES: Game[] = [
       { id: 'foil', display_name: 'Foil' },
       { id: 'etched', display_name: 'Etched' },
     ],
-    scan_confirmation_name_keywords: [],
-    scan_confirmation_set_keywords: [],
+    scan_confirmation_name_keywords: ['special edition'],
+    scan_confirmation_set_keywords: ['promo'],
     scan_review_image_regions: [
       {
         id: 'set_code',
@@ -107,384 +99,69 @@ const FAKE_GAMES: Game[] = [
         width: 0.25,
         height: 0.1,
       },
-      {
-        id: 'set_symbol',
-        display_name: 'Set symbol',
-        x: 0.75,
-        y: 0.535,
-        width: 0.25,
-        height: 0.1,
-      },
-    ],
-  },
-  {
-    id: 'pokemon',
-    display_name: 'Pokémon (EN)',
-    language: 'en',
-    scanning_enabled: true,
-    csv_import_enabled: false,
-    sifting_enabled: false,
-    default_finish_id: 'normal',
-    finishes: [
-      { id: 'normal', display_name: 'Normal' },
-      { id: 'holofoil', display_name: 'Holofoil' },
-      { id: 'reverse_holofoil', display_name: 'Reverse Holofoil' },
-    ],
-    scan_confirmation_name_keywords: [
-      'cosmos holo',
-      'cosmos reverse holo',
-      'cosmo holo',
-      'cosmos foil',
-      'cosmo foil',
-      'cracked ice',
-      'sequin',
-      'confetti',
-      'water web',
-      'tinsel',
-      'vertical stripe',
-      'line holo',
-      'pixel holo',
-      'sheen holo',
-      'sparkle holo',
-      'starless holo',
-      'energy holo',
-      'mirror reverse holo',
-      'poke ball',
-      'master ball',
-      'friend ball',
-      'love ball',
-      'dusk ball',
-      'quick ball',
-      'energy symbol pattern',
-      'promo',
-      'stamp',
-      'staff',
-      'prerelease',
-      'exclusive',
-      'pokemon center',
-      'league',
-      'championship',
-      'prize pack',
-      'player rewards',
-      'trick or trade',
-      'yellow a alternate',
-      '1st edition',
-      'shadowless',
-      'no e-reader code',
-      'deck',
-    ],
-    scan_confirmation_set_keywords: [
-      'deck exclusives',
-      'trainer kit',
-      'starter set',
-      'my first battle',
-      'trading card game classic',
-      'promo',
-      'battle academy',
-      'world championship decks',
-      'prize pack',
-      'trick or trade',
-    ],
-    scan_review_image_regions: [
-      {
-        id: 'set_and_number',
-        display_name: 'Set and number',
-        x: 0,
-        y: 0.88,
-        width: 0.5,
-        height: 0.12,
-      },
-      {
-        id: 'artwork_stamps_left',
-        display_name: 'Left artwork stamps',
-        x: 0,
-        y: 0.32,
-        width: 0.45,
-        height: 0.22,
-      },
-      {
-        id: 'artwork_stamps_right',
-        display_name: 'Right artwork stamps',
-        x: 0.55,
-        y: 0.32,
-        width: 0.45,
-        height: 0.22,
-      },
-    ],
-  },
-  {
-    id: 'pokemon_jp',
-    display_name: 'Pokémon (JP)',
-    language: 'ja',
-    scanning_enabled: true,
-    csv_import_enabled: false,
-    sifting_enabled: false,
-    default_finish_id: 'normal',
-    finishes: [
-      { id: 'normal', display_name: 'Normal' },
-      { id: 'holofoil', display_name: 'Holofoil' },
-    ],
-    scan_confirmation_name_keywords: [
-      'poke ball',
-      'master ball',
-      'friend ball',
-      'love ball',
-      'dusk ball',
-      'quick ball',
-      'energy symbol pattern',
-      'team rocket pattern',
-      'terastal pattern',
-      'promo',
-      'stamp',
-      'mirror holo',
-      'mirror foil',
-      'reverse holofoil',
-      'peelable ditto',
-      'no rarity symbol',
-    ],
-    scan_confirmation_set_keywords: [
-      'promo',
-      'battle academy',
-      'world championships yokohama deck',
-      'deck',
-      'starter',
-      'trainer box',
-      'tcg classic',
-    ],
-    scan_review_image_regions: [
-      {
-        id: 'set_and_number',
-        display_name: 'Set and number',
-        x: 0,
-        y: 0.85,
-        width: 0.5,
-        height: 0.15,
-      },
-      {
-        id: 'artwork_stamps_left',
-        display_name: 'Left artwork stamps',
-        x: 0,
-        y: 0.3,
-        width: 0.48,
-        height: 0.28,
-      },
-      {
-        id: 'artwork_stamps_right',
-        display_name: 'Right artwork stamps',
-        x: 0.52,
-        y: 0.3,
-        width: 0.48,
-        height: 0.28,
-      },
-      {
-        id: 'lower_right_stamp_and_foil',
-        display_name: 'Lower-right stamp and foil',
-        x: 0.42,
-        y: 0.54,
-        width: 0.58,
-        height: 0.35,
-      },
-    ],
-  },
-  {
-    id: 'pokemon_cn',
-    display_name: 'Pokémon (CN)',
-    language: 'zh-Hans',
-    scanning_enabled: true,
-    csv_import_enabled: false,
-    sifting_enabled: false,
-    default_finish_id: 'normal',
-    finishes: [
-      { id: 'normal', display_name: 'Normal' },
-      { id: 'holofoil', display_name: 'Holofoil' },
-    ],
-    scan_confirmation_name_keywords: [],
-    scan_confirmation_set_keywords: [],
-    scan_review_image_regions: [
-      {
-        id: 'set_and_number',
-        display_name: 'Set and number',
-        x: 0,
-        y: 0.85,
-        width: 0.5,
-        height: 0.15,
-      },
-      {
-        id: 'artwork_stamps_left',
-        display_name: 'Left artwork stamps',
-        x: 0,
-        y: 0.3,
-        width: 0.48,
-        height: 0.28,
-      },
-      {
-        id: 'artwork_stamps_right',
-        display_name: 'Right artwork stamps',
-        x: 0.52,
-        y: 0.3,
-        width: 0.48,
-        height: 0.28,
-      },
-      {
-        id: 'lower_right_stamp_and_foil',
-        display_name: 'Lower-right stamp and foil',
-        x: 0.42,
-        y: 0.54,
-        width: 0.58,
-        height: 0.35,
-      },
     ],
   },
 ];
 const FAKE_CATALOG_CARDS = [
   {
-    game: 'mtg',
-    external_id: 'f29ba16f-c8fb-42fe-aabf-87089cb214a7',
-    name: 'Lightning Bolt',
+    game: FAKE_GAME.id,
+    external_id: 'fake-card-1',
+    name: 'Star Bolt',
     set_code: 'm11',
-    set_name: 'Magic 2011',
+    set_name: 'Starfall Set 28',
     collector_number: '146',
-    image_urls: fakeImageUrls(
-      'f29ba16f-c8fb-42fe-aabf-87089cb214a7',
-      'Lightning Bolt',
-      'M11',
-    ),
-    available_finishes: ['normal', 'foil'],
+    image_urls: fakeImageUrls('fake-card-1', 'Star Bolt', 'M11'),
+    available_finishes: ['normal', 'foil', 'etched'],
   },
   {
-    game: 'mtg',
-    external_id: 'f29ba16f-c8fb-42fe-aabf-87089cb214a8',
-    name: 'Lightning Bolt',
+    game: FAKE_GAME.id,
+    external_id: 'fake-card-2',
+    name: 'Star Bolt',
     set_code: '2xm',
-    set_name: 'Double Masters',
+    set_name: 'Starfall Set 4',
     collector_number: '132',
-    image_urls: fakeImageUrls(
-      'f29ba16f-c8fb-42fe-aabf-87089cb214a8',
-      'Lightning Bolt',
-      '2XM',
-    ),
+    image_urls: fakeImageUrls('fake-card-2', 'Star Bolt', '2XM'),
     available_finishes: ['normal', 'foil', 'etched'],
   },
   {
-    game: 'mtg',
-    external_id: 'f29ba16f-c8fb-42fe-aabf-87089cb214a9',
-    name: 'Lightning Bolt',
+    game: FAKE_GAME.id,
+    external_id: 'fake-card-3',
+    name: 'Star Bolt',
     set_code: 'sta',
-    set_name: 'Strixhaven Mystical Archive',
+    set_name: 'Starfall Set 22',
     collector_number: '42',
-    image_urls: fakeImageUrls(
-      'f29ba16f-c8fb-42fe-aabf-87089cb214a9',
-      'Lightning Bolt',
-      'STA',
-    ),
-    available_finishes: ['normal', 'foil'],
-  },
-  {
-    game: 'mtg',
-    external_id: '6a0b230b-d391-4998-a3f7-7b158a0ec2cd',
-    name: 'Llanowar Elves',
-    set_code: 'm19',
-    set_name: 'Core Set 2019',
-    collector_number: '314',
-    image_urls: fakeImageUrls('fake-llanowar-elves', 'Llanowar Elves', 'DOM'),
-    available_finishes: ['normal', 'foil'],
-  },
-  {
-    game: 'mtg',
-    external_id: '323db259-d35e-467d-9a46-4adcb2fc107c',
-    name: 'Opt',
-    set_code: 'xln',
-    set_name: 'Ixalan',
-    collector_number: '65',
-    image_urls: fakeImageUrls('fake-opt', 'Opt', 'DOM'),
-    available_finishes: ['normal', 'foil'],
-  },
-  {
-    game: 'mtg',
-    external_id: '4f616706-ec97-4923-bb1e-11a69fbaa1f8',
-    name: 'Counterspell',
-    set_code: 'mh2',
-    set_name: 'Modern Horizons 2',
-    collector_number: '267',
-    image_urls: fakeImageUrls('fake-counterspell', 'Counterspell', 'MH2'),
+    image_urls: fakeImageUrls('fake-card-3', 'Star Bolt', 'STA'),
     available_finishes: ['normal', 'foil', 'etched'],
   },
   {
-    game: 'pokemon',
-    external_id: '226395',
-    name: 'Charizard',
-    set_code: 'SWSH04',
-    set_name: 'Vivid Voltage',
-    collector_number: '025/185',
-    image_urls: fakeImageUrls('226395', 'Charizard', 'SWSH04'),
-    available_finishes: ['normal', 'reverse_holofoil'],
+    game: FAKE_GAME.id,
+    external_id: 'fake-card-4',
+    name: 'Forest Folk',
+    set_code: 'm19',
+    set_name: 'Starfall Set 27',
+    collector_number: '314',
+    image_urls: fakeImageUrls('fake-llanowar-elves', 'Forest Folk', 'DOM'),
+    available_finishes: ['normal', 'foil', 'etched'],
   },
   {
-    game: 'pokemon',
-    external_id: '124026',
-    name: 'Charizard',
-    set_code: 'EVO',
-    set_name: 'Evolutions',
-    collector_number: '11/108',
-    image_urls: fakeImageUrls('124026', 'Charizard', 'EVO'),
-    available_finishes: ['holofoil'],
+    game: FAKE_GAME.id,
+    external_id: 'fake-card-5',
+    name: 'Glimpse',
+    set_code: 'xln',
+    set_name: 'Starfall Set 26',
+    collector_number: '65',
+    image_urls: fakeImageUrls('fake-opt', 'Glimpse', 'DOM'),
+    available_finishes: ['normal', 'foil', 'etched'],
   },
   {
-    game: 'pokemon_jp',
-    external_id: '566488',
-    name: 'Snorlax',
-    set_code: 'SV2a',
-    set_name: 'Pokémon Card 151',
-    collector_number: '143/165',
-    image_urls: fakeImageUrls('566488', 'Snorlax', 'SV2a'),
-    available_finishes: ['normal'],
-  },
-  {
-    game: 'pokemon_jp',
-    external_id: '566685',
-    name: 'Snorlax (Poké Ball Pattern)',
-    set_code: 'SV2a',
-    set_name: 'Pokémon Card 151',
-    collector_number: '143/165',
-    image_urls: fakeImageUrls('566685', 'Snorlax (Poké Ball Pattern)', 'SV2a'),
-    available_finishes: ['holofoil'],
-  },
-  {
-    game: 'pokemon_jp',
-    external_id: '566838',
-    name: 'Snorlax (Master Ball Pattern)',
-    set_code: 'SV2a',
-    set_name: 'Pokémon Card 151',
-    collector_number: '143/165',
-    image_urls: fakeImageUrls(
-      '566838',
-      'Snorlax (Master Ball Pattern)',
-      'SV2a',
-    ),
-    available_finishes: ['holofoil'],
-  },
-  {
-    game: 'pokemon_cn',
-    external_id: 'pkcn_151c-001:151_C_standard_normal',
-    name: 'Bulbasaur',
-    set_code: null,
-    set_name: 'Pokémon 151',
-    collector_number: '001/151',
-    image_urls: fakeImageUrls(
-      'pkcn_151c-001:151_C_standard_normal',
-      'Bulbasaur',
-    ),
-    available_finishes: ['normal'],
-  },
-  {
-    game: 'pokemon_cn',
-    external_id: 'pkcn_151c-001:151_C_MBP_foil',
-    name: 'Bulbasaur',
-    set_code: null,
-    set_name: 'Pokémon 151',
-    collector_number: '001/151',
-    image_urls: fakeImageUrls('pkcn_151c-001:151_C_MBP_foil', 'Bulbasaur'),
-    available_finishes: ['holofoil'],
+    game: FAKE_GAME.id,
+    external_id: 'fake-card-6',
+    name: 'Nullify',
+    set_code: 'mh2',
+    set_name: 'Starfall Set 6',
+    collector_number: '267',
+    image_urls: fakeImageUrls('fake-counterspell', 'Nullify', 'MH2'),
+    available_finishes: ['normal', 'foil', 'etched'],
   },
 ] satisfies CatalogCard[];
 const FAKE_CATALOG_PAGE_SIZE = 2;
@@ -535,119 +212,47 @@ type SeedSku = [
 
 // prettier-ignore
 const seedSkus: SeedSku[] = [
-  ['bd3d4b4b-cf31-4f89-8140-9650edb03c7b', 'Ancient Tomb', 'uma', 'Ultimate Masters', '236', 'normal', 'LP', 1, 0],
-  ['01b186af-8825-4257-80fd-9c1ecdb21414', 'Arcane Signet', 'c21', 'Commander 2021', '234', 'normal', 'NM', 5, 1],
-  ['307d4236-1e54-43e3-83f1-063d49d16dda', 'Birds of Paradise', 'm12', 'Magic 2012', '165', 'normal', 'MP', 2, 0],
-  ['18adbda4-8d36-47cd-afbc-c785aaa8ed80', 'Blightsteel Colossus', '2xm', 'Double Masters', '235', 'normal', 'NM', 1, 0],
-  ['3e4e6787-af32-44f2-ac56-6f348254aa6d', 'Brainstorm', 'ema', 'Eternal Masters', '40', 'normal', 'NM', 4, 0],
-  ['1920dae4-fb92-4f19-ae4b-eb3276b8dac7', 'Counterspell', 'mh2', 'Modern Horizons 2', '267', 'normal', 'NM', 3, 0],
-  ['1920dae4-fb92-4f19-ae4b-eb3276b8dac7', 'Counterspell', 'mh2', 'Modern Horizons 2', '267', 'foil', 'NM', 1, 0],
-  ['4a433310-3fe2-4156-864d-7a6b2638340b', 'Cultivate', 'm21', 'Core Set 2021', '177', 'normal', 'NM', 6, 0],
-  ['205c4689-8b02-4d40-9274-3c1fcafa8b82', 'Cyclonic Rift', 'rtr', 'Return to Ravnica', '35', 'normal', 'LP', 2, 1],
-  ['95f27eeb-6f14-4db3-adb9-9be5ed76b34b', 'Dark Ritual', 'a25', 'Masters 25', '82', 'normal', 'NM', 3, 0],
-  ['a24b4cb6-cebb-428b-8654-74347a6a8d63', 'Demonic Tutor', 'cmm', 'Commander Masters', '150', 'normal', 'MP', 1, 0],
-  ['571bc9eb-8d13-4008-86b5-2e348a326d58', 'Dockside Extortionist', 'c19', 'Commander 2019', '24', 'normal', 'LP', 1, 1],
-  ['29ba5a2d-d787-4214-8cd7-7f2bcea938f8', 'Doubling Season', 'bbd', 'Battlebond', '195', 'normal', 'NM', 1, 0],
-  ['f0a51425-d796-48b8-b68c-bc21fb465c81', 'Elvish Aberration', 'a25', 'Masters 25', '167', 'normal', 'NM', 2, 1],
-  ['deb5ca6a-f91d-443d-ad84-6fe1e80bfb51', 'Elvish Mystic', 'm15', 'Magic 2015', '173', 'normal', 'NM', 6, 0],
-  ['39704000-65d3-4d39-849e-a3b617376bbc', 'Eternal Witness', 'cmm', 'Commander Masters', '286', 'normal', 'NM', 3, 0],
-  ['b841bfa8-7c17-4df2-8466-780ab9a4a53a', 'Fabled Passage', 'eld', 'Throne of Eldraine', '244', 'normal', 'NM', 2, 0],
-  ['c1aac0f5-1d01-4673-b8d3-878d9a1d423c', 'Farseek', 'msc', 'Marvel Super Heroes Commander', '173', 'normal', 'LP', 4, 0],
-  ['3ef87948-0ad9-4757-a692-2262c8e24367', 'Fellwar Stone', 'mbc', 'Mystery Booster Commander Edition', '74', 'normal', 'MP', 3, 0],
-  ['e9be371c-c688-44ad-ab71-bd4c9f242d58', 'Force of Negation', 'mh1', 'Modern Horizons', '52', 'foil', 'NM', 1, 0],
-  ['82d7de2b-c909-48dc-9ab7-c4a8328e37bb', 'Ghostly Prison', 'chk', 'Champions of Kamigawa', '10', 'normal', 'HP', 0, 0],
-  ['b2e2a777-0705-4a37-937d-c6e020ebc0f0', 'Goblin Guide', 'zen', 'Zendikar', '126', 'normal', 'DMG', 1, 0],
-  ['0bc3401f-935b-45ce-b1e6-300a5d9dfd4f', 'Hellkite Tyrant', 'gtc', 'Gatecrash', '94', 'normal', 'NM', 1, 0, 1],
-  ['48caf4c4-745c-4072-bf3d-1a3fa7c3bc9c', 'Jeska, Thrice Reborn', 'cmr', 'Commander Legends', '186', 'etched', 'NM', 1, 0],
-  ['85d207ac-0680-47ef-85d9-4323c1321d6f', "Kodama's Reach", 'chk', 'Champions of Kamigawa', '225', 'normal', 'MP', 5, 0],
-  ['4eaac4fd-95f5-4f38-b593-0101e79a20f9', 'Lightning Bolt', 'sta', 'Strixhaven Mystical Archive', '42', 'normal', 'NM', 4, 0],
-  ['4eaac4fd-95f5-4f38-b593-0101e79a20f9', 'Lightning Bolt', 'sta', 'Strixhaven Mystical Archive', '42', 'normal', 'LP', 2, 0],
-  ['b61634ae-05be-4b56-8ebb-9d4ade902e42', 'Lightning Greaves', 'msc', 'Marvel Super Heroes Commander', '202', 'normal', 'NM', 3, 1],
-  ['581b7327-3215-4a4f-b4ae-d9d4002ba882', 'Llanowar Elves', 'dom', 'Dominaria', '168', 'normal', 'NM', 6, 0],
-  ['4d960186-4559-4af0-bd22-63baa15f8939', 'Mana Crypt', '2xm', 'Double Masters', '270', 'normal', 'NM', 0, 1],
-  ['40140991-cffa-4b52-9a25-37e9a8aa9ddd', 'Mystic Remora', 'dmr', 'Dominaria Remastered', '59', 'normal', 'LP', 2, 0],
-  ['25f2e4d0-effd-4e83-b7aa-1a0d8f120951', 'Opt', 'dom', 'Dominaria', '60', 'normal', 'NM', 5, 0],
-  ['061df0a2-1967-4ddd-84e3-3ecf3af98f6b', 'Path to Exile', 'mm3', 'Modern Masters 2017', '17', 'normal', 'NM', 3, 0],
-  ['81c908ee-e70a-4406-a32d-ab5ab17e67b1', 'Ponder', 'm12', 'Magic 2012', '73', 'normal', 'HP', 1, 0],
-  ['d6914dba-0d27-4055-ac34-b3ebf5802221', 'Rhystic Study', 'jmp', 'Jumpstart', '169', 'normal', 'NM', 2, 1],
-  ['91c7707a-bae0-4196-bf26-d276f57b7369', 'Sakura-Tribe Elder', 'chk', 'Champions of Kamigawa', '239', 'normal', 'NM', 4, 0],
-  ['58b26011-e103-45c4-a253-900f4e6b2eeb', 'Sol Ring', 'cmr', 'Commander Legends', '472', 'normal', 'NM', 6, 2],
-  ['58b26011-e103-45c4-a253-900f4e6b2eeb', 'Sol Ring', 'cmr', 'Commander Legends', '472', 'normal', 'MP', 2, 0],
-  ['b5c45f3d-cf12-4db7-b161-9539ed969ca7', 'Swiftfoot Boots', 'cmr', 'Commander Legends', '474', 'normal', 'NM', 3, 0],
-  ['cc9ece2f-7eda-4fc5-a562-3e16e71560e9', 'Swords to Plowshares', 'sta', 'Strixhaven Mystical Archive', '10', 'normal', 'NM', 2, 0],
-  ['d5b5d2a7-8185-4df0-a35a-f89c12857f87', 'Sylvan Library', 'ema', 'Eternal Masters', '187', 'normal', 'LP', 1, 0],
-];
-
-const seedPokemonSkus: SeedSku[] = [
-  [
-    '283917',
-    'Abomasnow',
-    'lost-origin',
-    'Lost Origin',
-    '043/196',
-    'normal',
-    'NM',
-    1,
-    1,
-  ],
-  [
-    '283917',
-    'Abomasnow',
-    'lost-origin',
-    'Lost Origin',
-    '043/196',
-    'reverse_holofoil',
-    'NM',
-    2,
-    0,
-  ],
-  [
-    '512036',
-    'Charmander',
-    'sv-black-star-promos',
-    'SV Black Star Promos',
-    '044',
-    'holofoil',
-    'NM',
-    1,
-    0,
-  ],
-];
-
-const seedJapanesePokemonSkus: SeedSku[] = [
-  [
-    '566488',
-    'Snorlax',
-    'SV2a',
-    'Pokémon Card 151',
-    '143/165',
-    'normal',
-    'NM',
-    1,
-    0,
-  ],
-  [
-    '566685',
-    'Snorlax (Poké Ball Pattern)',
-    'SV2a',
-    'Pokémon Card 151',
-    '143/165',
-    'holofoil',
-    'NM',
-    1,
-    1,
-  ],
-  [
-    '566838',
-    'Snorlax (Master Ball Pattern)',
-    'SV2a',
-    'Pokémon Card 151',
-    '143/165',
-    'holofoil',
-    'NM',
-    1,
-    0,
-  ],
+  ['fake-card-7', 'Ancient Beacon', 'uma', 'Starfall Set 1', '236', 'normal', 'LP', 1, 0],
+  ['fake-card-8', 'Astral Compass', 'c21', 'Starfall Set 2', '234', 'normal', 'NM', 5, 1],
+  ['fake-card-9', 'Cloudwing', 'm12', 'Starfall Set 3', '165', 'normal', 'MP', 2, 0],
+  ['fake-card-10', 'Iron Colossus', '2xm', 'Starfall Set 4', '235', 'normal', 'NM', 1, 0],
+  ['fake-card-11', 'Thoughtwave', 'ema', 'Starfall Set 5', '40', 'normal', 'NM', 4, 0],
+  ['fake-card-12', 'Nullify', 'mh2', 'Starfall Set 6', '267', 'normal', 'NM', 3, 0],
+  ['fake-card-12', 'Nullify', 'mh2', 'Starfall Set 6', '267', 'foil', 'NM', 1, 0],
+  ['fake-card-13', 'Growing Grove', 'm21', 'Starfall Set 7', '177', 'normal', 'NM', 6, 0],
+  ['fake-card-14', 'Storm Rift', 'rtr', 'Starfall Set 8', '35', 'normal', 'LP', 2, 1],
+  ['fake-card-15', 'Night Ritual', 'a25', 'Starfall Set 9', '82', 'normal', 'NM', 3, 0],
+  ['fake-card-16', 'Shadow Seeker', 'cmm', 'Starfall Set 10', '150', 'normal', 'MP', 1, 0],
+  ['fake-card-17', 'Harbor Trader', 'c19', 'Starfall Set 11', '24', 'normal', 'LP', 1, 1],
+  ['fake-card-18', 'Twin Harvest', 'bbd', 'Starfall Set 12', '195', 'normal', 'NM', 1, 0],
+  ['fake-card-19', 'Wild Guardian', 'a25', 'Starfall Set 9', '167', 'normal', 'NM', 2, 1],
+  ['fake-card-20', 'Forest Mystic', 'm15', 'Starfall Set 13', '173', 'normal', 'NM', 6, 0],
+  ['fake-card-21', 'Eternal Witnesser', 'cmm', 'Starfall Set 10', '286', 'normal', 'NM', 3, 0],
+  ['fake-card-22', 'Hidden Passage', 'eld', 'Starfall Set 14', '244', 'normal', 'NM', 2, 0],
+  ['fake-card-23', 'Far Horizon', 'msc', 'Starfall Set 15', '173', 'normal', 'LP', 4, 0],
+  ['fake-card-24', 'Moonstone', 'mbc', 'Starfall Set 16', '74', 'normal', 'MP', 3, 0],
+  ['fake-card-25', 'Force Field', 'mh1', 'Starfall Set 17', '52', 'foil', 'NM', 1, 0],
+  ['fake-card-26', 'Ghostly Citadel', 'chk', 'Starfall Set 18', '10', 'normal', 'HP', 0, 0],
+  ['fake-card-27', 'Goblin Scout', 'zen', 'Starfall Set 19', '126', 'normal', 'DMG', 1, 0],
+  ['fake-card-28', 'Sky Tyrant', 'gtc', 'Starfall Set 20', '94', 'normal', 'NM', 1, 0, 1],
+  ['fake-card-29', 'Jessa, Starborn', 'cmr', 'Starfall Set 21', '186', 'etched', 'NM', 1, 0],
+  ['fake-card-30', "Keeper Reach", 'chk', 'Starfall Set 18', '225', 'normal', 'MP', 5, 0],
+  ['fake-card-31', 'Star Bolt', 'sta', 'Starfall Set 22', '42', 'normal', 'NM', 4, 0],
+  ['fake-card-31', 'Star Bolt', 'sta', 'Starfall Set 22', '42', 'normal', 'LP', 2, 0],
+  ['fake-card-32', 'Swift Boots', 'msc', 'Starfall Set 15', '202', 'normal', 'NM', 3, 1],
+  ['fake-card-33', 'Forest Folk', 'dom', 'Starfall Set 25', '168', 'normal', 'NM', 6, 0],
+  ['fake-card-34', 'Mana Vault', '2xm', 'Starfall Set 4', '270', 'normal', 'NM', 0, 1],
+  ['fake-card-35', 'Mystic Reef', 'dmr', 'Starfall Set 23', '59', 'normal', 'LP', 2, 0],
+  ['fake-card-36', 'Glimpse', 'dom', 'Starfall Set 25', '60', 'normal', 'NM', 5, 0],
+  ['fake-card-37', 'Path to Stars', 'mm3', 'Modern Masters 2017', '17', 'normal', 'NM', 3, 0],
+  ['fake-card-38', 'Reflect', 'm12', 'Starfall Set 3', '73', 'normal', 'HP', 1, 0],
+  ['fake-card-39', 'Study Hall', 'jmp', 'Jumpstart', '169', 'normal', 'NM', 2, 1],
+  ['fake-card-40', 'Forest Elder', 'chk', 'Starfall Set 18', '239', 'normal', 'NM', 4, 0],
+  ['fake-card-41', 'Sun Ring', 'cmr', 'Starfall Set 21', '472', 'normal', 'NM', 6, 2],
+  ['fake-card-41', 'Sun Ring', 'cmr', 'Starfall Set 21', '472', 'normal', 'MP', 2, 0],
+  ['fake-card-42', 'Wind Boots', 'cmr', 'Starfall Set 21', '474', 'normal', 'NM', 3, 0],
+  ['fake-card-43', 'Swords of Dawn', 'sta', 'Starfall Set 22', '10', 'normal', 'NM', 2, 0],
+  ['fake-card-44', 'Silver Library', 'ema', 'Starfall Set 5', '187', 'normal', 'LP', 1, 0],
 ];
 
 interface FakeUnit {
@@ -714,7 +319,7 @@ function createSeedState(): FakeSku[] {
       const suggestedPrice = formatPrice(30 + ((unitIndex * 37) % 20) * 25);
       return {
         sku_id: crypto.randomUUID(),
-        game: MAGIC_THE_GATHERING.id,
+        game: FAKE_GAME.id,
         external_id: externalId,
         name,
         set_code: setCode,
@@ -727,76 +332,15 @@ function createSeedState(): FakeSku[] {
       };
     },
   );
-  const doublingSeason = skus.find((sku) => sku.name === 'Doubling Season');
+  const doublingSeason = skus.find((sku) => sku.name === 'Twin Harvest');
   const photographed = doublingSeason?.units.find(
     (unit) => unit.status === 'in_stock',
   );
   if (!photographed) {
-    throw new Error('expected a seeded in-stock Doubling Season unit');
+    throw new Error('expected a seeded in-stock Twin Harvest unit');
   }
   photographed.photos = ['fake-unit-photo-1'];
-  const createPokemonSkus = (game: GameId, seed: SeedSku[]): FakeSku[] => {
-    let pokemonUnitIndex = 0;
-    return seed.map(
-      ([
-        tcgplayerId,
-        name,
-        setCode,
-        setName,
-        collectorNumber,
-        finish,
-        condition,
-        inStockCount,
-        reservedCount,
-        soldCount = 0,
-      ]) => {
-        const units: FakeUnit[] = [];
-        for (let i = 0; i < inStockCount + reservedCount + soldCount; i += 1) {
-          units.push({
-            sequence_number: pokemonUnitIndex,
-            status: 'in_stock',
-            photos: [],
-            created_at: createdAt,
-            updated_at: null,
-          });
-          pokemonUnitIndex += 1;
-        }
-        for (let i = 0; i < soldCount; i += 1) {
-          units[i].status = 'sold';
-        }
-        for (let i = soldCount; i < soldCount + reservedCount; i += 1) {
-          units[i].status = 'reserved';
-        }
-        const suggestedPrice = formatPrice(3.5 + pokemonUnitIndex);
-        return {
-          sku_id: crypto.randomUUID(),
-          game,
-          external_id: tcgplayerId,
-          name,
-          set_code: setCode,
-          set_name: setName,
-          collector_number: collectorNumber,
-          finish,
-          condition,
-          suggested_price: suggestedPrice,
-          units,
-        };
-      },
-    );
-  };
-  const pokemonSkus = createPokemonSkus(POKEMON_ENGLISH.id, seedPokemonSkus);
-  const japanesePokemonSkus = createPokemonSkus(
-    POKEMON_JAPANESE.id,
-    seedJapanesePokemonSkus,
-  );
-  const masterBallSnorlax = japanesePokemonSkus.find(
-    (sku) => sku.external_id === '566838',
-  );
-  if (!masterBallSnorlax) {
-    throw new Error('expected a seeded Master Ball Snorlax');
-  }
-  masterBallSnorlax.suggested_price = '25.00';
-  return [...skus, ...pokemonSkus, ...japanesePokemonSkus];
+  return skus;
 }
 
 function deriveBlock(sequenceNumber: number): string {
@@ -908,46 +452,46 @@ type FakeUploadRow = Omit<
 
 const FAKE_UPLOAD_ROWS: FakeUploadRow[] = [
   {
-    name: 'Ponder',
+    name: 'Reflect',
     set_code: 'm12',
-    set_name: 'Magic 2012',
+    set_name: 'Starfall Set 3',
     collector_number: '73',
     finish: 'normal',
     condition: 'MP',
-    external_id: '81c908ee-e70a-4406-a32d-ab5ab17e67b1',
+    external_id: 'fake-card-38',
     decision: 'review',
     decision_reason: 'non-English card',
   },
   {
-    name: 'Opt',
+    name: 'Glimpse',
     set_code: 'dom',
-    set_name: 'Dominaria',
+    set_name: 'Starfall Set 25',
     collector_number: '60',
     finish: 'normal',
     condition: 'LP',
-    external_id: '25f2e4d0-effd-4e83-b7aa-1a0d8f120951',
+    external_id: 'fake-card-36',
     decision: 'keep',
     decision_reason: null,
   },
   {
-    name: 'Opt',
+    name: 'Glimpse',
     set_code: 'dom',
-    set_name: 'Dominaria',
+    set_name: 'Starfall Set 25',
     collector_number: '60',
     finish: 'normal',
     condition: 'LP',
-    external_id: '25f2e4d0-effd-4e83-b7aa-1a0d8f120951',
+    external_id: 'fake-card-36',
     decision: 'keep',
     decision_reason: null,
   },
   {
-    name: 'Llanowar Elves',
+    name: 'Forest Folk',
     set_code: 'dom',
-    set_name: 'Dominaria',
+    set_name: 'Starfall Set 25',
     collector_number: '168',
     finish: 'normal',
     condition: 'NM',
-    external_id: '581b7327-3215-4a4f-b4ae-d9d4002ba882',
+    external_id: 'fake-card-33',
     decision: 'keep',
     decision_reason: null,
   },
@@ -958,14 +502,7 @@ function formatPrice(cents: number): string {
 }
 
 function normalizePriceFloor(value: string): string {
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value);
-  if (!match) {
-    throw new Error(
-      'price_floor must be a nonnegative decimal with at most two places',
-    );
-  }
-  const whole = match[1].replace(/^0+(?=\d)/, '');
-  return `${whole}.${(match[2] ?? '').padEnd(2, '0')}`;
+  return Number(value).toFixed(2);
 }
 
 function appraisePrices(
@@ -1030,27 +567,27 @@ function createMixedPriceSiftRows(): SiftRow[] {
   const rows = [
     createFakeSiftRow(
       1,
-      'Ponder',
+      'Reflect',
       'm12',
-      'Magic 2012',
+      'Starfall Set 3',
       '73',
       'fake-sift-ponder',
       '0.11',
     ),
     createFakeSiftRow(
       2,
-      'Opt',
+      'Glimpse',
       'dom',
-      'Dominaria',
+      'Starfall Set 25',
       '60',
       'fake-sift-opt',
       '0.25',
     ),
     createFakeSiftRow(
       3,
-      'Llanowar Elves',
+      'Forest Folk',
       'dom',
-      'Dominaria',
+      'Starfall Set 25',
       '168',
       'fake-sift-llanowar-elves',
       '0.55',
@@ -1058,27 +595,27 @@ function createMixedPriceSiftRows(): SiftRow[] {
     ),
     createFakeSiftRow(
       4,
-      'Sol Ring',
+      'Sun Ring',
       'cmm',
-      'Commander Masters',
+      'Starfall Set 10',
       '396',
       'fake-sift-sol-ring',
       '2.10',
     ),
     createFakeSiftRow(
       5,
-      'Arcane Signet',
+      'Astral Compass',
       'cmm',
-      'Commander Masters',
+      'Starfall Set 10',
       '388',
       'fake-sift-arcane-signet',
       '0.13',
     ),
     createFakeSiftRow(
       6,
-      'Mystic Remora',
+      'Mystic Reef',
       'dmr',
-      'Dominaria Remastered',
+      'Starfall Set 23',
       '62',
       'fake-sift-mystic-remora',
       null,
@@ -1090,7 +627,7 @@ function createMixedPriceSiftRows(): SiftRow[] {
         position,
         `Common Card ${position}`,
         'dmu',
-        'Dominaria United',
+        'Starfall Set 24',
         String(position),
         `fake-sift-common-${position}`,
         '0.08',
@@ -1104,27 +641,27 @@ function createAllBelowThresholdSiftRows(): SiftRow[] {
   return [
     createFakeSiftRow(
       1,
-      'Island',
+      'Cloud Isle',
       'dmu',
-      'Dominaria United',
+      'Starfall Set 24',
       '265',
       'fake-sift-island',
       '0.01',
     ),
     createFakeSiftRow(
       2,
-      'Opt',
+      'Glimpse',
       'dom',
-      'Dominaria',
+      'Starfall Set 25',
       '60',
       'fake-sift-cheap-opt',
       '0.10',
     ),
     createFakeSiftRow(
       3,
-      'Ponder',
+      'Reflect',
       'm12',
-      'Magic 2012',
+      'Starfall Set 3',
       '73',
       'fake-sift-cheap-ponder',
       null,
@@ -1137,7 +674,7 @@ function createSeedSifts(): FakeSift[] {
   return [
     {
       sift_id: 'fake-sift-1',
-      game: 'mtg',
+      game: FAKE_GAME.id,
       filename: 'manabox-all-below.csv',
       row_count: 3,
       price_threshold: '0.25',
@@ -1148,7 +685,7 @@ function createSeedSifts(): FakeSift[] {
     },
     {
       sift_id: 'fake-sift-2',
-      game: 'mtg',
+      game: FAKE_GAME.id,
       filename: 'manabox-mixed-prices.csv',
       row_count: 30,
       price_threshold: '0.25',
@@ -1227,7 +764,7 @@ function createSeedImports(): FakeImport[] {
   return [
     {
       import_id: 'fake-import-1',
-      game: MAGIC_THE_GATHERING.id,
+      game: FAKE_GAME.id,
       filename: 'manabox-2026-08-05.csv',
       status: 'confirmed',
       // review rows must be resolved before confirm, so none remain here
@@ -1241,7 +778,7 @@ function createSeedImports(): FakeImport[] {
     {
       // partway through appraisal at app load; finishes ~10s later
       import_id: 'fake-import-2',
-      game: MAGIC_THE_GATHERING.id,
+      game: FAKE_GAME.id,
       filename: 'manabox-2026-08-12.csv',
       status: 'appraising',
       rows: createSeedImportRows(40),
@@ -1249,19 +786,19 @@ function createSeedImports(): FakeImport[] {
     },
     {
       import_id: 'fake-import-3',
-      game: MAGIC_THE_GATHERING.id,
+      game: FAKE_GAME.id,
       filename: 'manabox-2026-08-19.csv',
       status: 'review',
       rows: [
         {
           position: 1,
-          name: 'Doubling Season',
+          name: 'Twin Harvest',
           set_code: 'bbd',
-          set_name: 'Battlebond',
+          set_name: 'Starfall Set 12',
           collector_number: '195',
           finish: 'normal',
           condition: 'NM',
-          external_id: '29ba5a2d-d787-4214-8cd7-7f2bcea938f8',
+          external_id: 'fake-card-18',
           decision: 'keep',
           decision_reason: null,
           market_price: '62.00',
@@ -1270,13 +807,13 @@ function createSeedImports(): FakeImport[] {
         },
         {
           position: 2,
-          name: 'Llanowar Elves',
+          name: 'Forest Folk',
           set_code: 'dom',
-          set_name: 'Dominaria',
+          set_name: 'Starfall Set 25',
           collector_number: '168',
           finish: 'normal',
           condition: 'NM',
-          external_id: '581b7327-3215-4a4f-b4ae-d9d4002ba882',
+          external_id: 'fake-card-33',
           decision: 'keep',
           decision_reason: null,
           market_price: '0.30',
@@ -1285,13 +822,13 @@ function createSeedImports(): FakeImport[] {
         },
         {
           position: 3,
-          name: 'Opt',
+          name: 'Glimpse',
           set_code: 'dom',
-          set_name: 'Dominaria',
+          set_name: 'Starfall Set 25',
           collector_number: '60',
           finish: 'normal',
           condition: 'NM',
-          external_id: '25f2e4d0-effd-4e83-b7aa-1a0d8f120951',
+          external_id: 'fake-card-36',
           decision: 'discard',
           decision_reason: DISCARD_REASON,
           market_price: '0.10',
@@ -1523,30 +1060,14 @@ function createFakeScanRow(
 
 function createSeedScans(): FakeScan[] {
   const now = Date.now();
-  const lightningBolt = scanSuggestion(
-    'f29ba16f-c8fb-42fe-aabf-87089cb214a7',
-    'Lightning Bolt',
-    0.93,
-  );
-  const llanowarElves = scanSuggestion(
-    '6a0b230b-d391-4998-a3f7-7b158a0ec2cd',
-    'Llanowar Elves',
-    0.87,
-  );
-  const opt = scanSuggestion(
-    '323db259-d35e-467d-9a46-4adcb2fc107c',
-    'Opt',
-    0.71,
-  );
-  const counterspell = scanSuggestion(
-    '4f616706-ec97-4923-bb1e-11a69fbaa1f8',
-    'Counterspell',
-    0.96,
-  );
+  const lightningBolt = scanSuggestion('fake-card-1', 'Star Bolt', 0.93);
+  const llanowarElves = scanSuggestion('fake-card-4', 'Forest Folk', 0.87);
+  const opt = scanSuggestion('fake-card-5', 'Glimpse', 0.71);
+  const counterspell = scanSuggestion('fake-card-6', 'Nullify', 0.96);
   return [
     {
       scan_id: 'fake-scan-uploading',
-      game: MAGIC_THE_GATHERING.id,
+      game: FAKE_GAME.id,
       status: 'uploading',
       condition: 'NM',
       finish: 'normal',
@@ -1561,7 +1082,7 @@ function createSeedScans(): FakeScan[] {
     },
     {
       scan_id: 'fake-scan-identifying',
-      game: MAGIC_THE_GATHERING.id,
+      game: FAKE_GAME.id,
       status: 'identifying',
       condition: 'LP',
       finish: 'foil',
@@ -1595,7 +1116,7 @@ function createSeedScans(): FakeScan[] {
     },
     {
       scan_id: 'fake-scan-reviewing',
-      game: MAGIC_THE_GATHERING.id,
+      game: FAKE_GAME.id,
       status: 'reviewing',
       condition: 'MP',
       finish: 'etched',
@@ -1631,7 +1152,7 @@ function createSeedScans(): FakeScan[] {
     },
     {
       scan_id: 'fake-scan-confirmed',
-      game: MAGIC_THE_GATHERING.id,
+      game: FAKE_GAME.id,
       status: 'confirmed',
       condition: 'NM',
       finish: 'normal',
@@ -1695,31 +1216,13 @@ function progressFakeScan(scan: FakeScan): void {
     }
     row.status = index % 3 === 1 ? 'needs_review' : 'suggested';
     row.needs_review = row.status === 'needs_review';
-    if (scan.game === POKEMON_ENGLISH.id) {
-      const externalId = scan.finish === 'holofoil' ? '124026' : '226395';
-      row.suggestions = [scanSuggestion(externalId, 'Charizard', 0.9)];
-    } else if (scan.game === POKEMON_JAPANESE.id) {
-      const externalId = scan.finish === 'holofoil' ? '566685' : '566488';
-      const name =
-        scan.finish === 'holofoil' ? 'Snorlax (Poké Ball Pattern)' : 'Snorlax';
-      row.suggestions = [scanSuggestion(externalId, name, 0.9)];
-    } else if (scan.game === POKEMON_CHINESE.id) {
-      const externalId =
-        scan.finish === 'holofoil'
-          ? 'pkcn_151c-001:151_C_MBP_foil'
-          : 'pkcn_151c-001:151_C_standard_normal';
-      row.suggestions = [scanSuggestion(externalId, 'Bulbasaur', 0.9)];
-    } else {
-      row.suggestions = [
-        scanSuggestion(
-          index % 2 === 0
-            ? 'f29ba16f-c8fb-42fe-aabf-87089cb214a7'
-            : '6a0b230b-d391-4998-a3f7-7b158a0ec2cd',
-          index % 2 === 0 ? 'Lightning Bolt' : 'Llanowar Elves',
-          index % 3 === 1 ? 0.61 : 0.9,
-        ),
-      ];
-    }
+    row.suggestions = [
+      scanSuggestion(
+        index % 2 === 0 ? 'fake-card-1' : 'fake-card-4',
+        index % 2 === 0 ? 'Star Bolt' : 'Forest Folk',
+        index % 3 === 1 ? 0.61 : 0.9,
+      ),
+    ];
     row.source_url = fakeScanSourceUrl(scan.scan_id, row.scan_position);
   }
   if (processedCount >= rows.length) {
@@ -1845,26 +1348,19 @@ function createSeedOrders(skus: FakeSku[]): FakeOrder[] {
   });
 
   const aboveListUnits = {
-    signet: unitsOf('Arcane Signet', 'normal', 'NM', 'reserved'),
-    rift: unitsOf('Cyclonic Rift', 'normal', 'LP', 'reserved'),
-    dockside: unitsOf('Dockside Extortionist', 'normal', 'LP', 'reserved'),
-    greaves: unitsOf('Lightning Greaves', 'normal', 'NM', 'reserved'),
-    crypt: unitsOf('Mana Crypt', 'normal', 'NM', 'reserved'),
-    study: unitsOf('Rhystic Study', 'normal', 'NM', 'reserved'),
+    signet: unitsOf('Astral Compass', 'normal', 'NM', 'reserved'),
+    rift: unitsOf('Storm Rift', 'normal', 'LP', 'reserved'),
+    dockside: unitsOf('Harbor Trader', 'normal', 'LP', 'reserved'),
+    greaves: unitsOf('Swift Boots', 'normal', 'NM', 'reserved'),
+    crypt: unitsOf('Mana Vault', 'normal', 'NM', 'reserved'),
+    study: unitsOf('Study Hall', 'normal', 'NM', 'reserved'),
   };
   const discountedUnits = {
-    solRing: unitsOf('Sol Ring', 'normal', 'NM', 'reserved'),
-    aberration: unitsOf('Elvish Aberration', 'normal', 'NM', 'reserved'),
-    abomasnow: unitsOf('Abomasnow', 'normal', 'NM', 'reserved'),
-    japaneseSnorlax: unitsOf(
-      'Snorlax (Poké Ball Pattern)',
-      'holofoil',
-      'NM',
-      'reserved',
-    ),
+    solRing: unitsOf('Sun Ring', 'normal', 'NM', 'reserved'),
+    aberration: unitsOf('Wild Guardian', 'normal', 'NM', 'reserved'),
   };
-  const atListUnits = unitsOf('Hellkite Tyrant', 'normal', 'NM', 'sold');
-  const legacyUnits = unitsOf('Counterspell', 'normal', 'NM', 'in_stock').slice(
+  const atListUnits = unitsOf('Sky Tyrant', 'normal', 'NM', 'sold');
+  const legacyUnits = unitsOf('Nullify', 'normal', 'NM', 'in_stock').slice(
     0,
     1,
   );
@@ -1911,18 +1407,11 @@ function createSeedOrders(skus: FakeSku[]): FakeOrder[] {
       buyer_name: 'Rook Nimbus (copper-fox)',
       buyer_address: null,
       postage_option: null,
-      total_price: '30.90',
-      units: [
-        ...discountedUnits.solRing,
-        ...discountedUnits.aberration,
-        ...discountedUnits.abomasnow,
-        ...discountedUnits.japaneseSnorlax,
-      ],
+      total_price: '10.90',
+      units: [...discountedUnits.solRing, ...discountedUnits.aberration],
       lines: [
         lineOf(discountedUnits.solRing, '8.00', '5.00'),
         lineOf(discountedUnits.aberration, '2.90', '3.00'),
-        lineOf(discountedUnits.abomasnow, '8.00', '7.00'),
-        lineOf(discountedUnits.japaneseSnorlax, '12.00', '11.00'),
       ],
     },
     {
@@ -2200,8 +1689,7 @@ export function createFakeClient(): ApiClient {
   let photoCounter = 0;
   // fake intake starts after each game's independently seeded stock
   const fakeSeedSequenceNumberByGame: Partial<Record<GameId, number>> = {
-    [MAGIC_THE_GATHERING.id]: 600,
-    [POKEMON_ENGLISH.id]: 5,
+    [FAKE_GAME.id]: 600,
   };
   const nextSequenceNumberByGame = new Map<GameId, number>(
     FAKE_GAMES.map(({ id }) => {
@@ -2250,15 +1738,7 @@ export function createFakeClient(): ApiClient {
       if (!card) {
         throw new Error(`catalog printing not found: ${row.external_id}`);
       }
-      if (!card.available_finishes.includes(scan.finish)) {
-        throw new Error(
-          `catalog printing does not support finish ${scan.finish}: ${row.external_id}`,
-        );
-      }
-      const prices =
-        scan.game === POKEMON_JAPANESE.id && row.external_id === '566838'
-          ? { market_price: '30.00', suggested_price: '25.00' }
-          : appraisePrices('keep', index + 1);
+      const prices = appraisePrices('keep', index + 1);
       return {
         position: index + 1,
         name: card.name,
@@ -2548,10 +2028,6 @@ export function createFakeClient(): ApiClient {
       if (previous) {
         return { ...previous };
       }
-      const gameMetadata = getGame(FAKE_GAMES, game);
-      if (!gameMetadata.csv_import_enabled) {
-        throw new Error(`CSV import is unavailable for game: ${game}`);
-      }
       const rows = FAKE_UPLOAD_ROWS.map((row, index) => {
         const position = index + 1;
         return {
@@ -2604,10 +2080,6 @@ export function createFakeClient(): ApiClient {
       if (previous) {
         return { ...previous };
       }
-      const gameMetadata = getGame(FAKE_GAMES, game);
-      if (!gameMetadata.sifting_enabled) {
-        throw new Error(`Sifting is unavailable for game: ${game}`);
-      }
 
       siftCounter += 1;
       const createdAtMs = Math.max(
@@ -2637,15 +2109,9 @@ export function createFakeClient(): ApiClient {
 
     async findSifts(params?: FindSiftsParams): Promise<FindSiftsResponse> {
       const limit = params?.limit ?? 20;
-      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-        throw new Error('limit must be between 1 and 100');
-      }
       const offset = params?.continuation
         ? Number.parseInt(params.continuation, 10)
         : 0;
-      if (!Number.isInteger(offset) || offset < 0) {
-        throw new Error('invalid continuation');
-      }
       const ordered = [...siftRecords].sort(
         (first, second) => second.created_at_ms - first.created_at_ms,
       );
@@ -2683,9 +2149,6 @@ export function createFakeClient(): ApiClient {
       condition: Condition,
     ): Promise<void> {
       const importRecord = getImportOrThrow(importId);
-      if (importRecord.status !== 'review') {
-        throw new Error('import is not in review status');
-      }
       const row = importRecord.rows.find((r) => r.position === position);
       if (!row) {
         throw new Error('Not Found');
@@ -2695,9 +2158,6 @@ export function createFakeClient(): ApiClient {
 
     async deleteImportRow(importId: string, position: number): Promise<void> {
       const importRecord = getImportOrThrow(importId);
-      if (importRecord.status !== 'review') {
-        throw new Error('import is not in review status');
-      }
       const index = importRecord.rows.findIndex((r) => r.position === position);
       if (index === -1) {
         throw new Error('Not Found');
@@ -2711,18 +2171,9 @@ export function createFakeClient(): ApiClient {
       jpeg: Blob,
     ): Promise<void> {
       const importRecord = getImportOrThrow(importId);
-      if (importRecord.status !== 'review') {
-        throw new Error('import is not in review status');
-      }
       const row = importRecord.rows.find((r) => r.position === position);
       if (!row) {
         throw new Error('Not Found');
-      }
-      if (row.decision !== 'keep') {
-        throw new Error('photos can only be created on keep rows');
-      }
-      if (row.photos.length >= 5) {
-        throw new Error('a row may have at most 5 photos');
       }
       photoCounter += 1;
       const photoId = `fake-photo-${photoCounter}`;
@@ -2736,9 +2187,6 @@ export function createFakeClient(): ApiClient {
       photoId: string,
     ): Promise<void> {
       const importRecord = getImportOrThrow(importId);
-      if (importRecord.status !== 'review') {
-        throw new Error('import is not in review status');
-      }
       const row = importRecord.rows.find((r) => r.position === position);
       if (!row) {
         throw new Error('Not Found');
@@ -2757,9 +2205,6 @@ export function createFakeClient(): ApiClient {
 
     async deleteImport(importId: string): Promise<void> {
       const importRecord = getImportOrThrow(importId);
-      if (importRecord.status !== 'review') {
-        throw new Error('import is not in a deletable status');
-      }
       const index = importRecords.indexOf(importRecord);
       importRecords.splice(index, 1);
     },
@@ -2772,46 +2217,11 @@ export function createFakeClient(): ApiClient {
       ) {
         return;
       }
-      if (importRecord.status !== 'review') {
-        throw new Error('import is not in review status');
-      }
-      const rowsNeedingPhotos = importRecord.rows.filter(needsPhotos).length;
-      if (rowsNeedingPhotos > 0) {
-        throw new Error(`${rowsNeedingPhotos} rows need photos before confirm`);
-      }
       importRecord.status = 'confirming';
       importRecord.confirmation_poll_count = 0;
     },
 
     async createScan(request: CreateScanRequest): Promise<CreateScanResponse> {
-      const game = getGame(FAKE_GAMES, request.game);
-      if (!game.scanning_enabled) {
-        throw new Error(`Scanning is unavailable for game: ${request.game}`);
-      }
-      if (!VALID_CONDITIONS.includes(request.condition)) {
-        throw new Error('invalid scan condition');
-      }
-      if (!game.finishes.some((finish) => finish.id === request.finish)) {
-        throw new Error('invalid scan finish');
-      }
-      if (request.files.length < 1 || request.files.length > 200) {
-        throw new Error('a scan must contain between 1 and 200 files');
-      }
-      if (
-        request.files.some(
-          (file) =>
-            file.size_bytes <= 0 || file.size_bytes > MAX_SCAN_FILE_BYTES,
-        )
-      ) {
-        throw new Error('scan files must be between 1 byte and 10 MiB');
-      }
-      if (request.files.some((file) => !/\.(jpe?g)$/i.test(file.filename))) {
-        throw new Error('scan files must be JPEG images');
-      }
-      const filenames = request.files.map((file) => file.filename);
-      if (new Set(filenames).size !== filenames.length) {
-        throw new Error('scan filenames must be unique');
-      }
       const files = [...request.files].sort((a, b) =>
         compareScanFilenames(a.filename, b.filename),
       );
@@ -2849,9 +2259,6 @@ export function createFakeClient(): ApiClient {
       const offset = params?.continuation
         ? Number.parseInt(params.continuation, 10)
         : 0;
-      if (!Number.isInteger(offset) || offset < 0) {
-        throw new Error('invalid continuation');
-      }
       const ordered = [...scans].sort(
         (a, b) => b.created_at_ms - a.created_at_ms,
       );
@@ -2934,13 +2341,7 @@ export function createFakeClient(): ApiClient {
       request: SearchCardsRequest,
     ): Promise<SearchCardsResponse> {
       const query = request.query.trim().toLowerCase();
-      if (query.length < 2 || query.length > 200) {
-        throw new Error('query must contain between 2 and 200 characters');
-      }
       const limit = request.limit ?? 20;
-      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-        throw new Error('limit must be between 1 and 100');
-      }
       const cards = FAKE_CATALOG_CARDS.filter(
         (candidate) =>
           candidate.game === request.game &&
@@ -2955,11 +2356,6 @@ export function createFakeClient(): ApiClient {
       if (scan.status !== 'uploading') {
         return;
       }
-      if (activeScanRows(scan).some((row) => !row.uploaded)) {
-        throw new Error(
-          'all scan files must be uploaded before identification',
-        );
-      }
       scan.status = 'identifying';
       scan.identifying_started_at_ms = Date.now();
       for (const row of activeScanRows(scan)) {
@@ -2971,9 +2367,6 @@ export function createFakeClient(): ApiClient {
 
     async deleteScanRow(scanId: string, scanPosition: number): Promise<void> {
       const scan = getScanOrThrow(scanId);
-      if (scan.status !== 'reviewing') {
-        throw new Error('scan is not in a deletable status');
-      }
       const row = scan.rows.find(
         (candidate) => candidate.scan_position === scanPosition,
       );
@@ -2998,47 +2391,21 @@ export function createFakeClient(): ApiClient {
       if (scan.status === 'confirming') {
         return;
       }
-      if (scan.status !== 'reviewing') {
-        throw new Error('scan is not in reviewing status');
-      }
       const orderedRows = [...(request.rows ?? [])].sort(
         (a, b) => a.scan_position - b.scan_position,
       );
-      const rows = activeScanRows(scan);
-      if (
-        orderedRows.length === 0 ||
-        orderedRows.length !== rows.length ||
-        orderedRows.some((row, index) => {
-          const source = rows[index];
-          return (
-            source === undefined ||
-            row.scan_position !== source.scan_position ||
-            !row.external_id
-          );
-        })
-      ) {
-        throw new Error(
-          'every retained scan row must be confirmed exactly once',
-        );
-      }
       scan.pending_confirmation_rows = orderedRows;
       scan.status = 'confirming';
     },
 
     async deleteScan(scanId: string): Promise<void> {
       const scan = getScanOrThrow(scanId);
-      if (scan.status !== 'reviewing') {
-        throw new Error('scan is not in a deletable status');
-      }
       const index = scans.indexOf(scan);
       scans.splice(index, 1);
     },
 
     async findSkus(params: FindSkusParams): Promise<FindSkusResponse> {
       const offset = params.continuation ? Number(params.continuation) : 0;
-      if (!Number.isInteger(offset) || offset < 0) {
-        throw new Error('invalid continuation');
-      }
       const search = params.search?.trim().toLowerCase() ?? '';
       const matches = skus
         .map(toSummary)
@@ -3088,9 +2455,6 @@ export function createFakeClient(): ApiClient {
     async deleteUnit(skuId: string, sequenceNumber: number): Promise<void> {
       const sku = getSkuOrThrow(skuId);
       const unit = getUnitOrThrow(sku, sequenceNumber);
-      if (unit.status !== 'in_stock') {
-        throw new Error('unit is not in stock');
-      }
       unit.status = 'removed';
       unit.updated_at = Math.floor(Date.now() / 1000);
       dirtySkuIds.add(sku.sku_id);
@@ -3104,9 +2468,6 @@ export function createFakeClient(): ApiClient {
     ): Promise<UpdateUnitResponse> {
       const sku = getSkuOrThrow(skuId);
       const unit = getUnitOrThrow(sku, sequenceNumber);
-      if (unit.status !== 'in_stock') {
-        throw new Error('unit is not in stock');
-      }
       if (condition === sku.condition) {
         return { sku_id: sku.sku_id };
       }
@@ -3155,9 +2516,6 @@ export function createFakeClient(): ApiClient {
       const order = getOrderOrThrow(orderId);
       if (order.state === 'fulfilled' || order.state === 'fulfilling') {
         return;
-      }
-      if (order.state !== 'to_pick') {
-        throw new Error('order is not ready to pick');
       }
 
       order.state = 'fulfilling';
@@ -3247,17 +2605,17 @@ export function createFakeClient(): ApiClient {
         skus
           .filter(
             (sku) =>
-              sku.game === 'mtg' &&
+              sku.game === FAKE_GAME.id &&
               sku.units.some((unit) => unit.status === 'in_stock'),
           )
           .map((sku) => sku.name),
       ).size;
       const report: Report = {
         totals: {
-          inventory_value: '2959.35',
-          in_stock_units: 101,
-          sku_count: 47,
-          reserved_units: 10,
+          inventory_value: '2894.35',
+          in_stock_units: 94,
+          sku_count: 41,
+          reserved_units: 8,
           // consistent with the chart series below: 40 units sold across the
           // visible 12 weeks plus earlier months, revenue equal to the monthly sum
           sold_units: 76,
@@ -3266,7 +2624,7 @@ export function createFakeClient(): ApiClient {
         },
         games: [
           {
-            game: 'mtg',
+            game: FAKE_GAME.id,
             unique_card_names: uniqueCardNames,
             totals: {
               inventory_value: '2894.35',
@@ -3280,40 +2638,52 @@ export function createFakeClient(): ApiClient {
             top_sets: [
               {
                 set_code: 'cmr',
-                set_name: 'Commander Legends',
+                set_name: 'Starfall Set 21',
                 in_stock_units: 11,
               },
               {
                 set_code: 'sta',
-                set_name: 'Strixhaven Mystical Archive',
+                set_name: 'Starfall Set 22',
                 in_stock_units: 8,
               },
-              { set_code: 'a25', set_name: 'Masters 25', in_stock_units: 5 },
+              {
+                set_code: 'a25',
+                set_name: 'Starfall Set 9',
+                in_stock_units: 5,
+              },
               {
                 set_code: 'chk',
-                set_name: 'Champions of Kamigawa',
+                set_name: 'Starfall Set 18',
                 in_stock_units: 5,
               },
               {
                 set_code: 'msc',
-                set_name: 'Marvel Super Heroes Commander',
+                set_name: 'Starfall Set 15',
                 in_stock_units: 4,
               },
-              { set_code: 'dom', set_name: 'Dominaria', in_stock_units: 3 },
+              {
+                set_code: 'dom',
+                set_name: 'Starfall Set 25',
+                in_stock_units: 3,
+              },
               {
                 set_code: 'mh2',
-                set_name: 'Modern Horizons 2',
+                set_name: 'Starfall Set 6',
                 in_stock_units: 3,
               },
               {
                 set_code: 'ema',
-                set_name: 'Eternal Masters',
+                set_name: 'Starfall Set 5',
                 in_stock_units: 2,
               },
-              { set_code: 'm12', set_name: 'Magic 2012', in_stock_units: 2 },
+              {
+                set_code: 'm12',
+                set_name: 'Starfall Set 3',
+                in_stock_units: 2,
+              },
               {
                 set_code: 'cmm',
-                set_name: 'Commander Masters',
+                set_name: 'Starfall Set 10',
                 in_stock_units: 1,
               },
             ],
@@ -3327,12 +2697,8 @@ export function createFakeClient(): ApiClient {
             ],
             top_hits: [
               {
-                sku_id: reportSkuId(
-                  '29ba5a2d-d787-4214-8cd7-7f2bcea938f8',
-                  'normal',
-                  'NM',
-                ),
-                name: 'Doubling Season',
+                sku_id: reportSkuId('fake-card-18', 'normal', 'NM'),
+                name: 'Twin Harvest',
                 set_code: 'bbd',
                 collector_number: '195',
                 finish: 'normal',
@@ -3341,12 +2707,8 @@ export function createFakeClient(): ApiClient {
                 in_stock_units: 1,
               },
               {
-                sku_id: reportSkuId(
-                  'd5b5d2a7-8185-4df0-a35a-f89c12857f87',
-                  'normal',
-                  'LP',
-                ),
-                name: 'Sylvan Library',
+                sku_id: reportSkuId('fake-card-44', 'normal', 'LP'),
+                name: 'Silver Library',
                 set_code: 'ema',
                 collector_number: '187',
                 finish: 'normal',
@@ -3355,12 +2717,8 @@ export function createFakeClient(): ApiClient {
                 in_stock_units: 1,
               },
               {
-                sku_id: reportSkuId(
-                  '205c4689-8b02-4d40-9274-3c1fcafa8b82',
-                  'normal',
-                  'LP',
-                ),
-                name: 'Cyclonic Rift',
+                sku_id: reportSkuId('fake-card-14', 'normal', 'LP'),
+                name: 'Storm Rift',
                 set_code: 'rtr',
                 collector_number: '35',
                 finish: 'normal',
@@ -3369,12 +2727,8 @@ export function createFakeClient(): ApiClient {
                 in_stock_units: 2,
               },
               {
-                sku_id: reportSkuId(
-                  'e9be371c-c688-44ad-ab71-bd4c9f242d58',
-                  'foil',
-                  'NM',
-                ),
-                name: 'Force of Negation',
+                sku_id: reportSkuId('fake-card-25', 'foil', 'NM'),
+                name: 'Force Field',
                 set_code: 'mh1',
                 collector_number: '52',
                 finish: 'foil',
@@ -3383,12 +2737,8 @@ export function createFakeClient(): ApiClient {
                 in_stock_units: 1,
               },
               {
-                sku_id: reportSkuId(
-                  '48caf4c4-745c-4072-bf3d-1a3fa7c3bc9c',
-                  'etched',
-                  'NM',
-                ),
-                name: 'Jeska, Thrice Reborn',
+                sku_id: reportSkuId('fake-card-29', 'etched', 'NM'),
+                name: 'Jessa, Starborn',
                 set_code: 'cmr',
                 collector_number: '186',
                 finish: 'etched',
@@ -3397,12 +2747,8 @@ export function createFakeClient(): ApiClient {
                 in_stock_units: 1,
               },
               {
-                sku_id: reportSkuId(
-                  'd6914dba-0d27-4055-ac34-b3ebf5802221',
-                  'normal',
-                  'NM',
-                ),
-                name: 'Rhystic Study',
+                sku_id: reportSkuId('fake-card-39', 'normal', 'NM'),
+                name: 'Study Hall',
                 set_code: 'jmp',
                 collector_number: '169',
                 finish: 'normal',
@@ -3416,113 +2762,6 @@ export function createFakeClient(): ApiClient {
               { label: '31-90 days', in_stock_units: 35 },
               { label: '91-180 days', in_stock_units: 25 },
               { label: '180+ days', in_stock_units: 12 },
-            ],
-          },
-          {
-            game: 'pokemon',
-            unique_card_names: 2,
-            totals: {
-              inventory_value: '29.00',
-              in_stock_units: 4,
-              sku_count: 3,
-              reserved_units: 1,
-              sold_units: 0,
-              revenue_to_date: '0.00',
-              unpriced_units: 0,
-            },
-            top_sets: [
-              {
-                set_code: 'lost-origin',
-                set_name: 'Lost Origin',
-                in_stock_units: 3,
-              },
-              {
-                set_code: 'sv-black-star-promos',
-                set_name: 'SV Black Star Promos',
-                in_stock_units: 1,
-              },
-            ],
-            price_buckets: [
-              { label: '$0.25-$0.50', in_stock_units: 0 },
-              { label: '$0.50-$1', in_stock_units: 0 },
-              { label: '$1-$2', in_stock_units: 0 },
-              { label: '$2-$5', in_stock_units: 0 },
-              { label: '$5-$10', in_stock_units: 4 },
-              { label: '$10+', in_stock_units: 0 },
-            ],
-            top_hits: [
-              {
-                sku_id: reportSkuId('512036', 'holofoil', 'NM'),
-                name: 'Charmander',
-                set_code: 'sv-black-star-promos',
-                collector_number: '044',
-                finish: 'holofoil',
-                condition: 'NM',
-                price: '8.50',
-                in_stock_units: 1,
-              },
-              {
-                sku_id: reportSkuId('283917', 'reverse_holofoil', 'NM'),
-                name: 'Abomasnow',
-                set_code: 'lost-origin',
-                collector_number: '043/196',
-                finish: 'reverse_holofoil',
-                condition: 'NM',
-                price: '7.50',
-                in_stock_units: 2,
-              },
-            ],
-            aging_bands: [
-              { label: '0-30 days', in_stock_units: 1 },
-              { label: '31-90 days', in_stock_units: 1 },
-              { label: '91-180 days', in_stock_units: 1 },
-              { label: '180+ days', in_stock_units: 1 },
-            ],
-          },
-          {
-            game: 'pokemon_jp',
-            unique_card_names: 1,
-            totals: {
-              inventory_value: '36.00',
-              in_stock_units: 3,
-              sku_count: 3,
-              reserved_units: 1,
-              sold_units: 0,
-              revenue_to_date: '0.00',
-              unpriced_units: 0,
-            },
-            top_sets: [
-              {
-                set_code: 'SV2a',
-                set_name: 'Pokémon Card 151',
-                in_stock_units: 3,
-              },
-            ],
-            price_buckets: [
-              { label: '$0.25-$0.50', in_stock_units: 0 },
-              { label: '$0.50-$1', in_stock_units: 0 },
-              { label: '$1-$2', in_stock_units: 0 },
-              { label: '$2-$5', in_stock_units: 0 },
-              { label: '$5-$10', in_stock_units: 1 },
-              { label: '$10+', in_stock_units: 2 },
-            ],
-            top_hits: [
-              {
-                sku_id: reportSkuId('566838', 'holofoil', 'NM'),
-                name: 'Snorlax (Master Ball Pattern)',
-                set_code: 'SV2a',
-                collector_number: '143/165',
-                finish: 'holofoil',
-                condition: 'NM',
-                price: '25.00',
-                in_stock_units: 1,
-              },
-            ],
-            aging_bands: [
-              { label: '0-30 days', in_stock_units: 3 },
-              { label: '31-90 days', in_stock_units: 0 },
-              { label: '91-180 days', in_stock_units: 0 },
-              { label: '180+ days', in_stock_units: 0 },
             ],
           },
         ],

@@ -18,7 +18,7 @@ import { GamesProvider } from '../GamesProvider';
 import { SiftsPage } from './SiftsPage';
 import { SiftDetailPage } from './SiftDetailPage';
 
-const CSV = 'Name,Purchase price\nOpt,0.25';
+const CSV = 'Name,Purchase price\nGlimpse,0.25';
 let games: Game[];
 
 function renderPage(registeredGames = games) {
@@ -46,6 +46,12 @@ describe('SiftsPage', () => {
     notifications.clean();
     const fake = createFakeClient();
     games = (await fake.getGames()).games;
+    games.push({
+      ...games[0],
+      id: 'second-game',
+      display_name: 'Second game',
+      sifting_enabled: false,
+    });
     vi.spyOn(apiClient, 'findSifts').mockImplementation(fake.findSifts);
     vi.spyOn(apiClient, 'createSift').mockImplementation(fake.createSift);
     vi.spyOn(apiClient, 'getSift').mockImplementation(fake.getSift);
@@ -64,7 +70,7 @@ describe('SiftsPage', () => {
     const row = (
       await screen.findByRole('link', { name: 'manabox-mixed-prices.csv' })
     ).closest('tr')!;
-    expect(within(row).getByText('Magic: The Gathering')).toBeDefined();
+    expect(within(row).getByText('Starfall')).toBeDefined();
     expect(within(row).getByText('30')).toBeDefined();
     expect(within(row).getByText('USD 0.25')).toBeDefined();
     expect(row.querySelector('[data-field="created"]')?.textContent).toMatch(
@@ -72,7 +78,7 @@ describe('SiftsPage', () => {
     );
     expect(screen.getByRole('textbox', { name: 'Game' })).toHaveProperty(
       'value',
-      'Magic: The Gathering',
+      'Starfall',
     );
     expect(screen.getByLabelText('Minimum price (USD)')).toHaveProperty(
       'value',
@@ -83,7 +89,7 @@ describe('SiftsPage', () => {
       games.length,
     );
     await user.click(
-      screen.getByRole('option', { name: 'Pokémon (EN)', hidden: true }),
+      screen.getByRole('option', { name: 'Second game', hidden: true }),
     );
     expect(screen.getByRole('button', { name: 'CSV export' })).toHaveProperty(
       'disabled',
@@ -103,7 +109,7 @@ describe('SiftsPage', () => {
     await user.click(screen.getByRole('textbox', { name: 'Game' }));
     await user.click(
       screen.getByRole('option', {
-        name: 'Magic: The Gathering',
+        name: 'Starfall',
         hidden: true,
       }),
     );
@@ -165,7 +171,7 @@ describe('SiftsPage', () => {
       ).toBeDefined();
       expect(apiClient.createSift).toHaveBeenCalledWith(
         expect.any(String),
-        'mtg',
+        'starfall',
         'bulk.csv',
         CSV,
         threshold,
@@ -278,7 +284,7 @@ describe('SiftsPage', () => {
       } else {
         await user.click(screen.getByRole('textbox', { name: 'Game' }));
         await user.click(
-          screen.getByRole('option', { name: 'Pokémon (EN)', hidden: true }),
+          screen.getByRole('option', { name: 'Second game', hidden: true }),
         );
         expect(
           screen.getByRole('button', { name: 'Create sift' }),
@@ -310,7 +316,7 @@ describe('SiftsPage', () => {
     ).toBeDefined();
     expect(apiClient.createSift).toHaveBeenCalledWith(
       expect.any(String),
-      'mtg',
+      'starfall',
       'invalid.csv',
       CSV,
       '0.25',
@@ -360,7 +366,7 @@ describe('SiftsPage', () => {
           target === 'row'
             ? row
             : target === 'cell'
-              ? within(row).getByText('Magic: The Gathering')
+              ? within(row).getByText('Starfall')
               : link,
         );
       }
