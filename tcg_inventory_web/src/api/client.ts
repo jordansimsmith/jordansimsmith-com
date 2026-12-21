@@ -240,11 +240,7 @@ export interface ImportDetail extends ImportSummary {
 }
 
 export type ScanStatus =
-  | 'uploading'
-  | 'identifying'
-  | 'reviewing'
-  | 'confirming'
-  | 'confirmed';
+  'uploading' | 'identifying' | 'reviewing' | 'confirming' | 'confirmed';
 
 export type ScanRowStatus = 'suggested' | 'needs_review';
 

@@ -212,8 +212,7 @@ function RevenueByMonthChart({
           tooltipProps={{
             content: ({ payload }) => {
               const datum = payload?.[0]?.payload as
-                | (typeof data)[number]
-                | undefined;
+                (typeof data)[number] | undefined;
               if (!datum) return null;
               return (
                 <ChartTooltip
