@@ -3,7 +3,7 @@
   "__INPUT_ARTIFACTS_HASH": {
     "ch.qos.logback:logback-classic": 864734768,
     "ch.qos.logback:logback-core": 608547575,
-    "com.amazonaws:aws-lambda-java-core": -179547809,
+    "com.amazonaws:aws-lambda-java-core": -1987002272,
     "com.amazonaws:aws-lambda-java-events": -1998571449,
     "com.fasterxml.jackson.core:jackson-annotations": -797217172,
     "com.fasterxml.jackson.core:jackson-core": -281543808,
@@ -49,7 +49,7 @@
   "__RESOLVED_ARTIFACTS_HASH": {
     "ch.qos.logback:logback-classic": -355878642,
     "ch.qos.logback:logback-core": 1641523028,
-    "com.amazonaws:aws-lambda-java-core": -56323966,
+    "com.amazonaws:aws-lambda-java-core": -9812715,
     "com.amazonaws:aws-lambda-java-events": -301744351,
     "com.fasterxml.jackson.core:jackson-annotations": 1407322119,
     "com.fasterxml.jackson.core:jackson-core": 247664923,
@@ -174,9 +174,9 @@
     },
     "com.amazonaws:aws-lambda-java-core": {
       "shasums": {
-        "jar": "575c24393cc1ad645e83e618956eabd89ffe8cc09efae2cb62bc6589154d68ed"
+        "jar": "8c723136d55a80e81a7a119df79677be88b4f414fdb76f42787bad78c290d879"
       },
-      "version": "1.4.0"
+      "version": "1.4.1"
     },
     "com.amazonaws:aws-lambda-java-events": {
       "shasums": {
