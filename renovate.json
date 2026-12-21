@@ -1,5 +1,71 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "semanticCommits": "disabled"
+  "semanticCommits": "disabled",
+  "pip_requirements": {
+    "managerFilePatterns": ["/(^|/)requirements\\.in$/"]
+  },
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "automerge": true,
+      "automergeStrategy": "squash"
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["public.ecr.aws/lambda/python"],
+      "allowedVersions": "/^3\\.12\\..*-x86_64$/"
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker.io/library/eclipse-temurin"],
+      "allowedVersions": "/^21-jre-noble$/"
+    },
+    {
+      "matchManagers": ["bazel-module", "bazelisk", "npm"],
+      "postUpgradeTasks": {
+        "commands": ["bazel mod tidy", "bazel run //:format"],
+        "executionMode": "branch",
+        "installTools": {
+          "bazelisk": {}
+        }
+      }
+    },
+    {
+      "matchManagers": ["bazel-module"],
+      "matchDatasources": ["maven"],
+      "constraints": {
+        "java": "21"
+      },
+      "postUpgradeTasks": {
+        "commands": [
+          "env REPIN=1 bazel run @maven//:pin",
+          "bazel mod tidy",
+          "bazel run //:format"
+        ],
+        "executionMode": "branch",
+        "installTools": {
+          "bazelisk": {},
+          "java": {}
+        }
+      }
+    },
+    {
+      "matchManagers": ["pip_requirements"],
+      "constraints": {
+        "python": "3.12"
+      },
+      "postUpgradeTasks": {
+        "commands": [
+          "bazel run //:requirements.update --{{#each upgrades}} --upgrade-package={{depName}}=={{newVersion}}{{/each}}",
+          "bazel mod tidy",
+          "bazel run //:format"
+        ],
+        "executionMode": "branch",
+        "installTools": {
+          "bazelisk": {}
+        }
+      }
+    }
+  ]
 }
