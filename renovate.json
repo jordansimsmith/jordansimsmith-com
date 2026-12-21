@@ -2,6 +2,9 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "semanticCommits": "disabled",
+  "constraints": {
+    "python": "3.12"
+  },
   "pip_requirements": {
     "managerFilePatterns": ["/(^|/)requirements\\.in$/"]
   },
@@ -27,7 +30,8 @@
         "commands": ["bazel mod tidy", "bazel run //:format"],
         "executionMode": "branch",
         "installTools": {
-          "bazelisk": {}
+          "bazelisk": {},
+          "python": {}
         }
       }
     },
@@ -46,15 +50,13 @@
         "executionMode": "branch",
         "installTools": {
           "bazelisk": {},
-          "java": {}
+          "java": {},
+          "python": {}
         }
       }
     },
     {
       "matchManagers": ["pip_requirements"],
-      "constraints": {
-        "python": "3.12"
-      },
       "postUpgradeTasks": {
         "commands": [
           "bazel run //:requirements.update --{{#each upgrades}} --upgrade-package={{depName}}=={{newVersion}}{{/each}}",
@@ -63,7 +65,8 @@
         ],
         "executionMode": "branch",
         "installTools": {
-          "bazelisk": {}
+          "bazelisk": {},
+          "python": {}
         }
       }
     }
