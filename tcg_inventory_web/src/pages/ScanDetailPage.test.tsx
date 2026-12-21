@@ -273,7 +273,7 @@ describe('ScanDetailPage', () => {
     await waitFor(() =>
       expect(deleteScan).toHaveBeenCalledWith('scan-identifying'),
     );
-    expect(screen.getByText('Scans list')).toBeDefined();
+    expect(await screen.findByText('Scans list')).toBeDefined();
   });
 
   it('keeps the reviewing scan page when whole-scan deletion fails', async () => {
