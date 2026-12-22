@@ -31,6 +31,7 @@ public class PricingPolicyTest {
     assertPrice("5.00", "6.50");
     assertPrice("5.01", "6.50");
     assertPrice("10.00", "13.00");
+    assertPrice("100.00", "130.00");
   }
 
   @Test
@@ -75,6 +76,49 @@ public class PricingPolicyTest {
     assertThat(atFloor).isEqualByComparingTo("9.00");
     assertThat(justAboveFloor).isEqualByComparingTo("9.00");
     assertThat(aboveFloor).isEqualByComparingTo("9.25");
+  }
+
+  @Test
+  void calculatePriceShouldUseNinetyFivePercentFloorOnlyAboveFiftyDollars() {
+    // arrange
+    var lowestCompetitor = new BigDecimal("40.00");
+
+    // act
+    var belowThreshold =
+        policy.calculatePrice(new BigDecimal("49.99"), lowestCompetitor, PriceFloors.DEFAULT);
+    var atThreshold =
+        policy.calculatePrice(new BigDecimal("50.00"), lowestCompetitor, PriceFloors.DEFAULT);
+    var aboveThreshold =
+        policy.calculatePrice(new BigDecimal("50.01"), lowestCompetitor, PriceFloors.DEFAULT);
+    var highValue =
+        policy.calculatePrice(new BigDecimal("100.00"), lowestCompetitor, PriceFloors.DEFAULT);
+
+    // assert
+    assertThat(belowThreshold).isEqualByComparingTo("45.00");
+    assertThat(atThreshold).isEqualByComparingTo("45.00");
+    assertThat(aboveThreshold).isEqualByComparingTo("47.50");
+    assertThat(highValue).isEqualByComparingTo("95.00");
+  }
+
+  @Test
+  void calculatePriceShouldClampHighValueUndercutAtNinetyFivePercentOfMarket() {
+    // arrange
+    var marketPrice = new BigDecimal("100.00");
+
+    // act
+    var atFloor = policy.calculatePrice(marketPrice, new BigDecimal("95.00"), PriceFloors.DEFAULT);
+    var justAboveFloor =
+        policy.calculatePrice(marketPrice, new BigDecimal("96.00"), PriceFloors.DEFAULT);
+    var aboveFloor =
+        policy.calculatePrice(marketPrice, new BigDecimal("100.00"), PriceFloors.DEFAULT);
+    var raisedFloor =
+        policy.calculatePrice(marketPrice, new BigDecimal("95.00"), new BigDecimal("98.00"));
+
+    // assert
+    assertThat(atFloor).isEqualByComparingTo("95.00");
+    assertThat(justAboveFloor).isEqualByComparingTo("95.00");
+    assertThat(aboveFloor).isEqualByComparingTo("97.50");
+    assertThat(raisedFloor).isEqualByComparingTo("98.00");
   }
 
   @Test

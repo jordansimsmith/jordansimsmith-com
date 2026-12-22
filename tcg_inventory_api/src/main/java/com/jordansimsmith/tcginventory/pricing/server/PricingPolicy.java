@@ -8,6 +8,8 @@ public class PricingPolicy {
   private static final BigDecimal PRICE_INCREMENT = new BigDecimal("0.05");
   private static final BigDecimal TICK_RATE = new BigDecimal("0.025");
   private static final BigDecimal MARKET_FLOOR_RATE = new BigDecimal("0.90");
+  private static final BigDecimal HIGH_VALUE_MARKET_FLOOR_RATE = new BigDecimal("0.95");
+  private static final BigDecimal HIGH_VALUE_MARKET_THRESHOLD = new BigDecimal("50.00");
   private static final BigDecimal SOLE_SOURCE_PREMIUM_RATE = new BigDecimal("1.30");
   private static final BigDecimal SOLE_SOURCE_MINIMUM_MARKET = new BigDecimal("5.00");
 
@@ -21,7 +23,11 @@ public class PricingPolicy {
       BigDecimal marketPrice, @Nullable BigDecimal lowestCompetitor) {
     if (lowestCompetitor != null) {
       var tick = computeTick(lowestCompetitor);
-      return lowestCompetitor.subtract(tick).max(marketPrice.multiply(MARKET_FLOOR_RATE));
+      var marketFloorRate =
+          marketPrice.compareTo(HIGH_VALUE_MARKET_THRESHOLD) > 0
+              ? HIGH_VALUE_MARKET_FLOOR_RATE
+              : MARKET_FLOOR_RATE;
+      return lowestCompetitor.subtract(tick).max(marketPrice.multiply(marketFloorRate));
     }
 
     if (marketPrice.compareTo(SOLE_SOURCE_MINIMUM_MARKET) >= 0) {
