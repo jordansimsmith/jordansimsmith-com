@@ -57,3 +57,11 @@ resource "aws_lambda_function" "lambda" {
     aws_iam_role_policy_attachment.lambda_custom,
   ]
 }
+
+resource "aws_lambda_alias" "live" {
+  for_each = var.lambdas
+
+  name             = "live"
+  function_name    = aws_lambda_function.lambda[each.key].function_name
+  function_version = aws_lambda_function.lambda[each.key].version
+}

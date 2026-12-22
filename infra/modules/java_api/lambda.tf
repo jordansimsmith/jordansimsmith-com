@@ -12,7 +12,7 @@ resource "aws_lambda_permission" "api_gateway" {
   statement_id  = "AllowAPIGatewayInvoke"
   action        = "lambda:InvokeFunction"
   function_name = module.lambda.lambda_functions[each.key].function_name
-  qualifier     = module.lambda.lambda_functions[each.key].version
+  qualifier     = module.lambda.lambda_aliases[each.key].name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_api_gateway_rest_api.this.execution_arn}/*/*"
 

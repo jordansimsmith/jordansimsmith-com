@@ -54,19 +54,11 @@ module "java_lambda" {
   }
 }
 
-# consumers reference the authorizer through this stable alias so their
-# authorizer uri does not change when a new lambda version is published
-resource "aws_lambda_alias" "live" {
-  name             = "live"
-  function_name    = module.java_lambda.lambda_functions["auth"].function_name
-  function_version = module.java_lambda.lambda_functions["auth"].version
-}
-
 resource "aws_lambda_permission" "api_gateway" {
   statement_id  = "AllowAPIGatewayInvoke"
   action        = "lambda:InvokeFunction"
   function_name = module.java_lambda.lambda_functions["auth"].function_name
-  qualifier     = aws_lambda_alias.live.name
+  qualifier     = module.java_lambda.lambda_aliases["auth"].name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "arn:aws:execute-api:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*"
 

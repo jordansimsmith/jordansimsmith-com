@@ -162,7 +162,7 @@ resource "aws_api_gateway_integration" "integration" {
   http_method             = aws_api_gateway_method.method[each.key].http_method
   integration_http_method = "POST"
   type                    = "AWS_PROXY"
-  uri                     = module.lambda.lambda_functions[each.value.lambda].qualified_invoke_arn
+  uri                     = module.lambda.lambda_aliases[each.value.lambda].invoke_arn
 }
 
 resource "aws_api_gateway_gateway_response" "unauthorized" {

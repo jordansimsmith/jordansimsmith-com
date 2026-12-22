@@ -5,3 +5,7 @@ output "lambda_role_name" {
 output "lambda_functions" {
   value = aws_lambda_function.lambda
 }
+
+output "lambda_aliases" {
+  value = aws_lambda_alias.live
+}
