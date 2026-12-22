@@ -9,7 +9,8 @@ public class LoadedImageNameSubstitutor extends ImageNameSubstitutor {
 
   @Override
   public DockerImageName apply(DockerImageName original) {
-    if (original.getUnversionedPart().equals("testcontainers/ryuk")) {
+    var imageName = original.getUnversionedPart();
+    if (imageName.equals("testcontainers/ryuk")) {
       return LoadedImage.loadImage(
           TestcontainersConfiguration.getInstance()
               .getClasspathProperties()
@@ -19,7 +20,7 @@ public class LoadedImageNameSubstitutor extends ImageNameSubstitutor {
               .getProperty("ryuk.image.loader"));
     }
 
-    if (original.toString().equals("alpine:3.17")) {
+    if (imageName.equals("alpine")) {
       return LoadedImage.loadImage(
           TestcontainersConfiguration.getInstance()
               .getClasspathProperties()
@@ -34,7 +35,7 @@ public class LoadedImageNameSubstitutor extends ImageNameSubstitutor {
             .getClasspathProperties()
             .getProperty("loaded.image.prefix");
     Preconditions.checkNotNull(loadedPrefix);
-    if (original.toString().startsWith(loadedPrefix)) {
+    if (imageName.startsWith(loadedPrefix)) {
       return original;
     }
 
