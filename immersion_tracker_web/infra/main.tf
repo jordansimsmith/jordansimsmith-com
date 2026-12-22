@@ -36,10 +36,6 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
-}
-
 locals {
   application_id = "immersion_tracker_web"
 }
@@ -50,7 +46,6 @@ module "static_site" {
   application_id = local.application_id
   bucket_name    = "immersion-tracker.jordansimsmith.com"
   domain_name    = "immersion-tracker.jordansimsmith.com"
-  build_dir      = var.artifacts["build"]
 
   providers = {
     aws           = aws

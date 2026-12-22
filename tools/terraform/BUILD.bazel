@@ -1,4 +1,39 @@
+load("@rules_java//java:defs.bzl", "java_binary")
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
+load("@rules_pkg//:pkg.bzl", "pkg_tar")
 load("@rules_python//python:defs.bzl", "py_binary")
+
+java_binary(
+    name = "bootstrap-handler",
+    srcs = ["src/main/java/com/jordansimsmith/terraform/BootstrapHandler.java"],
+    create_executable = False,
+    deps = ["@maven//:com_amazonaws_aws_lambda_java_core"],
+)
+
+pkg_tar(
+    name = "bootstrap-image-handler",
+    files = {"src/main/python/bootstrap_handler.py": "bootstrap_handler.py"},
+    package_dir = "/var/task",
+)
+
+oci_image(
+    name = "bootstrap-image",
+    base = "@lambda_python312_linux_amd64//:lambda_python312_linux_amd64",
+    cmd = ["bootstrap_handler.lambda_handler"],
+    tars = [":bootstrap-image-handler"],
+)
+
+oci_push(
+    name = "bootstrap-image-push",
+    image = ":bootstrap-image",
+)
+
+oci_load(
+    name = "bootstrap-image-load",
+    testonly = True,
+    image = ":bootstrap-image",
+    repo_tags = ["bazel/lambda-bootstrap:latest"],
+)
 
 py_binary(
     name = "apply",
@@ -6,8 +41,12 @@ py_binary(
     args = [
         "$(rootpath //:MODULE.bazel)",
         "$(rootpath //tools/terraform:manifest.json)",
+        "$(rootpath :bootstrap-handler_deploy.jar)",
+        "$(rootpath :bootstrap-image-push)",
     ],
     data = [
+        ":bootstrap-handler_deploy.jar",
+        ":bootstrap-image-push",
         "//:MODULE.bazel",
         "//tools/terraform:manifest.json",
     ],

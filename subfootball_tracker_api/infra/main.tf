@@ -25,8 +25,8 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
+variable "bootstrap_jar" {
+  type = string
 }
 
 locals {
@@ -38,12 +38,12 @@ module "java_lambda" {
   source = "../../infra/modules/java_lambda"
 
   application_id = local.application_id
+  bootstrap_jar  = var.bootstrap_jar
 
   lambdas = {
     update_page_content = {
-      handler  = "com.jordansimsmith.subfootballtracker.UpdatePageContentHandler"
-      artifact = var.artifacts["update_page_content"]
-      timeout  = 30
+      handler = "com.jordansimsmith.subfootballtracker.UpdatePageContentHandler"
+      timeout = 30
     }
   }
 
@@ -160,14 +160,14 @@ resource "aws_cloudwatch_event_rule" "update_page_content" {
 resource "aws_cloudwatch_event_target" "trigger" {
   rule      = aws_cloudwatch_event_rule.update_page_content.name
   target_id = "lambda"
-  arn       = module.java_lambda.lambda_functions["update_page_content"].qualified_arn
+  arn       = module.java_lambda.lambda_aliases["update_page_content"].arn
 }
 
 resource "aws_lambda_permission" "cloudwatch_trigger" {
   statement_id  = "AllowExecutionFromCloudWatch"
   action        = "lambda:InvokeFunction"
   function_name = module.java_lambda.lambda_functions["update_page_content"].function_name
-  qualifier     = module.java_lambda.lambda_functions["update_page_content"].version
+  qualifier     = module.java_lambda.lambda_aliases["update_page_content"].name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.update_page_content.arn
 

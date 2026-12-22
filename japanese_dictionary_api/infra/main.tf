@@ -36,8 +36,8 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
+variable "bootstrap_jar" {
+  type = string
 }
 
 locals {
@@ -48,26 +48,23 @@ module "java_api" {
   source = "../../infra/modules/java_api"
 
   application_id = local.application_id
+  bootstrap_jar  = var.bootstrap_jar
   domain_name    = "api.japanese-dictionary.jordansimsmith.com"
   cors_origin    = "https://japanese-dictionary.jordansimsmith.com"
 
   lambdas = {
     search = {
-      handler  = "com.jordansimsmith.japanesedictionary.SearchHandler"
-      artifact = var.artifacts["search"]
-      timeout  = 5
+      handler = "com.jordansimsmith.japanesedictionary.SearchHandler"
+      timeout = 5
     }
     create_bookmark = {
-      handler  = "com.jordansimsmith.japanesedictionary.CreateBookmarkHandler"
-      artifact = var.artifacts["create_bookmark"]
+      handler = "com.jordansimsmith.japanesedictionary.CreateBookmarkHandler"
     }
     delete_bookmark = {
-      handler  = "com.jordansimsmith.japanesedictionary.DeleteBookmarkHandler"
-      artifact = var.artifacts["delete_bookmark"]
+      handler = "com.jordansimsmith.japanesedictionary.DeleteBookmarkHandler"
     }
     find_bookmarks = {
-      handler  = "com.jordansimsmith.japanesedictionary.FindBookmarksHandler"
-      artifact = var.artifacts["find_bookmarks"]
+      handler = "com.jordansimsmith.japanesedictionary.FindBookmarksHandler"
     }
   }
 

@@ -25,8 +25,8 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
+variable "bootstrap_jar" {
+  type = string
 }
 
 locals {
@@ -92,11 +92,11 @@ module "java_lambda" {
   source = "../../infra/modules/java_lambda"
 
   application_id = local.application_id
+  bootstrap_jar  = var.bootstrap_jar
 
   lambdas = {
     jobs_handler = {
       handler     = "com.jordansimsmith.pricetracker.JobsHandler"
-      artifact    = var.artifacts["jobs_handler"]
       memory_size = 1024
       timeout     = 120
     }
@@ -236,7 +236,7 @@ resource "aws_iam_policy" "lambda_sqs" {
 
 resource "aws_lambda_event_source_mapping" "jobs" {
   event_source_arn                   = aws_sqs_queue.jobs.arn
-  function_name                      = module.java_lambda.lambda_functions["jobs_handler"].qualified_arn
+  function_name                      = module.java_lambda.lambda_aliases["jobs_handler"].arn
   batch_size                         = 1
   maximum_batching_window_in_seconds = 0
 }

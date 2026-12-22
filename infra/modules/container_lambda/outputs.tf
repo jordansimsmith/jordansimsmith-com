@@ -2,6 +2,10 @@ output "lambda_function" {
   value = aws_lambda_function.lambda
 }
 
+output "lambda_alias" {
+  value = aws_lambda_alias.live
+}
+
 output "lambda_function_arn" {
   value = aws_lambda_function.lambda.arn
 }

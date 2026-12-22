@@ -2,6 +2,7 @@ module "lambda" {
   source = "../java_lambda"
 
   application_id   = var.application_id
+  bootstrap_jar    = var.bootstrap_jar
   lambdas          = var.lambdas
   role_policy_arns = var.role_policy_arns
 }

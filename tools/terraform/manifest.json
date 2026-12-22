@@ -33,8 +33,11 @@
     },
     {
       "path": "book_tracker_web/infra",
-      "artifacts": {
-        "build": "//book_tracker_web:build"
+      "artifacts": {},
+      "site": {
+        "build": "//book_tracker_web:build",
+        "bucket": "book-tracker.jordansimsmith.com",
+        "domain": "book-tracker.jordansimsmith.com"
       }
     },
     {
@@ -65,8 +68,11 @@
     },
     {
       "path": "immersion_tracker_web/infra",
-      "artifacts": {
-        "build": "//immersion_tracker_web:build"
+      "artifacts": {},
+      "site": {
+        "build": "//immersion_tracker_web:build",
+        "bucket": "immersion-tracker.jordansimsmith.com",
+        "domain": "immersion-tracker.jordansimsmith.com"
       }
     },
     {
@@ -80,8 +86,11 @@
     },
     {
       "path": "japanese_dictionary_web/infra",
-      "artifacts": {
-        "build": "//japanese_dictionary_web:build"
+      "artifacts": {},
+      "site": {
+        "build": "//japanese_dictionary_web:build",
+        "bucket": "japanese-dictionary.jordansimsmith.com",
+        "domain": "japanese-dictionary.jordansimsmith.com"
       }
     },
     {
@@ -97,14 +106,20 @@
     },
     {
       "path": "packing_list_web/infra",
-      "artifacts": {
-        "build": "//packing_list_web:build"
+      "artifacts": {},
+      "site": {
+        "build": "//packing_list_web:build",
+        "bucket": "packing-list.jordansimsmith.com",
+        "domain": "packing-list.jordansimsmith.com"
       }
     },
     {
       "path": "personal_website_web/infra",
-      "artifacts": {
-        "build": "//personal_website_web:build"
+      "artifacts": {},
+      "site": {
+        "build": "//personal_website_web:build",
+        "bucket": "personal-website.jordansimsmith.com",
+        "domain": "jordansimsmith.com"
       }
     },
     {
@@ -131,8 +146,11 @@
     },
     {
       "path": "tcg_accounting_web/infra",
-      "artifacts": {
-        "build": "//tcg_accounting_web:build"
+      "artifacts": {},
+      "site": {
+        "build": "//tcg_accounting_web:build",
+        "bucket": "tcg-accounting.jordansimsmith.com",
+        "domain": "tcg-accounting.jordansimsmith.com"
       }
     },
     {
@@ -141,7 +159,7 @@
         "api": "//tcg_inventory_api:tcg-inventory-api-handler_deploy.jar",
         "scans_worker": "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/scans/worker:scan-worker-handler_deploy.jar",
         "imports_worker": "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/imports/worker:imports-worker-handler_deploy.jar",
-        "report_worker": "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/reports/worker:report-worker-handler_deploy.jar",
+        "reports_worker": "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/reports/worker:report-worker-handler_deploy.jar",
         "pricing_worker": "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/pricing/worker:pricing-worker-handler_deploy.jar",
         "publish_worker": "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/publish/worker:publish-worker-handler_deploy.jar",
         "catalog_worker": "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/catalog/worker:catalog-worker-handler_deploy.jar",
@@ -158,8 +176,11 @@
     },
     {
       "path": "tcg_inventory_web/infra",
-      "artifacts": {
-        "build": "//tcg_inventory_web:build"
+      "artifacts": {},
+      "site": {
+        "build": "//tcg_inventory_web:build",
+        "bucket": "tcg-inventory.jordansimsmith.com",
+        "domain": "tcg-inventory.jordansimsmith.com"
       }
     }
   ]

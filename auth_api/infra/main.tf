@@ -25,8 +25,8 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
+variable "bootstrap_jar" {
+  type = string
 }
 
 locals {
@@ -41,11 +41,11 @@ module "java_lambda" {
   source = "../../infra/modules/java_lambda"
 
   application_id = local.application_id
+  bootstrap_jar  = var.bootstrap_jar
 
   lambdas = {
     auth = {
-      handler  = "com.jordansimsmith.auth.AuthHandler"
-      artifact = var.artifacts["auth"]
+      handler = "com.jordansimsmith.auth.AuthHandler"
     }
   }
 

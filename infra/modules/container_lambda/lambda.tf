@@ -33,15 +33,24 @@ resource "aws_cloudwatch_log_group" "lambda" {
   retention_in_days = var.log_retention_in_days
 }
 
+data "aws_ecr_image" "bootstrap" {
+  repository_name = "lambda_bootstrap"
+  most_recent     = true
+}
+
 resource "aws_lambda_function" "lambda" {
   function_name = "${var.application_id}_${var.name}"
   role          = aws_iam_role.lambda_role.arn
   package_type  = "Image"
-  image_uri     = var.image_uri
+  image_uri     = data.aws_ecr_image.bootstrap.image_uri
   memory_size   = var.memory_size
   timeout       = var.timeout
   architectures = var.architectures
-  publish       = var.publish
+  publish       = true
+
+  lifecycle {
+    ignore_changes = [image_uri]
+  }
 
   environment {
     variables = var.environment
@@ -54,11 +63,21 @@ resource "aws_lambda_function" "lambda" {
   ]
 }
 
+resource "aws_lambda_alias" "live" {
+  name             = "live"
+  function_name    = aws_lambda_function.lambda.function_name
+  function_version = aws_lambda_function.lambda.version
+
+  lifecycle {
+    ignore_changes = [function_version]
+  }
+}
+
 resource "aws_lambda_event_source_mapping" "lambda" {
   for_each = var.event_source_mappings
 
   event_source_arn                   = each.value.event_source_arn
-  function_name                      = aws_lambda_function.lambda.qualified_arn
+  function_name                      = aws_lambda_alias.live.arn
   batch_size                         = each.value.batch_size
   maximum_batching_window_in_seconds = each.value.maximum_batching_window_in_seconds
   enabled                            = each.value.enabled
