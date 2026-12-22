@@ -269,7 +269,7 @@ public class TcgInventoryE2ETest {
             .findFirst()
             .orElseThrow();
     assertThat(ownListingAdjustedRow.get("decision").asText()).isEqualTo("keep");
-    assertThat(ownListingAdjustedRow.get("suggested_price").asText()).isEqualTo("54.00");
+    assertThat(ownListingAdjustedRow.get("suggested_price").asText()).isEqualTo("57.00");
     var floorClampedRow =
         StreamSupport.stream(appraisedRows.spliterator(), false)
             .filter(row -> row.path("market_price").asText().equals("1.50"))
@@ -386,7 +386,7 @@ public class TcgInventoryE2ETest {
     triggerPublishAndWait();
 
     var firstListing = getStubListing();
-    assertThat(firstListing.get("listedPrice").decimalValue()).isEqualByComparingTo("54.00");
+    assertThat(firstListing.get("listedPrice").decimalValue()).isEqualByComparingTo("57.00");
     assertThat(firstListing.get("frontImage").asText()).isEqualTo(STUB_IMAGE_1);
     assertThat(firstListing.get("additionalImages")).hasSize(1);
     assertThat(firstListing.get("additionalImages").get(0).get("url").asText())
@@ -408,7 +408,7 @@ public class TcgInventoryE2ETest {
     assertThat(reportBeforeReprice.statusCode()).isEqualTo(200);
 
     // act - raise the floor and reprice the confirmed, in-stock inventory
-    var updatedFloor = patch("/pricing", "{\"price_floor\":55.00}");
+    var updatedFloor = patch("/pricing", "{\"price_floor\":58.00}");
     assertThat(updatedFloor.statusCode()).isEqualTo(200);
     var repriceResponse = post("/pricing/reprice");
     assertThat(repriceResponse.statusCode()).isEqualTo(202);
@@ -429,6 +429,7 @@ public class TcgInventoryE2ETest {
         objectMapper.readTree(
             get("/skus/" + URLEncoder.encode(HIT_SKU_ID, StandardCharsets.UTF_8)).body());
     assertThat(repricedSku.get("sku").get("sku_id").asText()).isEqualTo(HIT_SKU_ID);
+    assertThat(repricedSku.get("sku").get("price").decimalValue()).isEqualByComparingTo("58.00");
 
     var pendingPublish = get("/publish");
     assertThat(pendingPublish.statusCode()).isEqualTo(200);
@@ -443,7 +444,7 @@ public class TcgInventoryE2ETest {
     triggerPublishAndWait();
 
     // act - list orders
-    assertThat(getStubListing().get("listedPrice").decimalValue()).isEqualByComparingTo("55.00");
+    assertThat(getStubListing().get("listedPrice").decimalValue()).isEqualByComparingTo("58.00");
     var ordersResponse = get("/orders");
     assertThat(ordersResponse.statusCode()).isEqualTo(200);
     var ordersBody = objectMapper.readTree(ordersResponse.body());
