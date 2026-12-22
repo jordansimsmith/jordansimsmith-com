@@ -32,7 +32,7 @@
     "org.mockito:mockito-core": 629099222,
     "org.slf4j:slf4j-api": -626942717,
     "org.testcontainers:junit-jupiter": -894562560,
-    "org.testcontainers:testcontainers": 1762957219,
+    "org.testcontainers:testcontainers": -1851951707,
     "repositories": 514854214,
     "software.amazon.awssdk:apache-client": 505595950,
     "software.amazon.awssdk:aws-crt-client": 845919089,
@@ -55,9 +55,9 @@
     "com.fasterxml.jackson.core:jackson-core": 247664923,
     "com.fasterxml.jackson.core:jackson-databind": -1955868430,
     "com.fasterxml.jackson.dataformat:jackson-dataformat-csv": -2112853096,
-    "com.github.docker-java:docker-java-api": -1211002621,
-    "com.github.docker-java:docker-java-transport": -2036426940,
-    "com.github.docker-java:docker-java-transport-zerodep": 312241564,
+    "com.github.docker-java:docker-java-api": -366008494,
+    "com.github.docker-java:docker-java-transport": 689281477,
+    "com.github.docker-java:docker-java-transport-zerodep": 222933251,
     "com.github.mangstadt:vinnie": -1376675450,
     "com.google.code.findbugs:jsr305": -1038659426,
     "com.google.code.gson:gson": 1618556651,
@@ -113,8 +113,8 @@
     "org.reactivestreams:reactive-streams": -1996658890,
     "org.rnorth.duct-tape:duct-tape": 615461963,
     "org.slf4j:slf4j-api": -1759705386,
-    "org.testcontainers:junit-jupiter": -1320707531,
-    "org.testcontainers:testcontainers": -1838157664,
+    "org.testcontainers:junit-jupiter": 464926633,
+    "org.testcontainers:testcontainers": 2135047886,
     "software.amazon.awssdk.crt:aws-crt": 24195191,
     "software.amazon.awssdk:annotations": -1638222775,
     "software.amazon.awssdk:arns": 1312830651,
@@ -210,21 +210,21 @@
     },
     "com.github.docker-java:docker-java-api": {
       "shasums": {
-        "jar": "4c157ca47f8f14a28055ff7b3232940f226fcb6d415ba21f96a8cd1c2b7707c9"
+        "jar": "dad153d484b1f4ef009e2fdbad27e07aeb3191122da52b8985507ac504300081"
       },
-      "version": "3.7.0"
+      "version": "3.7.1"
     },
     "com.github.docker-java:docker-java-transport": {
       "shasums": {
-        "jar": "303ec4bf06b7c3c659e24d337b644d561d78139cfba3c7ab5011545a6d11e5ea"
+        "jar": "d15eec8034bf0f92c2a48ca9172691804048115c96dc853272f9486fa2695c3c"
       },
-      "version": "3.7.0"
+      "version": "3.7.1"
     },
     "com.github.docker-java:docker-java-transport-zerodep": {
       "shasums": {
-        "jar": "61cd38171e175f884c3512d3e98e3e6004d314198861c84e8f837b30acd15026"
+        "jar": "b89bdb1754160323597f9ea32a7fe7a4a3aa8f5b3b43b88e8d71fff3b267ab21"
       },
-      "version": "3.7.0"
+      "version": "3.7.1"
     },
     "com.github.mangstadt:vinnie": {
       "shasums": {
@@ -564,9 +564,9 @@
     },
     "org.testcontainers:testcontainers": {
       "shasums": {
-        "jar": "7461ddfff4daa2511060376dc247c60d89b9c7b7aaa4b80fe14402707a2e3ed0"
+        "jar": "0466f481343d5f350a91274cd7bf984308cbaf90d706247fd1cf4b1a8010c2e1"
       },
-      "version": "2.0.3"
+      "version": "2.0.5"
     },
     "software.amazon.awssdk.crt:aws-crt": {
       "shasums": {
