@@ -36,8 +36,8 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
+variable "bootstrap_jar" {
+  type = string
 }
 
 locals {
@@ -48,29 +48,25 @@ module "java_api" {
   source = "../../infra/modules/java_api"
 
   application_id = local.application_id
+  bootstrap_jar  = var.bootstrap_jar
   domain_name    = "api.book-tracker.jordansimsmith.com"
   cors_origin    = "https://book-tracker.jordansimsmith.com"
 
   lambdas = {
     create_book = {
-      handler  = "com.jordansimsmith.booktracker.CreateBookHandler"
-      artifact = var.artifacts["create_book"]
+      handler = "com.jordansimsmith.booktracker.CreateBookHandler"
     }
     find_books = {
-      handler  = "com.jordansimsmith.booktracker.FindBooksHandler"
-      artifact = var.artifacts["find_books"]
+      handler = "com.jordansimsmith.booktracker.FindBooksHandler"
     }
     get_book = {
-      handler  = "com.jordansimsmith.booktracker.GetBookHandler"
-      artifact = var.artifacts["get_book"]
+      handler = "com.jordansimsmith.booktracker.GetBookHandler"
     }
     update_book = {
-      handler  = "com.jordansimsmith.booktracker.UpdateBookHandler"
-      artifact = var.artifacts["update_book"]
+      handler = "com.jordansimsmith.booktracker.UpdateBookHandler"
     }
     delete_book = {
-      handler  = "com.jordansimsmith.booktracker.DeleteBookHandler"
-      artifact = var.artifacts["delete_book"]
+      handler = "com.jordansimsmith.booktracker.DeleteBookHandler"
     }
   }
 

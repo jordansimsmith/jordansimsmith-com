@@ -114,7 +114,7 @@ to introduce RPC bindings if a vertical needs a separate deployment.
 ## Where to find the details
 
 - [Terraform routes and queues](infra/main.tf) and the
-  [deployment artifact manifest](../tools/terraform/manifest.json)
+  [deployment artifact manifest](../tools/deploy/manifest.json)
 - [Java verticals and service contracts](src/main/java/com/jordansimsmith/tcginventory)
   and [Dagger wiring](src/main/java/com/jordansimsmith/tcginventory/TcgInventoryFactory.java)
 - [End-to-end workflows](src/test/java/com/jordansimsmith/tcginventory/TcgInventoryE2ETest.java)

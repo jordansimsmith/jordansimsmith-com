@@ -36,8 +36,8 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
+variable "bootstrap_jar" {
+  type = string
 }
 
 locals {
@@ -48,19 +48,18 @@ module "java_api" {
   source = "../../infra/modules/java_api"
 
   application_id = local.application_id
+  bootstrap_jar  = var.bootstrap_jar
   domain_name    = "api.event-calendar.jordansimsmith.com"
   authorization  = "NONE"
 
   lambdas = {
     get_calendar_subscription = {
-      handler  = "com.jordansimsmith.eventcalendar.GetCalendarSubscriptionHandler"
-      artifact = var.artifacts["get_calendar_subscription"]
-      timeout  = 30
+      handler = "com.jordansimsmith.eventcalendar.GetCalendarSubscriptionHandler"
+      timeout = 30
     }
     update_events = {
-      handler  = "com.jordansimsmith.eventcalendar.UpdateEventsHandler"
-      artifact = var.artifacts["update_events"]
-      timeout  = 120
+      handler = "com.jordansimsmith.eventcalendar.UpdateEventsHandler"
+      timeout = 120
     }
   }
 
@@ -142,14 +141,14 @@ resource "aws_cloudwatch_event_rule" "update_events" {
 resource "aws_cloudwatch_event_target" "update_events_lambda" {
   rule      = aws_cloudwatch_event_rule.update_events.name
   target_id = "UpdateEventsHandler"
-  arn       = module.java_api.lambda_functions["update_events"].qualified_arn
+  arn       = module.java_api.lambda_aliases["update_events"].arn
 }
 
 resource "aws_lambda_permission" "allow_eventbridge" {
   statement_id  = "AllowEventBridgeInvoke"
   action        = "lambda:InvokeFunction"
   function_name = module.java_api.lambda_functions["update_events"].function_name
-  qualifier     = module.java_api.lambda_functions["update_events"].version
+  qualifier     = module.java_api.lambda_aliases["update_events"].name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.update_events.arn
 

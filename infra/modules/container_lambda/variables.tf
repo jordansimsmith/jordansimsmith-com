@@ -6,10 +6,6 @@ variable "name" {
   type = string
 }
 
-variable "image_uri" {
-  type = string
-}
-
 variable "memory_size" {
   type    = number
   default = 1769
@@ -23,11 +19,6 @@ variable "timeout" {
 variable "architectures" {
   type    = list(string)
   default = ["x86_64"]
-}
-
-variable "publish" {
-  type    = bool
-  default = true
 }
 
 variable "environment" {

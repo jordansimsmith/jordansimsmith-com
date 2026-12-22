@@ -2,10 +2,13 @@ variable "application_id" {
   type = string
 }
 
+variable "bootstrap_jar" {
+  type = string
+}
+
 variable "lambdas" {
   type = map(object({
     handler     = string
-    artifact    = string
     memory_size = optional(number, 1769)
     timeout     = optional(number, 10)
   }))

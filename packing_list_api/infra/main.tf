@@ -36,8 +36,8 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
+variable "bootstrap_jar" {
+  type = string
 }
 
 locals {
@@ -48,33 +48,28 @@ module "java_api" {
   source = "../../infra/modules/java_api"
 
   application_id = local.application_id
+  bootstrap_jar  = var.bootstrap_jar
   domain_name    = "api.packing-list.jordansimsmith.com"
   cors_origin    = "https://packing-list.jordansimsmith.com"
 
   lambdas = {
     get_templates = {
-      handler  = "com.jordansimsmith.packinglist.GetTemplatesHandler"
-      artifact = var.artifacts["get_templates"]
+      handler = "com.jordansimsmith.packinglist.GetTemplatesHandler"
     }
     create_trip = {
-      handler  = "com.jordansimsmith.packinglist.CreateTripHandler"
-      artifact = var.artifacts["create_trip"]
+      handler = "com.jordansimsmith.packinglist.CreateTripHandler"
     }
     find_trips = {
-      handler  = "com.jordansimsmith.packinglist.FindTripsHandler"
-      artifact = var.artifacts["find_trips"]
+      handler = "com.jordansimsmith.packinglist.FindTripsHandler"
     }
     get_trip = {
-      handler  = "com.jordansimsmith.packinglist.GetTripHandler"
-      artifact = var.artifacts["get_trip"]
+      handler = "com.jordansimsmith.packinglist.GetTripHandler"
     }
     update_trip = {
-      handler  = "com.jordansimsmith.packinglist.UpdateTripHandler"
-      artifact = var.artifacts["update_trip"]
+      handler = "com.jordansimsmith.packinglist.UpdateTripHandler"
     }
     delete_trip = {
-      handler  = "com.jordansimsmith.packinglist.DeleteTripHandler"
-      artifact = var.artifacts["delete_trip"]
+      handler = "com.jordansimsmith.packinglist.DeleteTripHandler"
     }
   }
 

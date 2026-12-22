@@ -36,8 +36,8 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
+variable "bootstrap_jar" {
+  type = string
 }
 
 locals {
@@ -49,19 +49,18 @@ module "java_api" {
   source = "../../infra/modules/java_api"
 
   application_id = local.application_id
+  bootstrap_jar  = var.bootstrap_jar
   domain_name    = "api.football-calendar.jordansimsmith.com"
   authorization  = "NONE"
 
   lambdas = {
     get_calendar_subscription = {
-      handler  = "com.jordansimsmith.footballcalendar.GetCalendarSubscriptionHandler"
-      artifact = var.artifacts["get_calendar_subscription"]
-      timeout  = 30
+      handler = "com.jordansimsmith.footballcalendar.GetCalendarSubscriptionHandler"
+      timeout = 30
     }
     update_fixtures = {
-      handler  = "com.jordansimsmith.footballcalendar.UpdateFixturesHandler"
-      artifact = var.artifacts["update_fixtures"]
-      timeout  = 30
+      handler = "com.jordansimsmith.footballcalendar.UpdateFixturesHandler"
+      timeout = 30
     }
   }
 
@@ -187,14 +186,14 @@ resource "aws_cloudwatch_event_rule" "update_fixtures" {
 resource "aws_cloudwatch_event_target" "update_fixtures_lambda" {
   rule      = aws_cloudwatch_event_rule.update_fixtures.name
   target_id = "UpdateFixturesHandler"
-  arn       = module.java_api.lambda_functions["update_fixtures"].qualified_arn
+  arn       = module.java_api.lambda_aliases["update_fixtures"].arn
 }
 
 resource "aws_lambda_permission" "allow_eventbridge" {
   statement_id  = "AllowEventBridgeInvoke"
   action        = "lambda:InvokeFunction"
   function_name = module.java_api.lambda_functions["update_fixtures"].function_name
-  qualifier     = module.java_api.lambda_functions["update_fixtures"].version
+  qualifier     = module.java_api.lambda_aliases["update_fixtures"].name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.update_fixtures.arn
 

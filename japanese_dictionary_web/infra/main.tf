@@ -36,10 +36,6 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
-}
-
 locals {
   application_id = "japanese_dictionary_web"
 }
@@ -50,7 +46,6 @@ module "static_site" {
   application_id = local.application_id
   bucket_name    = "japanese-dictionary.jordansimsmith.com"
   domain_name    = "japanese-dictionary.jordansimsmith.com"
-  build_dir      = var.artifacts["build"]
 
   providers = {
     aws           = aws

@@ -36,16 +36,20 @@ resource "aws_iam_role_policy_attachment" "lambda_custom" {
 resource "aws_lambda_function" "lambda" {
   for_each = var.lambdas
 
-  filename         = each.value.artifact
+  filename         = var.bootstrap_jar
   function_name    = "${var.application_id}_${each.key}"
   role             = aws_iam_role.lambda_role.arn
-  source_code_hash = filebase64sha256(each.value.artifact)
+  source_code_hash = filebase64sha256(var.bootstrap_jar)
   handler          = each.value.handler
   runtime          = "java21"
   memory_size      = each.value.memory_size
   timeout          = each.value.timeout
   architectures    = ["x86_64"]
   publish          = true
+
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
 
   tracing_config {
     mode = "Active"
@@ -64,4 +68,8 @@ resource "aws_lambda_alias" "live" {
   name             = "live"
   function_name    = aws_lambda_function.lambda[each.key].function_name
   function_version = aws_lambda_function.lambda[each.key].version
+
+  lifecycle {
+    ignore_changes = [function_version]
+  }
 }

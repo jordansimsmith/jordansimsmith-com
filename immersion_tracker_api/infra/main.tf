@@ -36,8 +36,8 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
+variable "bootstrap_jar" {
+  type = string
 }
 
 locals {
@@ -48,37 +48,31 @@ module "java_api" {
   source = "../../infra/modules/java_api"
 
   application_id = local.application_id
+  bootstrap_jar  = var.bootstrap_jar
   domain_name    = "api.immersion-tracker.jordansimsmith.com"
   cors_origin    = "https://immersion-tracker.jordansimsmith.com"
 
   lambdas = {
     get_progress = {
-      handler  = "com.jordansimsmith.immersiontracker.GetProgressHandler"
-      artifact = var.artifacts["get_progress"]
+      handler = "com.jordansimsmith.immersiontracker.GetProgressHandler"
     }
     get_shows = {
-      handler  = "com.jordansimsmith.immersiontracker.GetShowsHandler"
-      artifact = var.artifacts["get_shows"]
+      handler = "com.jordansimsmith.immersiontracker.GetShowsHandler"
     }
     sync_episodes = {
-      handler  = "com.jordansimsmith.immersiontracker.SyncEpisodesHandler"
-      artifact = var.artifacts["sync_episodes"]
+      handler = "com.jordansimsmith.immersiontracker.SyncEpisodesHandler"
     }
     update_shows = {
-      handler  = "com.jordansimsmith.immersiontracker.UpdateShowHandler"
-      artifact = var.artifacts["update_shows"]
+      handler = "com.jordansimsmith.immersiontracker.UpdateShowHandler"
     }
     sync_youtube = {
-      handler  = "com.jordansimsmith.immersiontracker.SyncYoutubeHandler"
-      artifact = var.artifacts["sync_youtube"]
+      handler = "com.jordansimsmith.immersiontracker.SyncYoutubeHandler"
     }
     sync_spotify = {
-      handler  = "com.jordansimsmith.immersiontracker.SyncSpotifyHandler"
-      artifact = var.artifacts["sync_spotify"]
+      handler = "com.jordansimsmith.immersiontracker.SyncSpotifyHandler"
     }
     sync_movies = {
-      handler  = "com.jordansimsmith.immersiontracker.SyncMoviesHandler"
-      artifact = var.artifacts["sync_movies"]
+      handler = "com.jordansimsmith.immersiontracker.SyncMoviesHandler"
     }
   }
 

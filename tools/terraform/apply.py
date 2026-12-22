@@ -1,7 +1,6 @@
 import argparse
 import json
 import os
-import shutil
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -23,6 +22,14 @@ def parse_args():
     )
     parser.add_argument("manifest", type=Path, help="Path to terraform manifest file")
     parser.add_argument(
+        "bootstrap_jar", type=Path, help="Path to the shared bootstrap JAR"
+    )
+    parser.add_argument(
+        "bootstrap_image_push",
+        type=Path,
+        help="Path to the bootstrap image push executable",
+    )
+    parser.add_argument(
         "--path",
         action="append",
         dest="paths",
@@ -41,7 +48,6 @@ def load_terraform_roots(workspace_root, manifest_path, paths):
                 "relative_path": relative_path,
                 "infra_dir": workspace_root / relative_path,
                 "name": relative_path.parts[0],
-                "artifacts": entry["artifacts"],
                 "images": entry.get("images", {}),
             }
         )
@@ -61,181 +67,43 @@ def load_terraform_roots(workspace_root, manifest_path, paths):
     return terraform_roots
 
 
-def _normalise_label(label):
-    if label.startswith("@@//"):
-        return label[2:]
-    if label.startswith("@//"):
-        return label[1:]
-    return label
-
-
-def resolve_bazel_outputs(workspace_root, labels):
-    labels = sorted(set(labels))
-    if not labels:
-        return {}
-
-    print(f"Building and resolving {len(labels)} Bazel outputs...")
-    subprocess.run(
-        ["bazel", "build", *labels],
-        cwd=workspace_root,
-        check=True,
-    )
-
-    cquery_expression = (
-        '"%s\\t%s" % '
-        '(str(target.label), ",".join([f.path for f in target.files.to_list()]))'
-    )
-    result = subprocess.run(
-        [
-            "bazel",
-            "cquery",
-            "--output=starlark",
-            f"--starlark:expr={cquery_expression}",
-            f"set({' '.join(labels)})",
-        ],
-        cwd=workspace_root,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-
-    outputs = {}
-    for line in result.stdout.splitlines():
-        if "\t" not in line:
-            continue
-
-        label, file_paths_csv = line.strip().split("\t", 1)
-        file_paths = [path for path in file_paths_csv.split(",") if path]
-        if len(file_paths) != 1:
-            raise RuntimeError(
-                f"Expected exactly one output path for `{label}`, "
-                f"found {len(file_paths)}: {file_paths}"
-            )
-        outputs[_normalise_label(label)] = workspace_root / file_paths[0]
-
-    missing_labels = {_normalise_label(label) for label in labels} - outputs.keys()
-    if missing_labels:
-        raise RuntimeError(
-            f"Bazel did not resolve output paths for: {sorted(missing_labels)}"
-        )
-    return outputs
-
-
-def resolve_required_outputs(workspace_root, terraform_roots):
-    labels = [
-        label
-        for terraform_root in terraform_roots
-        for label in terraform_root["artifacts"].values()
-    ]
-    labels.extend(
-        image["digest"]
-        for terraform_root in terraform_roots
-        for image in terraform_root["images"].values()
-    )
-    return resolve_bazel_outputs(workspace_root, labels)
-
-
-def ensure_ecr_repository(ecr_client, image):
-    repository_name = image["repository"]
-    try:
-        response = ecr_client.describe_repositories(repositoryNames=[repository_name])
-        return response["repositories"][0]
-    except ecr_client.exceptions.RepositoryNotFoundException:
-        response = ecr_client.create_repository(
-            repositoryName=repository_name,
-            imageTagMutability="IMMUTABLE",
-            imageScanningConfiguration={"scanOnPush": True},
-        )
-        return response["repository"]
-
-
-def prepare_image_inputs(terraform_roots, outputs):
-    image_inputs = {}
-    ecr_clients = {}
-    for terraform_root in terraform_roots:
-        root_inputs = {}
-        for image_name, image in terraform_root["images"].items():
-            digest_path = outputs[_normalise_label(image["digest"])]
-            digest = digest_path.read_text().strip()
-            if not digest.startswith("sha256:"):
-                raise RuntimeError(
-                    f"Expected an OCI sha256 digest in `{digest_path}`, found `{digest}`"
-                )
-
-            if image["region"] not in ecr_clients:
-                ecr_clients[image["region"]] = boto3.client(
-                    "ecr", region_name=image["region"]
-                )
-            repository = ensure_ecr_repository(ecr_clients[image["region"]], image)
-            root_inputs[image_name] = {
-                "repository": image["repository"],
-                "uri": f"{repository['repositoryUri']}@{digest}",
-            }
-        if root_inputs:
-            image_inputs[terraform_root["infra_dir"]] = root_inputs
-    return image_inputs
-
-
-def _ecr_docker_config(region):
-    ecr = boto3.client("ecr", region_name=region)
+def push_bootstrap_image(workspace_root, bootstrap_image_push):
+    ecr = boto3.client("ecr", region_name="ap-southeast-2")
+    repository = ecr.describe_repositories(repositoryNames=["lambda_bootstrap"])[
+        "repositories"
+    ][0]
+    repository_uri = repository["repositoryUri"]
     authorization = ecr.get_authorization_token()["authorizationData"][0]
-    registry = authorization["proxyEndpoint"].removeprefix("https://")
-    return {"auths": {registry: {"auth": authorization["authorizationToken"]}}}
+    registry = repository_uri.split("/", 1)[0]
 
-
-def push_images(workspace_root, terraform_roots, image_inputs):
-    for terraform_root in terraform_roots:
-        root_inputs = image_inputs.get(terraform_root["infra_dir"], {})
-        for image_name, image in terraform_root["images"].items():
-            image_uri = root_inputs[image_name]["uri"]
-            with tempfile.TemporaryDirectory(prefix="ecr-docker-config-") as config_dir:
-                config_path = Path(config_dir) / "config.json"
-                config_path.write_text(
-                    json.dumps(_ecr_docker_config(image["region"])) + "\n"
-                )
-                environment = os.environ.copy()
-                environment["DOCKER_CONFIG"] = config_dir
-                subprocess.run(
-                    [
-                        "bazel",
-                        "run",
-                        image["push"],
-                        "--",
-                        "--repository",
-                        image_uri.split("@", 1)[0],
-                    ],
-                    cwd=workspace_root,
-                    env=environment,
-                    check=True,
-                )
-
-
-def write_tfvars(terraform_roots, outputs, image_inputs):
-    tfvars_dir = Path(tempfile.mkdtemp(prefix="terraform-artifacts-"))
-    tfvars_by_root = {}
-    for terraform_root in terraform_roots:
-        artifacts = {
-            artifact_key: str(outputs[_normalise_label(label)])
-            for artifact_key, label in terraform_root["artifacts"].items()
-        }
-        values = {"artifacts": artifacts}
-        if terraform_root["images"]:
-            values["images"] = image_inputs[terraform_root["infra_dir"]]
-
-        tfvars_path = (
-            tfvars_dir
-            / f"{'_'.join(terraform_root['relative_path'].parts)}.tfvars.json"
+    temporary_directory = workspace_root / "tmp"
+    temporary_directory.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(
+        prefix="lambda-bootstrap-", dir=temporary_directory
+    ) as docker_config:
+        (Path(docker_config) / "config.json").write_text(
+            json.dumps(
+                {"auths": {registry: {"auth": authorization["authorizationToken"]}}}
+            )
         )
-        tfvars_path.write_text(json.dumps(values, indent=2) + "\n")
-        tfvars_by_root[terraform_root["infra_dir"]] = tfvars_path
-    return tfvars_dir, tfvars_by_root
+        print(f"Publishing bootstrap image to {repository_uri}...")
+        subprocess.run(
+            [
+                str(bootstrap_image_push),
+                "--repository",
+                repository_uri,
+            ],
+            cwd=workspace_root,
+            env=os.environ | {"DOCKER_CONFIG": docker_config},
+            check=True,
+        )
 
 
 def plan_path(terraform_root):
     return PLAN_DIR / f"{terraform_root['name']}.tfplan"
 
 
-def run_plan(terraform_root, tfvars_by_root):
+def run_plan(terraform_root, bootstrap_jar):
     try:
         subprocess.run(
             ["terraform", "init", "-input=false"],
@@ -254,21 +122,21 @@ def run_plan(terraform_root, tfvars_by_root):
             f"-out={plan_path(terraform_root)}",
             "-detailed-exitcode",
             "-input=false",
-            f"-var-file={tfvars_by_root[terraform_root['infra_dir']]}",
         ],
         cwd=terraform_root["infra_dir"],
+        env=os.environ | {"TF_VAR_bootstrap_jar": str(bootstrap_jar)},
         capture_output=True,
         text=True,
     )
     return terraform_root, result.returncode, result.stdout, result.stderr
 
 
-def plan_all(terraform_roots, tfvars_by_root):
+def plan_all(terraform_roots, bootstrap_jar):
     print("Planning all directories...")
     with_changes = []
     with ThreadPoolExecutor() as executor:
         futures = {
-            executor.submit(run_plan, terraform_root, tfvars_by_root): terraform_root
+            executor.submit(run_plan, terraform_root, bootstrap_jar): terraform_root
             for terraform_root in terraform_roots
         }
         for future in as_completed(futures):
@@ -319,18 +187,10 @@ def main():
         f"Loaded {len(terraform_roots)} Terraform roots from manifest {args.manifest}"
     )
 
-    outputs = resolve_required_outputs(workspace_root, terraform_roots)
-    image_inputs = prepare_image_inputs(terraform_roots, outputs)
-
-    tfvars_dir = None
     try:
-        push_images(workspace_root, terraform_roots, image_inputs)
-        tfvars_dir, tfvars_by_root = write_tfvars(
-            terraform_roots, outputs, image_inputs
-        )
-        print("Wrote Terraform tfvars files.")
-
-        with_changes = plan_all(terraform_roots, tfvars_by_root)
+        if any(terraform_root["images"] for terraform_root in terraform_roots):
+            push_bootstrap_image(workspace_root, args.bootstrap_image_push.absolute())
+        with_changes = plan_all(terraform_roots, args.bootstrap_jar.resolve())
         if not with_changes:
             print("\nNo changes to apply.")
             return
@@ -341,8 +201,6 @@ def main():
             return
         apply_changes(with_changes)
     finally:
-        if tfvars_dir and tfvars_dir.exists():
-            shutil.rmtree(tfvars_dir, ignore_errors=True)
         for terraform_root in terraform_roots:
             plan_path(terraform_root).unlink(missing_ok=True)
 

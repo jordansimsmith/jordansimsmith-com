@@ -36,8 +36,8 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
+variable "bootstrap_jar" {
+  type = string
 }
 
 locals {
@@ -48,28 +48,25 @@ module "java_api" {
   source = "../../infra/modules/java_api"
 
   application_id = local.application_id
+  bootstrap_jar  = var.bootstrap_jar
   domain_name    = "api.anki-backup.jordansimsmith.com"
 
   lambdas = {
     create_backup = {
-      handler  = "com.jordansimsmith.ankibackup.CreateBackupHandler"
-      artifact = var.artifacts["create_backup"]
-      timeout  = 30
+      handler = "com.jordansimsmith.ankibackup.CreateBackupHandler"
+      timeout = 30
     }
     update_backup = {
-      handler  = "com.jordansimsmith.ankibackup.UpdateBackupHandler"
-      artifact = var.artifacts["update_backup"]
-      timeout  = 30
+      handler = "com.jordansimsmith.ankibackup.UpdateBackupHandler"
+      timeout = 30
     }
     find_backups = {
-      handler  = "com.jordansimsmith.ankibackup.FindBackupsHandler"
-      artifact = var.artifacts["find_backups"]
-      timeout  = 30
+      handler = "com.jordansimsmith.ankibackup.FindBackupsHandler"
+      timeout = 30
     }
     get_backup = {
-      handler  = "com.jordansimsmith.ankibackup.GetBackupHandler"
-      artifact = var.artifacts["get_backup"]
-      timeout  = 30
+      handler = "com.jordansimsmith.ankibackup.GetBackupHandler"
+      timeout = 30
     }
   }
 

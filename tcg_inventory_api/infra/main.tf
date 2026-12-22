@@ -36,15 +36,8 @@ provider "aws" {
   }
 }
 
-variable "artifacts" {
-  type = map(string)
-}
-
-variable "images" {
-  type = map(object({
-    repository = string
-    uri        = string
-  }))
+variable "bootstrap_jar" {
+  type = string
 }
 
 locals {
@@ -118,14 +111,14 @@ locals {
   }
 
   queue_workers = {
-    reports             = module.java_api.lambda_functions["reports_worker"]
-    pricing             = module.java_api.lambda_functions["pricing_worker"]
-    publish             = module.java_api.lambda_functions["publish_worker"]
-    orders              = module.java_api.lambda_functions["orders_worker"]
-    imports             = module.java_api.lambda_functions["imports_worker"]
-    scans               = module.java_api.lambda_functions["scans_worker"]
-    scan_identification = module.scan_worker.lambda_function
-    catalog             = module.java_api.lambda_functions["catalog_worker"]
+    reports             = module.java_api.lambda_aliases["reports_worker"]
+    pricing             = module.java_api.lambda_aliases["pricing_worker"]
+    publish             = module.java_api.lambda_aliases["publish_worker"]
+    orders              = module.java_api.lambda_aliases["orders_worker"]
+    imports             = module.java_api.lambda_aliases["imports_worker"]
+    scans               = module.java_api.lambda_aliases["scans_worker"]
+    scan_identification = module.scan_worker.lambda_alias
+    catalog             = module.java_api.lambda_aliases["catalog_worker"]
   }
 }
 
@@ -133,49 +126,42 @@ module "java_api" {
   source = "../../infra/modules/java_api"
 
   application_id     = local.application_id
+  bootstrap_jar      = var.bootstrap_jar
   domain_name        = "api.tcg-inventory.jordansimsmith.com"
   cors_origin        = "https://tcg-inventory.jordansimsmith.com"
   binary_media_types = ["image/jpeg"]
 
   lambdas = {
     api = {
-      handler  = "com.jordansimsmith.tcginventory.TcgInventoryApiHandler"
-      artifact = var.artifacts["api"]
+      handler = "com.jordansimsmith.tcginventory.TcgInventoryApiHandler"
     }
     reports_worker = {
-      handler  = "com.jordansimsmith.tcginventory.reports.worker.ReportWorkerHandler"
-      artifact = var.artifacts["report_worker"]
-      timeout  = 900
+      handler = "com.jordansimsmith.tcginventory.reports.worker.ReportWorkerHandler"
+      timeout = 900
     }
     pricing_worker = {
-      handler  = "com.jordansimsmith.tcginventory.pricing.worker.PricingWorkerHandler"
-      artifact = var.artifacts["pricing_worker"]
-      timeout  = 900
+      handler = "com.jordansimsmith.tcginventory.pricing.worker.PricingWorkerHandler"
+      timeout = 900
     }
     publish_worker = {
-      handler  = "com.jordansimsmith.tcginventory.publish.worker.PublishWorkerHandler"
-      artifact = var.artifacts["publish_worker"]
-      timeout  = 900
+      handler = "com.jordansimsmith.tcginventory.publish.worker.PublishWorkerHandler"
+      timeout = 900
     }
     orders_worker = {
-      handler  = "com.jordansimsmith.tcginventory.orders.worker.OrdersWorkerHandler"
-      artifact = var.artifacts["orders_worker"]
-      timeout  = 900
+      handler = "com.jordansimsmith.tcginventory.orders.worker.OrdersWorkerHandler"
+      timeout = 900
     }
     scans_worker = {
-      handler  = "com.jordansimsmith.tcginventory.scans.worker.ScanWorkerHandler"
-      artifact = var.artifacts["scans_worker"]
-      timeout  = 900
+      handler = "com.jordansimsmith.tcginventory.scans.worker.ScanWorkerHandler"
+      timeout = 900
     }
     imports_worker = {
-      handler  = "com.jordansimsmith.tcginventory.imports.worker.ImportsWorkerHandler"
-      artifact = var.artifacts["imports_worker"]
-      timeout  = 900
+      handler = "com.jordansimsmith.tcginventory.imports.worker.ImportsWorkerHandler"
+      timeout = 900
     }
     catalog_worker = {
-      handler  = "com.jordansimsmith.tcginventory.catalog.worker.CatalogWorkerHandler"
-      artifact = var.artifacts["catalog_worker"]
-      timeout  = 600
+      handler = "com.jordansimsmith.tcginventory.catalog.worker.CatalogWorkerHandler"
+      timeout = 600
     }
   }
 
@@ -262,7 +248,7 @@ module "sqs_queue" {
   content_based_deduplication = each.value.content_based_deduplication
   max_receive_count           = each.value.max_receive_count
   lambda_trigger = {
-    function_arn                       = local.queue_workers[each.key].qualified_arn
+    function_arn                       = local.queue_workers[each.key].arn
     batch_size                         = 1
     maximum_batching_window_in_seconds = 0
   }
@@ -392,8 +378,12 @@ data "aws_iam_policy_document" "scan_worker_ecr" {
   }
 }
 
+data "aws_ecr_repository" "scan_worker" {
+  name = "tcg_inventory_scan_worker"
+}
+
 resource "aws_ecr_repository_policy" "scan_worker" {
-  repository = var.images["scan_worker"].repository
+  repository = data.aws_ecr_repository.scan_worker.name
   policy     = data.aws_iam_policy_document.scan_worker_ecr.json
 }
 
@@ -752,7 +742,6 @@ module "scan_worker" {
 
   application_id = local.application_id
   name           = "scan_worker"
-  image_uri      = var.images["scan_worker"].uri
   memory_size    = 1769
   timeout        = 900
   architectures  = ["x86_64"]

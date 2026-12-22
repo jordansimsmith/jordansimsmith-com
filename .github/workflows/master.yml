@@ -1,0 +1,56 @@
+name: Master
+on:
+  push:
+    branches:
+      - master
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: deploy-master
+  cancel-in-progress: false
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v5
+      - name: Setup bazel
+        uses: bazel-contrib/setup-bazel@0.19.0
+        with:
+          bazelisk-cache: true
+          disk-cache: bazel
+          repository-cache: true
+      - name: Bazel build
+        run: bazel build //...
+      - name: Bazel test
+        run: bazel test //...
+      - name: Check Bazel module dependencies
+        run: |
+          bazel mod tidy
+          git diff --exit-code
+      - name: Check formatting
+        run: |
+          bazel run //:format
+          git diff --exit-code
+      - name: Upload anki-backup addon
+        uses: actions/upload-artifact@v7
+        with:
+          path: bazel-bin/anki_backup_api/anki-backup.ankiaddon
+          if-no-files-found: error
+          archive: false
+      - name: Upload japanese-dictionary-importer addon
+        uses: actions/upload-artifact@v7
+        with:
+          path: bazel-bin/japanese_dictionary_api/japanese-dictionary-importer.ankiaddon
+          if-no-files-found: error
+          archive: false
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::535057279921:role/github_actions_deploy
+          aws-region: ap-southeast-2
+      - name: Deploy applications and websites
+        run: bazel run //:deploy
