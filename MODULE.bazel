@@ -139,7 +139,7 @@ bazel_dep(name = "aspect_rules_lint", version = "2.5.0")
 
 bazel_dep(
     name = "buildifier_prebuilt",
-    version = "8.5.1.2",
+    version = "8.5.1.4",
     dev_dependency = True,
 )
 
