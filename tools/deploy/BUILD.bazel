@@ -1,0 +1,21 @@
+load("@rules_python//python:defs.bzl", "py_binary")
+
+exports_files(
+    ["manifest.json"],
+    visibility = ["//tools/terraform:__pkg__"],
+)
+
+py_binary(
+    name = "deploy",
+    srcs = ["deploy.py"],
+    args = [
+        "$(rootpath //:MODULE.bazel)",
+        "$(rootpath :manifest.json)",
+    ],
+    data = [
+        ":manifest.json",
+        "//:MODULE.bazel",
+    ],
+    visibility = ["//visibility:public"],
+    deps = ["@pypi//boto3"],
+)

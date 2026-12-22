@@ -68,7 +68,7 @@ When performing the code review step, check for:
 
 ## Infrastructure guidelines
 
-- When adding new Lambda handlers to a service's `infra/main.tf` (new entries in `lambdas` and `endpoints`), always add the corresponding artifact mapping to `tools/terraform/manifest.json` — the deploy pipeline reads this manifest to build and upload the correct jars
+- When adding new Lambda handlers to a service's `infra/main.tf` (new entries in `lambdas` and `endpoints`), always add the corresponding artifact mapping to `tools/deploy/manifest.json` — the deploy pipeline reads this manifest to build and upload the correct jars
 
 ## Java style guidelines
 

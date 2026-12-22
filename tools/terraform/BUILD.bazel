@@ -40,7 +40,7 @@ py_binary(
     srcs = ["apply.py"],
     args = [
         "$(rootpath //:MODULE.bazel)",
-        "$(rootpath //tools/terraform:manifest.json)",
+        "$(rootpath //tools/deploy:manifest.json)",
         "$(rootpath :bootstrap-handler_deploy.jar)",
         "$(rootpath :bootstrap-image-push)",
     ],
@@ -48,7 +48,7 @@ py_binary(
         ":bootstrap-handler_deploy.jar",
         ":bootstrap-image-push",
         "//:MODULE.bazel",
-        "//tools/terraform:manifest.json",
+        "//tools/deploy:manifest.json",
     ],
     visibility = ["//visibility:public"],
     deps = ["@pypi//boto3"],

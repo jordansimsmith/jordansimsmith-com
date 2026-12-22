@@ -29,3 +29,8 @@ alias(
     name = "apply",
     actual = "//tools/terraform:apply",
 )
+
+alias(
+    name = "deploy",
+    actual = "//tools/deploy:deploy",
+)
