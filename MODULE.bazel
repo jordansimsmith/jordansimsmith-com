@@ -73,13 +73,13 @@ bazel_dep(name = "rules_oci", version = "2.3.5")
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
 oci.pull(
     name = "dynamodb",
-    digest = "sha256:d89f8fcc6b1a39cb35976c248ed42a28c66ae00dc043099210f5571e42648ab4",
+    digest = "sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86",
     image = "docker.io/amazon/dynamodb-local",
     platforms = [
         "linux/amd64",
         "linux/arm64",
     ],
-    tag = "3.3.0",
+    tag = "3.3.2",
 )
 oci.pull(
     name = "alpine",
