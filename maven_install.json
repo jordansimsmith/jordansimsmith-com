@@ -35,16 +35,16 @@
     "org.testcontainers:testcontainers": -1851951707,
     "repositories": 514854214,
     "software.amazon.awssdk:apache-client": 505595950,
-    "software.amazon.awssdk:aws-crt-client": 845919089,
-    "software.amazon.awssdk:dynamodb": 1191599916,
-    "software.amazon.awssdk:dynamodb-enhanced": -532698129,
-    "software.amazon.awssdk:iam-policy-builder": 656914716,
-    "software.amazon.awssdk:lambda": -103380819,
+    "software.amazon.awssdk:aws-crt-client": -224232314,
+    "software.amazon.awssdk:dynamodb": -1737101973,
+    "software.amazon.awssdk:dynamodb-enhanced": 978222152,
+    "software.amazon.awssdk:iam-policy-builder": 46765435,
+    "software.amazon.awssdk:lambda": 1546260426,
     "software.amazon.awssdk:netty-nio-client": -232414039,
-    "software.amazon.awssdk:s3": 1317115508,
-    "software.amazon.awssdk:secretsmanager": 1594062026,
-    "software.amazon.awssdk:sns": -947429678,
-    "software.amazon.awssdk:sqs": 1132748437
+    "software.amazon.awssdk:s3": 345156899,
+    "software.amazon.awssdk:secretsmanager": -338646003,
+    "software.amazon.awssdk:sns": -1113366267,
+    "software.amazon.awssdk:sqs": 200662242
   },
   "__RESOLVED_ARTIFACTS_HASH": {
     "ch.qos.logback:logback-classic": -1565819785,
@@ -85,7 +85,9 @@
     "net.sf.biweekly:biweekly": 1025046575,
     "org.apache.commons:commons-compress": -1752394903,
     "org.apache.commons:commons-lang3": 1110126408,
+    "org.apache.httpcomponents.client5:httpclient5": 1615963730,
     "org.apache.httpcomponents.core5:httpcore5": -974588123,
+    "org.apache.httpcomponents.core5:httpcore5-h2": 406395626,
     "org.apiguardian:apiguardian-api": -1579303244,
     "org.assertj:assertj-core": -1692391089,
     "org.awaitility:awaitility": 405038793,
@@ -115,45 +117,46 @@
     "org.slf4j:slf4j-api": -1759705386,
     "org.testcontainers:junit-jupiter": 464926633,
     "org.testcontainers:testcontainers": 2135047886,
-    "software.amazon.awssdk.crt:aws-crt": 24195191,
-    "software.amazon.awssdk:annotations": -1638222775,
-    "software.amazon.awssdk:arns": 1312830651,
-    "software.amazon.awssdk:auth": -598762987,
-    "software.amazon.awssdk:aws-core": -464844456,
-    "software.amazon.awssdk:aws-crt-client": -716307395,
-    "software.amazon.awssdk:aws-json-protocol": -1702426356,
-    "software.amazon.awssdk:aws-query-protocol": -1619031487,
-    "software.amazon.awssdk:aws-xml-protocol": 2124081989,
-    "software.amazon.awssdk:checksums": -384821502,
-    "software.amazon.awssdk:checksums-spi": -342152145,
-    "software.amazon.awssdk:crt-core": 1133890621,
-    "software.amazon.awssdk:dynamodb": 904975342,
-    "software.amazon.awssdk:dynamodb-enhanced": -1145943482,
-    "software.amazon.awssdk:endpoints-spi": 712137145,
-    "software.amazon.awssdk:http-auth": 1956805288,
-    "software.amazon.awssdk:http-auth-aws": -781849979,
-    "software.amazon.awssdk:http-auth-aws-eventstream": 1124087228,
-    "software.amazon.awssdk:http-auth-spi": 1852256374,
-    "software.amazon.awssdk:http-client-spi": -1718045656,
-    "software.amazon.awssdk:iam-policy-builder": -785623711,
-    "software.amazon.awssdk:identity-spi": -2017660989,
-    "software.amazon.awssdk:json-utils": 926467757,
-    "software.amazon.awssdk:lambda": 1809500171,
-    "software.amazon.awssdk:metrics-spi": 2004549898,
-    "software.amazon.awssdk:profiles": 599934179,
-    "software.amazon.awssdk:protocol-core": 2006198571,
-    "software.amazon.awssdk:regions": -308787935,
-    "software.amazon.awssdk:retries": -1076050148,
-    "software.amazon.awssdk:retries-spi": 1469078763,
-    "software.amazon.awssdk:s3": -1209344591,
-    "software.amazon.awssdk:sdk-core": 178664597,
-    "software.amazon.awssdk:secretsmanager": -962715985,
-    "software.amazon.awssdk:sns": 1129598567,
-    "software.amazon.awssdk:sqs": -1028501459,
-    "software.amazon.awssdk:third-party-jackson-core": 1735840763,
-    "software.amazon.awssdk:utils": -92415182,
-    "software.amazon.awssdk:utils-lite": -760706402,
-    "software.amazon.eventstream:eventstream": 1951806649
+    "software.amazon.awssdk.crt:aws-crt": -66331848,
+    "software.amazon.awssdk:annotations": -969301206,
+    "software.amazon.awssdk:apache5-client": 1959442897,
+    "software.amazon.awssdk:arns": -355904142,
+    "software.amazon.awssdk:auth": -735980522,
+    "software.amazon.awssdk:aws-core": -737549975,
+    "software.amazon.awssdk:aws-crt-client": -755095434,
+    "software.amazon.awssdk:aws-json-protocol": -175933312,
+    "software.amazon.awssdk:aws-query-protocol": -1019706337,
+    "software.amazon.awssdk:aws-xml-protocol": -1969557487,
+    "software.amazon.awssdk:checksums": 1959907000,
+    "software.amazon.awssdk:checksums-spi": 1684493348,
+    "software.amazon.awssdk:crt-core": -1980903982,
+    "software.amazon.awssdk:dynamodb": 647034893,
+    "software.amazon.awssdk:dynamodb-enhanced": 1009533458,
+    "software.amazon.awssdk:endpoints-spi": 706882993,
+    "software.amazon.awssdk:eventstream": 641341518,
+    "software.amazon.awssdk:http-auth": -467826626,
+    "software.amazon.awssdk:http-auth-aws": -250106587,
+    "software.amazon.awssdk:http-auth-aws-eventstream": 986263890,
+    "software.amazon.awssdk:http-auth-spi": 21150650,
+    "software.amazon.awssdk:http-client-spi": 283448780,
+    "software.amazon.awssdk:iam-policy-builder": -601999385,
+    "software.amazon.awssdk:identity-spi": 718232567,
+    "software.amazon.awssdk:json-utils": -374387143,
+    "software.amazon.awssdk:lambda": -418953045,
+    "software.amazon.awssdk:metrics-spi": -1811343094,
+    "software.amazon.awssdk:profiles": 1330547375,
+    "software.amazon.awssdk:protocol-core": -1484259711,
+    "software.amazon.awssdk:regions": -482180374,
+    "software.amazon.awssdk:retries": 483970973,
+    "software.amazon.awssdk:retries-spi": -109751942,
+    "software.amazon.awssdk:s3": 1177258581,
+    "software.amazon.awssdk:sdk-core": 165198989,
+    "software.amazon.awssdk:secretsmanager": -2014416264,
+    "software.amazon.awssdk:sns": -2140100069,
+    "software.amazon.awssdk:sqs": -455832432,
+    "software.amazon.awssdk:third-party-jackson-core": 1605891876,
+    "software.amazon.awssdk:utils": -274101837,
+    "software.amazon.awssdk:utils-lite": 1281587406
   },
   "conflict_resolution": {
     "com.google.errorprone:error_prone_annotations:2.5.1": "com.google.errorprone:error_prone_annotations:2.52.0",
@@ -388,11 +391,23 @@
       },
       "version": "3.18.0"
     },
+    "org.apache.httpcomponents.client5:httpclient5": {
+      "shasums": {
+        "jar": "bdef5f8841145cd76c4c605ff301bc840eea0d5292332b7b892a93316c0d8ee1"
+      },
+      "version": "5.6.4"
+    },
     "org.apache.httpcomponents.core5:httpcore5": {
       "shasums": {
         "jar": "b08e3c3a440fec2029e89980134c7c787dd6796454641ad1eafb81478d7e8b0b"
       },
       "version": "5.4.4"
+    },
+    "org.apache.httpcomponents.core5:httpcore5-h2": {
+      "shasums": {
+        "jar": "c7db7026b8e2dea39132b04a6069f6671e2858309b20a146ec5c7dd6ed73a0b6"
+      },
+      "version": "5.4.3"
     },
     "org.apiguardian:apiguardian-api": {
       "shasums": {
@@ -570,237 +585,243 @@
     },
     "software.amazon.awssdk.crt:aws-crt": {
       "shasums": {
-        "jar": "fc623db65b893aff7b403a0254662367e10688067325237a7a77694dc4b01f21"
+        "jar": "ad979dbca3f2abad3529f53564267cb1a8bcf6ce19ed549c75ce3df575c0d2d3"
       },
-      "version": "0.40.3"
+      "version": "0.50.1"
     },
     "software.amazon.awssdk:annotations": {
       "shasums": {
-        "jar": "1ec9e8d8a3821769bfb8892bdb833787359ead8c91b49c09260e42645bd44f49"
+        "jar": "23a3a00450bf17df333d4f59d43416d024893b3076d203e968484333bddd7a52"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
+    },
+    "software.amazon.awssdk:apache5-client": {
+      "shasums": {
+        "jar": "7bc7ee78fc900fdd0d43209d4770a680c3398995463766cf5b6971597d32ba5a"
+      },
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:arns": {
       "shasums": {
-        "jar": "9c08d2628ed7a89173ae4e972f1fd4d0a7c383b4d8ed82ae0c3643804568caa9"
+        "jar": "d9a475901007a79e9f56e9f8240d76a2b4a7b310a6fe3da7d87c4de9dd500929"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:auth": {
       "shasums": {
-        "jar": "c1d74425f57a6d0b9f5bc850e6a0e19923546b5b7dbd183f78878972dbf9d6b1"
+        "jar": "9dbbe9e4d932c4b3f32dea52f88910fb52243ad215b13edde727dbc9d72b8d20"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:aws-core": {
       "shasums": {
-        "jar": "18e5c7ec05b43ee1cd2328f2f1ea9050c1ce2bb54b78aeedfd3736cacd2256a0"
+        "jar": "21375244cf44182c2e17692b1c0f35f044206c9b12b413168ef7439541047b9a"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:aws-crt-client": {
       "shasums": {
-        "jar": "fa7e558b733640091643a15b3bed7a31fa665ecbeb397a3440db2b30a9a158a1"
+        "jar": "5725f8c9f7179d84be407798d5397849d54d17a92222e1f09e689f618ec91d5b"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:aws-json-protocol": {
       "shasums": {
-        "jar": "caa35d5039bb174c6ae09f790a0dbe01069c6856e66775f2219089ec07db18c1"
+        "jar": "c112e55ba7d691793e3e5d0bdc8ae1fdb709a6d12dca45a31da6afba0b232864"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:aws-query-protocol": {
       "shasums": {
-        "jar": "ecb065cd26a0c6aa30f9964dd9932a0facaf59fb567a9e20cdd19c0315042669"
+        "jar": "e6adbfde599a07cb47c2e2655aa55882e479732c7f7168d7fa9176e61f3f85fd"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:aws-xml-protocol": {
       "shasums": {
-        "jar": "12ce8fa0ac4e4e75893b150d971398596590a6c0014c3f43f070b9a9fc4e76e3"
+        "jar": "e7288d117231b8029e128b964a7fc373012e664ca1dc7c235bcf152fe765c6e3"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:checksums": {
       "shasums": {
-        "jar": "5dbf59184052d53faddae51aa81d7d579e90f8c0717c8ec6fa4ee50a71307366"
+        "jar": "527918a95b7c426def1710a9ce9a47d5abb5887909388dd272dac348c028a804"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:checksums-spi": {
       "shasums": {
-        "jar": "a7802f28a00918ebc0a3b495e7cd9f2136cb8cca06963ebb8f8852ea86073d6a"
+        "jar": "e3c930dd9bd81ffc925b2c68c487283380cef6cef506699cfb4b91cc995947a0"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:crt-core": {
       "shasums": {
-        "jar": "5a70ad1b53c54d405e8458343d9688061b3a5e6ceed72ef0fa7b449145bfd0a8"
+        "jar": "261687ec543c63d432742bd5f574e6f915fd8ef3008f3e22d1329eed27019ca0"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:dynamodb": {
       "shasums": {
-        "jar": "4591d5cffe176315ecd2e6d298279ac70b403ff208cab831307d0c65d10dcdc7"
+        "jar": "4f5942096c10519cb41832f02c23d2caafa0a51fbd3b2671cc869d271605db1b"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:dynamodb-enhanced": {
       "shasums": {
-        "jar": "958de889a3ec1e98b3c47871da0313f4a7a591b1afc7b0fbca0514dc2adbe778"
+        "jar": "2091f04089b1e13162c06180ce667a3c90cf41efe2945f5544df268a77f47321"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:endpoints-spi": {
       "shasums": {
-        "jar": "75e3b293a4bc9f1245992ff7ffe35d1e23de9c4f4fbeebcaf74962b5975ee5c1"
+        "jar": "c1b07c3d11fcda013a48a5e23c7d51a41e7d2fc3d44a35f596ebb28b7e4f6f9a"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
+    },
+    "software.amazon.awssdk:eventstream": {
+      "shasums": {
+        "jar": "a8f99dbfbc046d9326e3864ff8986b3423185f0b71b8e6adb4264c0f56214102"
+      },
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:http-auth": {
       "shasums": {
-        "jar": "ebc59863c53c43b748eee17c9769b63d52abb7496b1623f685b6ee27c1966288"
+        "jar": "128b4baeee203c21c89a2cd72fdd9492aaadc479c9167355456e21954e6e5b3a"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:http-auth-aws": {
       "shasums": {
-        "jar": "c7887999e5c12cf85f2fadc849da259382440a8ee028c61ecbd4b817c20f962c"
+        "jar": "750bad86110ebfca48aa47fa3e5585f27b8554aa6080b21c394f514c4ce08147"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:http-auth-aws-eventstream": {
       "shasums": {
-        "jar": "33e9c77ef53242c059513e7edd7fc700ee4769d38a76afaa5a5cd662c3ec9d27"
+        "jar": "4154607438945c3decaa38ef4f3dba36cf26075a7e03340f36e522f4335bddeb"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:http-auth-spi": {
       "shasums": {
-        "jar": "e81bee4add64c49528b9baa97ae3d65698b31882a4edc89022f46b538a59df37"
+        "jar": "6be9662be5cd2fd3503dd34693d3a9b8f36d11d2ad2ca364d2cf44979792d968"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:http-client-spi": {
       "shasums": {
-        "jar": "85a8cb0d14f132557fb29a2fc34bd2bcb9b777a0a0a936ee0fe5596ba3f96137"
+        "jar": "9c137e7aa1e79c82491f47cba314762b7d39db44ce586a3399e21eb1c4b43a19"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:iam-policy-builder": {
       "shasums": {
-        "jar": "8ef99783082280f08c68d4cc5d0513fca9ea3d796a69e2c4800330a1e05f3649"
+        "jar": "7bcfe5994ef2bda3feb6dca45b3d0494d1d2e4f12ac4d5a391dab06e2242b0ed"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:identity-spi": {
       "shasums": {
-        "jar": "cf4354be6c840ce6debe1fd5bd2bc340cba886305e98ba0e9caf2db7a99d325a"
+        "jar": "8afe8bccb855e441bc8dfc8fed58ebd65242586f87fef42de345404dfac0adb9"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:json-utils": {
       "shasums": {
-        "jar": "4270f40252a5c1df69d42839b54ebb9aa9856681e43a58de375d74a262ef273e"
+        "jar": "770ea2b4685f5b5b1622b804355dec3419da47f2e5abc12d5dc83129441d1ba4"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:lambda": {
       "shasums": {
-        "jar": "0b8e3ce80a40dababf5bd86cf6008ec76d34c374d6dba344232c7b12d81b5e7b"
+        "jar": "34a4201219c69f12bcc55bb762fab08cfc58dcfeefd453dc1d05949f4047d5bc"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:metrics-spi": {
       "shasums": {
-        "jar": "806030b6e66fcce5e18a430558da4e111763a0e2bdad4600b6b63b19c467bd23"
+        "jar": "cb47be9c68c7e38b3bfbd554933a2687d591f1f58d58ab85fcaf9485b68e627f"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:profiles": {
       "shasums": {
-        "jar": "c6797928b699a4a94017291875f70477b3a6174c6a29191e9b9597f85e046369"
+        "jar": "6993b12e78b3543324ae25809b08978c97cd79b5e1f5edf91b76426b58738100"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:protocol-core": {
       "shasums": {
-        "jar": "fe617b785e700980cc4369f8c03eedc28c6210315c8fb58a325e37515e113160"
+        "jar": "00057cede1ad5fe1fa2fb8116fb8945813a858d3d519d2f73478d13fc9599328"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:regions": {
       "shasums": {
-        "jar": "e5955db8b7a2d44a5fe2467fc86ed51a67ba3d0534d66e1d635fac3e1f1b0b86"
+        "jar": "4ad9c8a4fe8119916273b1b88ae9e2bdda396b24e918022dc934670597b72bd1"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:retries": {
       "shasums": {
-        "jar": "097fafe9124593862df4dd02336da7f4967d83324d5310827998200e0d56f718"
+        "jar": "e514370a2c783e9735dd4ba856ae24c70182a3bbd5a87ddd1bda3cbad1449468"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:retries-spi": {
       "shasums": {
-        "jar": "48e335e8f9acc2376701b9e6359afb5310b55a0f123a350aad9f90cb36f270a9"
+        "jar": "964e22dfc780b86572508e3e2d9c03a4f656040599ee8d079ede65414014ca75"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:s3": {
       "shasums": {
-        "jar": "68375ba953f225f5cebf7577d42b6475f49bbaf6b82a1986dc5fce70ea893c6a"
+        "jar": "8d9198b6220dd114570ed92f43700e12be72900647b1ef29cc4f5ea88c858806"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:sdk-core": {
       "shasums": {
-        "jar": "127c239ae32bee5a90a73d851cbfc634a5005bf3a4dcea8e9bd180e6657a71d6"
+        "jar": "0833b50e49c3a86b69144f1fbc12f00ea0528dee168cbe6bb29855f5421bffe9"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:secretsmanager": {
       "shasums": {
-        "jar": "d8753f87aca6d4ecafd19ba26fbe95df61265210d6edb9202d2e1a8259090902"
+        "jar": "1c856e82e56728043aac068711720bb51b389ef886e64fb9bc7ca974418d425c"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:sns": {
       "shasums": {
-        "jar": "71fe8d03b31c9e74071a0d57c25841693164a4262ebfe1d8d18a7cee8bb9596f"
+        "jar": "543384e166b14873a9501f40981b774411917188269296cf2cacecf872a12f5a"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:sqs": {
       "shasums": {
-        "jar": "f340e736e1ac8d0dc6ad178c8d44d2d548e35ecbd2bdc468cbe00286fe60912a"
+        "jar": "320a1fc8a3d597c04160d90ceb0de29326ce69fdce69a6e854e3fe8c49ad79e4"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:third-party-jackson-core": {
       "shasums": {
-        "jar": "d41cb1cd6f0480e68fbd722a526735838cbe69a5b72e7fdf2fa6b0c033fd9204"
+        "jar": "7d791ae52f19029672b1eb35e859aa8f65f7c3f541f63464f8957ba233b67623"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:utils": {
       "shasums": {
-        "jar": "54c41c452f8273480938de0d3679e38dfdca19bb5cff94f8178b2a5bf8b561c0"
+        "jar": "69719429872b15558af52566d287b532b9b85c0187b073a5b8c4f69864a14d5f"
       },
-      "version": "2.41.32"
+      "version": "2.61.6"
     },
     "software.amazon.awssdk:utils-lite": {
       "shasums": {
-        "jar": "863bb5181a8ddb5e8fa0258f35822030b7cad83d3662dbb8cf870759202ee1ca"
+        "jar": "e9334fcfec7d28df1dc2a9e85e126cc5d2374c7024452e0250e4734b36a549b6"
       },
-      "version": "2.41.32"
-    },
-    "software.amazon.eventstream:eventstream": {
-      "shasums": {
-        "jar": "0c37d8e696117f02c302191b8110b0d0eb20fa412fce34c3a269ec73c16ce822"
-      },
-      "version": "1.0.1"
+      "version": "2.61.6"
     }
   },
   "dependencies": {
@@ -883,6 +904,14 @@
       "commons-io:commons-io",
       "org.apache.commons:commons-lang3"
     ],
+    "org.apache.httpcomponents.client5:httpclient5": [
+      "org.apache.httpcomponents.core5:httpcore5",
+      "org.apache.httpcomponents.core5:httpcore5-h2",
+      "org.slf4j:slf4j-api"
+    ],
+    "org.apache.httpcomponents.core5:httpcore5-h2": [
+      "org.apache.httpcomponents.core5:httpcore5"
+    ],
     "org.assertj:assertj-core": ["net.bytebuddy:byte-buddy"],
     "org.awaitility:awaitility": ["org.hamcrest:hamcrest"],
     "org.jetbrains.kotlin:kotlin-metadata-jvm": [
@@ -954,6 +983,14 @@
       "org.rnorth.duct-tape:duct-tape",
       "org.slf4j:slf4j-api"
     ],
+    "software.amazon.awssdk:apache5-client": [
+      "org.apache.httpcomponents.client5:httpclient5",
+      "org.apache.httpcomponents.core5:httpcore5",
+      "software.amazon.awssdk:annotations",
+      "software.amazon.awssdk:http-client-spi",
+      "software.amazon.awssdk:metrics-spi",
+      "software.amazon.awssdk:utils"
+    ],
     "software.amazon.awssdk:arns": [
       "software.amazon.awssdk:annotations",
       "software.amazon.awssdk:utils"
@@ -961,6 +998,7 @@
     "software.amazon.awssdk:auth": [
       "software.amazon.awssdk:annotations",
       "software.amazon.awssdk:checksums-spi",
+      "software.amazon.awssdk:eventstream",
       "software.amazon.awssdk:http-auth",
       "software.amazon.awssdk:http-auth-aws",
       "software.amazon.awssdk:http-auth-aws-eventstream",
@@ -971,13 +1009,13 @@
       "software.amazon.awssdk:profiles",
       "software.amazon.awssdk:regions",
       "software.amazon.awssdk:sdk-core",
-      "software.amazon.awssdk:utils",
-      "software.amazon.eventstream:eventstream"
+      "software.amazon.awssdk:utils"
     ],
     "software.amazon.awssdk:aws-core": [
       "software.amazon.awssdk:annotations",
       "software.amazon.awssdk:auth",
       "software.amazon.awssdk:endpoints-spi",
+      "software.amazon.awssdk:eventstream",
       "software.amazon.awssdk:http-auth",
       "software.amazon.awssdk:http-auth-spi",
       "software.amazon.awssdk:http-client-spi",
@@ -989,8 +1027,7 @@
       "software.amazon.awssdk:retries-spi",
       "software.amazon.awssdk:sdk-core",
       "software.amazon.awssdk:utils",
-      "software.amazon.awssdk:utils-lite",
-      "software.amazon.eventstream:eventstream"
+      "software.amazon.awssdk:utils-lite"
     ],
     "software.amazon.awssdk:aws-crt-client": [
       "software.amazon.awssdk.crt:aws-crt",
@@ -1041,6 +1078,7 @@
     ],
     "software.amazon.awssdk:dynamodb": [
       "software.amazon.awssdk:annotations",
+      "software.amazon.awssdk:apache5-client",
       "software.amazon.awssdk:auth",
       "software.amazon.awssdk:aws-core",
       "software.amazon.awssdk:aws-json-protocol",
@@ -1075,6 +1113,9 @@
     "software.amazon.awssdk:endpoints-spi": [
       "software.amazon.awssdk:annotations"
     ],
+    "software.amazon.awssdk:eventstream": [
+      "software.amazon.awssdk:annotations"
+    ],
     "software.amazon.awssdk:http-auth": [
       "software.amazon.awssdk:annotations",
       "software.amazon.awssdk:http-auth-spi",
@@ -1093,7 +1134,7 @@
     ],
     "software.amazon.awssdk:http-auth-aws-eventstream": [
       "software.amazon.awssdk:annotations",
-      "software.amazon.eventstream:eventstream"
+      "software.amazon.awssdk:eventstream"
     ],
     "software.amazon.awssdk:http-auth-spi": [
       "org.reactivestreams:reactive-streams",
@@ -1126,6 +1167,7 @@
     ],
     "software.amazon.awssdk:lambda": [
       "software.amazon.awssdk:annotations",
+      "software.amazon.awssdk:apache5-client",
       "software.amazon.awssdk:auth",
       "software.amazon.awssdk:aws-core",
       "software.amazon.awssdk:aws-json-protocol",
@@ -1176,6 +1218,7 @@
     ],
     "software.amazon.awssdk:s3": [
       "software.amazon.awssdk:annotations",
+      "software.amazon.awssdk:apache5-client",
       "software.amazon.awssdk:arns",
       "software.amazon.awssdk:auth",
       "software.amazon.awssdk:aws-core",
@@ -1217,6 +1260,7 @@
     ],
     "software.amazon.awssdk:secretsmanager": [
       "software.amazon.awssdk:annotations",
+      "software.amazon.awssdk:apache5-client",
       "software.amazon.awssdk:auth",
       "software.amazon.awssdk:aws-core",
       "software.amazon.awssdk:aws-json-protocol",
@@ -1236,6 +1280,7 @@
     ],
     "software.amazon.awssdk:sns": [
       "software.amazon.awssdk:annotations",
+      "software.amazon.awssdk:apache5-client",
       "software.amazon.awssdk:auth",
       "software.amazon.awssdk:aws-core",
       "software.amazon.awssdk:aws-query-protocol",
@@ -1255,6 +1300,7 @@
     ],
     "software.amazon.awssdk:sqs": [
       "software.amazon.awssdk:annotations",
+      "software.amazon.awssdk:apache5-client",
       "software.amazon.awssdk:auth",
       "software.amazon.awssdk:aws-core",
       "software.amazon.awssdk:aws-json-protocol",
@@ -1774,6 +1820,37 @@
       "org.apache.commons.lang3.tuple",
       "org.apache.commons.lang3.util"
     ],
+    "org.apache.httpcomponents.client5:httpclient5": [
+      "org.apache.hc.client5.http",
+      "org.apache.hc.client5.http.async",
+      "org.apache.hc.client5.http.async.methods",
+      "org.apache.hc.client5.http.auth",
+      "org.apache.hc.client5.http.classic",
+      "org.apache.hc.client5.http.classic.methods",
+      "org.apache.hc.client5.http.config",
+      "org.apache.hc.client5.http.cookie",
+      "org.apache.hc.client5.http.entity",
+      "org.apache.hc.client5.http.entity.compress",
+      "org.apache.hc.client5.http.entity.mime",
+      "org.apache.hc.client5.http.impl",
+      "org.apache.hc.client5.http.impl.async",
+      "org.apache.hc.client5.http.impl.auth",
+      "org.apache.hc.client5.http.impl.classic",
+      "org.apache.hc.client5.http.impl.compat",
+      "org.apache.hc.client5.http.impl.cookie",
+      "org.apache.hc.client5.http.impl.io",
+      "org.apache.hc.client5.http.impl.nio",
+      "org.apache.hc.client5.http.impl.routing",
+      "org.apache.hc.client5.http.io",
+      "org.apache.hc.client5.http.nio",
+      "org.apache.hc.client5.http.protocol",
+      "org.apache.hc.client5.http.psl",
+      "org.apache.hc.client5.http.routing",
+      "org.apache.hc.client5.http.socket",
+      "org.apache.hc.client5.http.ssl",
+      "org.apache.hc.client5.http.utils",
+      "org.apache.hc.client5.http.validator"
+    ],
     "org.apache.httpcomponents.core5:httpcore5": [
       "org.apache.hc.core5.annotation",
       "org.apache.hc.core5.concurrent",
@@ -1807,6 +1884,23 @@
       "org.apache.hc.core5.reactor.ssl",
       "org.apache.hc.core5.ssl",
       "org.apache.hc.core5.util"
+    ],
+    "org.apache.httpcomponents.core5:httpcore5-h2": [
+      "org.apache.hc.core5.http2",
+      "org.apache.hc.core5.http2.config",
+      "org.apache.hc.core5.http2.frame",
+      "org.apache.hc.core5.http2.hpack",
+      "org.apache.hc.core5.http2.impl",
+      "org.apache.hc.core5.http2.impl.io",
+      "org.apache.hc.core5.http2.impl.nio",
+      "org.apache.hc.core5.http2.impl.nio.bootstrap",
+      "org.apache.hc.core5.http2.nio",
+      "org.apache.hc.core5.http2.nio.command",
+      "org.apache.hc.core5.http2.nio.pool",
+      "org.apache.hc.core5.http2.nio.support",
+      "org.apache.hc.core5.http2.priority",
+      "org.apache.hc.core5.http2.protocol",
+      "org.apache.hc.core5.http2.ssl"
     ],
     "org.apiguardian:apiguardian-api": ["org.apiguardian.api"],
     "org.assertj:assertj-core": [
@@ -2666,6 +2760,14 @@
     "software.amazon.awssdk:annotations": [
       "software.amazon.awssdk.annotations"
     ],
+    "software.amazon.awssdk:apache5-client": [
+      "software.amazon.awssdk.http.apache5",
+      "software.amazon.awssdk.http.apache5.internal",
+      "software.amazon.awssdk.http.apache5.internal.conn",
+      "software.amazon.awssdk.http.apache5.internal.impl",
+      "software.amazon.awssdk.http.apache5.internal.net",
+      "software.amazon.awssdk.http.apache5.internal.utils"
+    ],
     "software.amazon.awssdk:arns": ["software.amazon.awssdk.arns"],
     "software.amazon.awssdk:auth": [
       "software.amazon.awssdk.auth.credentials",
@@ -2699,6 +2801,7 @@
       "software.amazon.awssdk.awscore.internal.authcontext",
       "software.amazon.awssdk.awscore.internal.client.config",
       "software.amazon.awssdk.awscore.internal.defaultsmode",
+      "software.amazon.awssdk.awscore.internal.identity",
       "software.amazon.awssdk.awscore.internal.interceptor",
       "software.amazon.awssdk.awscore.internal.token",
       "software.amazon.awssdk.awscore.internal.useragent",
@@ -2746,6 +2849,7 @@
       "software.amazon.awssdk.services.dynamodb.endpoints",
       "software.amazon.awssdk.services.dynamodb.endpoints.internal",
       "software.amazon.awssdk.services.dynamodb.internal",
+      "software.amazon.awssdk.services.dynamodb.internal.warmup",
       "software.amazon.awssdk.services.dynamodb.jmespath.internal",
       "software.amazon.awssdk.services.dynamodb.model",
       "software.amazon.awssdk.services.dynamodb.paginators",
@@ -2755,6 +2859,7 @@
       "software.amazon.awssdk.services.dynamodb.streams.endpoints",
       "software.amazon.awssdk.services.dynamodb.streams.endpoints.internal",
       "software.amazon.awssdk.services.dynamodb.streams.internal",
+      "software.amazon.awssdk.services.dynamodb.streams.internal.warmup",
       "software.amazon.awssdk.services.dynamodb.streams.transform",
       "software.amazon.awssdk.services.dynamodb.transform",
       "software.amazon.awssdk.services.dynamodb.waiters",
@@ -2773,6 +2878,7 @@
       "software.amazon.awssdk.enhanced.dynamodb.internal.converter.string",
       "software.amazon.awssdk.enhanced.dynamodb.internal.document",
       "software.amazon.awssdk.enhanced.dynamodb.internal.extensions",
+      "software.amazon.awssdk.enhanced.dynamodb.internal.extensions.utility",
       "software.amazon.awssdk.enhanced.dynamodb.internal.immutable",
       "software.amazon.awssdk.enhanced.dynamodb.internal.mapper",
       "software.amazon.awssdk.enhanced.dynamodb.internal.operations",
@@ -2784,6 +2890,10 @@
     ],
     "software.amazon.awssdk:endpoints-spi": [
       "software.amazon.awssdk.endpoints"
+    ],
+    "software.amazon.awssdk:eventstream": [
+      "software.amazon.awssdk.eventstream",
+      "software.amazon.awssdk.eventstream.internal"
     ],
     "software.amazon.awssdk:http-auth": [
       "software.amazon.awssdk.http.auth.internal.scheme",
@@ -2839,6 +2949,7 @@
       "software.amazon.awssdk.services.lambda.endpoints",
       "software.amazon.awssdk.services.lambda.endpoints.internal",
       "software.amazon.awssdk.services.lambda.internal",
+      "software.amazon.awssdk.services.lambda.internal.warmup",
       "software.amazon.awssdk.services.lambda.jmespath.internal",
       "software.amazon.awssdk.services.lambda.model",
       "software.amazon.awssdk.services.lambda.model.invokewithresponsestreamresponseevent",
@@ -2898,15 +3009,20 @@
       "software.amazon.awssdk.services.s3.internal.handlers",
       "software.amazon.awssdk.services.s3.internal.multipart",
       "software.amazon.awssdk.services.s3.internal.plugins",
+      "software.amazon.awssdk.services.s3.internal.presignedurl",
+      "software.amazon.awssdk.services.s3.internal.presignedurl.model",
       "software.amazon.awssdk.services.s3.internal.resource",
       "software.amazon.awssdk.services.s3.internal.s3express",
       "software.amazon.awssdk.services.s3.internal.settingproviders",
       "software.amazon.awssdk.services.s3.internal.signing",
+      "software.amazon.awssdk.services.s3.internal.warmup",
       "software.amazon.awssdk.services.s3.jmespath.internal",
       "software.amazon.awssdk.services.s3.model",
       "software.amazon.awssdk.services.s3.model.selectobjectcontenteventstream",
       "software.amazon.awssdk.services.s3.multipart",
       "software.amazon.awssdk.services.s3.paginators",
+      "software.amazon.awssdk.services.s3.presignedurl",
+      "software.amazon.awssdk.services.s3.presignedurl.model",
       "software.amazon.awssdk.services.s3.presigner",
       "software.amazon.awssdk.services.s3.presigner.model",
       "software.amazon.awssdk.services.s3.s3express",
@@ -2925,10 +3041,12 @@
       "software.amazon.awssdk.core.client.handler",
       "software.amazon.awssdk.core.document",
       "software.amazon.awssdk.core.document.internal",
+      "software.amazon.awssdk.core.endpoint",
       "software.amazon.awssdk.core.endpointdiscovery",
       "software.amazon.awssdk.core.endpointdiscovery.providers",
       "software.amazon.awssdk.core.exception",
       "software.amazon.awssdk.core.http",
+      "software.amazon.awssdk.core.http.auth",
       "software.amazon.awssdk.core.identity",
       "software.amazon.awssdk.core.interceptor",
       "software.amazon.awssdk.core.interceptor.trait",
@@ -2958,6 +3076,7 @@
       "software.amazon.awssdk.core.internal.useragent",
       "software.amazon.awssdk.core.internal.util",
       "software.amazon.awssdk.core.internal.waiters",
+      "software.amazon.awssdk.core.internal.warmup",
       "software.amazon.awssdk.core.io",
       "software.amazon.awssdk.core.metrics",
       "software.amazon.awssdk.core.pagination.async",
@@ -2969,11 +3088,14 @@
       "software.amazon.awssdk.core.runtime",
       "software.amazon.awssdk.core.runtime.transform",
       "software.amazon.awssdk.core.signer",
+      "software.amazon.awssdk.core.spi.identity",
       "software.amazon.awssdk.core.sync",
       "software.amazon.awssdk.core.traits",
       "software.amazon.awssdk.core.useragent",
       "software.amazon.awssdk.core.util",
-      "software.amazon.awssdk.core.waiters"
+      "software.amazon.awssdk.core.waiters",
+      "software.amazon.awssdk.core.warmup",
+      "software.amazon.awssdk.core.warmup.http"
     ],
     "software.amazon.awssdk:secretsmanager": [
       "software.amazon.awssdk.services.secretsmanager",
@@ -2982,6 +3104,7 @@
       "software.amazon.awssdk.services.secretsmanager.endpoints",
       "software.amazon.awssdk.services.secretsmanager.endpoints.internal",
       "software.amazon.awssdk.services.secretsmanager.internal",
+      "software.amazon.awssdk.services.secretsmanager.internal.warmup",
       "software.amazon.awssdk.services.secretsmanager.model",
       "software.amazon.awssdk.services.secretsmanager.paginators",
       "software.amazon.awssdk.services.secretsmanager.transform"
@@ -2993,6 +3116,7 @@
       "software.amazon.awssdk.services.sns.endpoints",
       "software.amazon.awssdk.services.sns.endpoints.internal",
       "software.amazon.awssdk.services.sns.internal",
+      "software.amazon.awssdk.services.sns.internal.warmup",
       "software.amazon.awssdk.services.sns.model",
       "software.amazon.awssdk.services.sns.paginators",
       "software.amazon.awssdk.services.sns.transform"
@@ -3006,6 +3130,7 @@
       "software.amazon.awssdk.services.sqs.endpoints.internal",
       "software.amazon.awssdk.services.sqs.internal",
       "software.amazon.awssdk.services.sqs.internal.batchmanager",
+      "software.amazon.awssdk.services.sqs.internal.warmup",
       "software.amazon.awssdk.services.sqs.model",
       "software.amazon.awssdk.services.sqs.paginators",
       "software.amazon.awssdk.services.sqs.transform"
@@ -3017,7 +3142,9 @@
       "software.amazon.awssdk.thirdparty.jackson.core.exc",
       "software.amazon.awssdk.thirdparty.jackson.core.filter",
       "software.amazon.awssdk.thirdparty.jackson.core.format",
-      "software.amazon.awssdk.thirdparty.jackson.core.internal.shaded.fdp.v2_18_5",
+      "software.amazon.awssdk.thirdparty.jackson.core.internal.shaded.fdp.v2_21_10",
+      "software.amazon.awssdk.thirdparty.jackson.core.internal.shaded.fdp.v2_21_10.bte",
+      "software.amazon.awssdk.thirdparty.jackson.core.internal.shaded.fdp.v2_21_10.chr",
       "software.amazon.awssdk.thirdparty.jackson.core.io",
       "software.amazon.awssdk.thirdparty.jackson.core.io.schubfach",
       "software.amazon.awssdk.thirdparty.jackson.core.json",
@@ -3041,8 +3168,7 @@
       "software.amazon.awssdk.utils.uri",
       "software.amazon.awssdk.utils.uri.internal"
     ],
-    "software.amazon.awssdk:utils-lite": ["software.amazon.awssdk.utilslite"],
-    "software.amazon.eventstream:eventstream": ["software.amazon.eventstream"]
+    "software.amazon.awssdk:utils-lite": ["software.amazon.awssdk.utilslite"]
   },
   "repositories": {
     "https://repo.maven.apache.org/maven2/": [
@@ -3084,7 +3210,9 @@
       "net.sf.biweekly:biweekly",
       "org.apache.commons:commons-compress",
       "org.apache.commons:commons-lang3",
+      "org.apache.httpcomponents.client5:httpclient5",
       "org.apache.httpcomponents.core5:httpcore5",
+      "org.apache.httpcomponents.core5:httpcore5-h2",
       "org.apiguardian:apiguardian-api",
       "org.assertj:assertj-core",
       "org.awaitility:awaitility",
@@ -3116,6 +3244,7 @@
       "org.testcontainers:testcontainers",
       "software.amazon.awssdk.crt:aws-crt",
       "software.amazon.awssdk:annotations",
+      "software.amazon.awssdk:apache5-client",
       "software.amazon.awssdk:arns",
       "software.amazon.awssdk:auth",
       "software.amazon.awssdk:aws-core",
@@ -3129,6 +3258,7 @@
       "software.amazon.awssdk:dynamodb",
       "software.amazon.awssdk:dynamodb-enhanced",
       "software.amazon.awssdk:endpoints-spi",
+      "software.amazon.awssdk:eventstream",
       "software.amazon.awssdk:http-auth",
       "software.amazon.awssdk:http-auth-aws",
       "software.amazon.awssdk:http-auth-aws-eventstream",
@@ -3151,8 +3281,7 @@
       "software.amazon.awssdk:sqs",
       "software.amazon.awssdk:third-party-jackson-core",
       "software.amazon.awssdk:utils",
-      "software.amazon.awssdk:utils-lite",
-      "software.amazon.eventstream:eventstream"
+      "software.amazon.awssdk:utils-lite"
     ]
   },
   "services": {
@@ -3265,12 +3394,48 @@
         "org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper"
       ]
     },
+    "software.amazon.awssdk:apache5-client": {
+      "software.amazon.awssdk.http.SdkHttpService": [
+        "software.amazon.awssdk.http.apache5.Apache5SdkHttpService"
+      ]
+    },
     "software.amazon.awssdk:aws-crt-client": {
       "software.amazon.awssdk.http.SdkHttpService": [
         "software.amazon.awssdk.http.crt.AwsCrtSdkHttpService"
       ],
       "software.amazon.awssdk.http.async.SdkAsyncHttpService": [
         "software.amazon.awssdk.http.crt.AwsCrtSdkHttpService"
+      ]
+    },
+    "software.amazon.awssdk:dynamodb": {
+      "software.amazon.awssdk.core.warmup.SdkWarmUpProvider": [
+        "software.amazon.awssdk.services.dynamodb.internal.warmup.DynamoDbWarmUpProvider",
+        "software.amazon.awssdk.services.dynamodb.streams.internal.warmup.DynamoDbStreamsWarmUpProvider"
+      ]
+    },
+    "software.amazon.awssdk:lambda": {
+      "software.amazon.awssdk.core.warmup.SdkWarmUpProvider": [
+        "software.amazon.awssdk.services.lambda.internal.warmup.LambdaWarmUpProvider"
+      ]
+    },
+    "software.amazon.awssdk:s3": {
+      "software.amazon.awssdk.core.warmup.SdkWarmUpProvider": [
+        "software.amazon.awssdk.services.s3.internal.warmup.S3WarmUpProvider"
+      ]
+    },
+    "software.amazon.awssdk:secretsmanager": {
+      "software.amazon.awssdk.core.warmup.SdkWarmUpProvider": [
+        "software.amazon.awssdk.services.secretsmanager.internal.warmup.SecretsManagerWarmUpProvider"
+      ]
+    },
+    "software.amazon.awssdk:sns": {
+      "software.amazon.awssdk.core.warmup.SdkWarmUpProvider": [
+        "software.amazon.awssdk.services.sns.internal.warmup.SnsWarmUpProvider"
+      ]
+    },
+    "software.amazon.awssdk:sqs": {
+      "software.amazon.awssdk.core.warmup.SdkWarmUpProvider": [
+        "software.amazon.awssdk.services.sqs.internal.warmup.SqsWarmUpProvider"
       ]
     },
     "software.amazon.awssdk:third-party-jackson-core": {
