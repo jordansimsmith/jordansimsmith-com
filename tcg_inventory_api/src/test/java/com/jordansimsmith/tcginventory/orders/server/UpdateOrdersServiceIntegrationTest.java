@@ -274,7 +274,7 @@ public class UpdateOrdersServiceIntegrationTest {
                 new Offer(
                     91101,
                     "ACCEPTED",
-                    "AWAITING_PAYMENT",
+                    false,
                     "2026-08-28T10:50:05.986+0000",
                     "DELIVERY",
                     null,
@@ -439,7 +439,7 @@ public class UpdateOrdersServiceIntegrationTest {
                 new Offer(
                     91329,
                     "ACCEPTED",
-                    "SEND_TRACKING_CODE",
+                    true,
                     "2026-08-29T03:03:55.019+0000",
                     "DELIVERY",
                     "Chris Andrew (generic)",
@@ -477,7 +477,7 @@ public class UpdateOrdersServiceIntegrationTest {
                   new Offer(
                       91329,
                       "ACCEPTED",
-                      "SEND_REVIEW",
+                      true,
                       "2026-08-29T03:03:55.019+0000",
                       "DELIVERY",
                       "Buyer",
@@ -511,7 +511,7 @@ public class UpdateOrdersServiceIntegrationTest {
                 new Offer(
                     83663,
                     "ACCEPTED",
-                    "AWAITING_PAYMENT",
+                    false,
                     "2026-08-11T04:42:12.476+0000",
                     "DELIVERY",
                     "Ben Creagh (sideswipe)",
@@ -543,7 +543,7 @@ public class UpdateOrdersServiceIntegrationTest {
                 new Offer(
                     91329,
                     "ACCEPTED",
-                    "SEND_TRACKING_CODE",
+                    true,
                     "2026-08-29T03:03:55.019+0000",
                     "DELIVERY",
                     "Buyer",
@@ -655,7 +655,7 @@ public class UpdateOrdersServiceIntegrationTest {
   }
 
   @Test
-  void updateOrdersShouldAdvanceToPickOnTrackingCode() throws Exception {
+  void updateOrdersShouldAdvanceToPickWhenCompletedOfferConfirmsPayment() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochSecond(1700000000));
     createExistingOrder("jordan", "91329", "awaiting_payment", "DELIVERY");
@@ -667,8 +667,8 @@ public class UpdateOrdersServiceIntegrationTest {
             List.of(
                 new Offer(
                     91329,
-                    "ACCEPTED",
-                    "SEND_TRACKING_CODE",
+                    "COMPLETED",
+                    true,
                     "2026-08-29T03:03:55.019+0000",
                     "DELIVERY",
                     null,
@@ -683,7 +683,8 @@ public class UpdateOrdersServiceIntegrationTest {
     // assert
     var order = getOrder("jordan", "91329");
     assertThat(order.getStatus()).isEqualTo("to_pick");
-    assertThat(order.getFetchtcgCurrentAction()).isEqualTo("SEND_TRACKING_CODE");
+    assertThat(order.getFetchtcgStatus()).isEqualTo("COMPLETED");
+    assertThat(order.getFetchtcgConfirmedPaymentReceived()).isTrue();
     assertThat(order.getDeliveryInstructions()).isEqualTo("32 Abercrombie Street");
   }
 
@@ -701,7 +702,7 @@ public class UpdateOrdersServiceIntegrationTest {
                 new Offer(
                     83663,
                     "ACCEPTED",
-                    "SEND_PICKUP_ADDRESS",
+                    true,
                     "2026-08-11T04:42:12.476+0000",
                     "PICKUP",
                     null,
@@ -716,13 +717,13 @@ public class UpdateOrdersServiceIntegrationTest {
     // assert
     var order = getOrder("jordan", "83663");
     assertThat(order.getStatus()).isEqualTo("to_pick");
-    assertThat(order.getFetchtcgCurrentAction()).isEqualTo("SEND_PICKUP_ADDRESS");
+    assertThat(order.getFetchtcgConfirmedPaymentReceived()).isTrue();
 
     updateOrders("jordan");
 
     var replayedOrder = getOrder("jordan", "83663");
     assertThat(replayedOrder.getStatus()).isEqualTo("to_pick");
-    assertThat(replayedOrder.getFetchtcgCurrentAction()).isEqualTo("SEND_PICKUP_ADDRESS");
+    assertThat(replayedOrder.getFetchtcgConfirmedPaymentReceived()).isTrue();
   }
 
   @Test
@@ -738,7 +739,7 @@ public class UpdateOrdersServiceIntegrationTest {
                 new Offer(
                     83663,
                     "ACCEPTED",
-                    "SEND_REVIEW",
+                    true,
                     "2026-08-11T04:42:12.476+0000",
                     "PICKUP",
                     "Ben Creagh (sideswipe)",
@@ -992,7 +993,7 @@ public class UpdateOrdersServiceIntegrationTest {
             offerId,
             status,
             "ACCEPTED",
-            "AWAITING_PAYMENT",
+            false,
             "PICKUP",
             null,
             null,
@@ -1086,7 +1087,7 @@ public class UpdateOrdersServiceIntegrationTest {
       String orderId,
       String status,
       String providerStatus,
-      String action,
+      Boolean confirmedPaymentReceived,
       String delivery,
       String buyer,
       String deliveryInstructions,
@@ -1117,7 +1118,7 @@ public class UpdateOrdersServiceIntegrationTest {
         orderId,
         status,
         providerStatus,
-        action,
+        confirmedPaymentReceived,
         delivery,
         buyer,
         deliveryInstructions,

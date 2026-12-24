@@ -19,7 +19,8 @@ public class OrderItem {
   public static final String ORDER_ID = "order_id";
   public static final String STATUS = "status";
   public static final String FETCHTCG_STATUS = "fetchtcg_status";
-  public static final String FETCHTCG_CURRENT_ACTION = "fetchtcg_current_action";
+  public static final String FETCHTCG_CONFIRMED_PAYMENT_RECEIVED =
+      "fetchtcg_confirmed_payment_received";
   public static final String DELIVERY_MODE = "delivery_mode";
   public static final String BUYER_NAME = "buyer_name";
   public static final String DELIVERY_INSTRUCTIONS = "delivery_instructions";
@@ -34,7 +35,7 @@ public class OrderItem {
   private String orderId;
   private String status;
   private String fetchtcgStatus;
-  private String fetchtcgCurrentAction;
+  private Boolean fetchtcgConfirmedPaymentReceived;
   private String deliveryMode;
   private String buyerName;
   private String deliveryInstructions;
@@ -93,13 +94,14 @@ public class OrderItem {
   }
 
   @Nullable
-  @DynamoDbAttribute(FETCHTCG_CURRENT_ACTION)
-  public String getFetchtcgCurrentAction() {
-    return fetchtcgCurrentAction;
+  @DynamoDbAttribute(FETCHTCG_CONFIRMED_PAYMENT_RECEIVED)
+  public Boolean getFetchtcgConfirmedPaymentReceived() {
+    return fetchtcgConfirmedPaymentReceived;
   }
 
-  public void setFetchtcgCurrentAction(@Nullable String fetchtcgCurrentAction) {
-    this.fetchtcgCurrentAction = fetchtcgCurrentAction;
+  public void setFetchtcgConfirmedPaymentReceived(
+      @Nullable Boolean fetchtcgConfirmedPaymentReceived) {
+    this.fetchtcgConfirmedPaymentReceived = fetchtcgConfirmedPaymentReceived;
   }
 
   @Nullable
@@ -196,7 +198,7 @@ public class OrderItem {
       String orderId,
       String status,
       @Nullable String fetchtcgStatus,
-      @Nullable String fetchtcgCurrentAction,
+      @Nullable Boolean fetchtcgConfirmedPaymentReceived,
       @Nullable String deliveryMode,
       @Nullable String buyerName,
       @Nullable String deliveryInstructions,
@@ -210,7 +212,7 @@ public class OrderItem {
     item.setOrderId(orderId);
     item.setStatus(status);
     item.setFetchtcgStatus(fetchtcgStatus);
-    item.setFetchtcgCurrentAction(fetchtcgCurrentAction);
+    item.setFetchtcgConfirmedPaymentReceived(fetchtcgConfirmedPaymentReceived);
     item.setDeliveryMode(deliveryMode);
     item.setBuyerName(buyerName);
     item.setDeliveryInstructions(deliveryInstructions);

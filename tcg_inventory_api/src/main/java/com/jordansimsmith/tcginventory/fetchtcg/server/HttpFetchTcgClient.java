@@ -432,7 +432,7 @@ public class HttpFetchTcgClient {
   public record ProviderOffer(
       @JsonProperty("id") @Nullable Long id,
       @JsonProperty("status") @Nullable String status,
-      @JsonProperty("currentAction") @Nullable String currentAction,
+      @JsonProperty("confirmedPaymentReceived") @Nullable Boolean confirmedPaymentReceived,
       @JsonProperty("acceptedAt") @Nullable String acceptedAt,
       @JsonProperty("deliveryMode") @Nullable String deliveryMode,
       @JsonProperty("buyerName") @Nullable String buyerName,

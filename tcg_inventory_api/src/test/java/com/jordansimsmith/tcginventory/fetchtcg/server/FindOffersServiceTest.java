@@ -60,7 +60,7 @@ public class FindOffersServiceTest {
                 return response(
                     200,
                     """
-                    {"number":0,"size":100,"last":false,"content":[{"id":5000000001,"status":"ACCEPTED","currentAction":"AWAITING_PAYMENT","acceptedAt":"2026-08-11T04:42:12.476+0000","deliveryMode":"DELIVERY","totalOfferPrice":3.33,"buyerName":"Buyer","buyerRegionAddress":{"line1":"Profile Street","postCode":"2014","country":"NZ","latitude":-36.8},"deliveryInstructions":"Checkout Street","shippingOption":{"title":"Economy Tracked","total":7.5},"paymentInstructions":"sensitive text","items":[{"listing":{"id":900001,"condition":"raw-lp","listedPrice":3.50},"quantity":1,"price":3.33}]}]}
+                    {"number":0,"size":100,"last":false,"content":[{"id":5000000001,"status":"ACCEPTED","currentAction":null,"confirmedPaymentReceived":true,"acceptedAt":"2026-08-11T04:42:12.476+0000","deliveryMode":"DELIVERY","totalOfferPrice":3.33,"buyerName":"Buyer","buyerRegionAddress":{"line1":"Profile Street","postCode":"2014","country":"NZ","latitude":-36.8},"deliveryInstructions":"Checkout Street","shippingOption":{"title":"Economy Tracked","total":7.5},"paymentInstructions":"sensitive text","items":[{"listing":{"id":900001,"condition":"raw-lp","listedPrice":3.50},"quantity":1,"price":3.33}]}]}
                     """);
               }
               return response(200, "{\"number\":1,\"size\":100,\"last\":true,\"content\":[]}");
@@ -86,6 +86,7 @@ public class FindOffersServiceTest {
     var offer = firstPage.offers().get(0);
     assertThat(offer.id()).isEqualTo(5_000_000_001L);
     assertThat(offer.status()).isEqualTo("ACCEPTED");
+    assertThat(offer.confirmedPaymentReceived()).isTrue();
     assertThat(offer.acceptedAt()).isEqualTo("2026-08-11T04:42:12.476+0000");
     assertThat(offer.totalOfferPrice()).isEqualByComparingTo("3.33");
     assertThat(offer.deliveryInstructions()).isEqualTo("Checkout Street");
@@ -95,7 +96,8 @@ public class FindOffersServiceTest {
     assertThat(secondPage.nextContinuation()).isNull();
     assertThat(pacerCalls.get()).isEqualTo(2);
     var offerJson = objectMapper.readTree(objectMapper.writeValueAsString(offer));
-    assertThat(offerJson.path("current_action").asText()).isEqualTo("AWAITING_PAYMENT");
+    assertThat(offerJson.path("confirmed_payment_received").booleanValue()).isTrue();
+    assertThat(offerJson.has("current_action")).isFalse();
     assertThat(offerJson.has("buyer_region_address")).isFalse();
     assertThat(offerJson.path("shipping_option").has("total")).isFalse();
     assertThat(objectMapper.writeValueAsString(offer))

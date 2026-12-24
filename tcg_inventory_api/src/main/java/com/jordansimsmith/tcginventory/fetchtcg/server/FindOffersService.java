@@ -103,7 +103,7 @@ public class FindOffersService {
     return new Offer(
         providerOffer.id(),
         providerOffer.status(),
-        providerOffer.currentAction(),
+        providerOffer.confirmedPaymentReceived(),
         providerOffer.acceptedAt(),
         providerOffer.deliveryMode(),
         providerOffer.buyerName(),

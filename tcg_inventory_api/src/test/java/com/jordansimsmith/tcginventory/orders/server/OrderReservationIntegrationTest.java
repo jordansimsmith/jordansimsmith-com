@@ -96,14 +96,14 @@ public class OrderReservationIntegrationTest {
             List.of(
                 offer(
                     83663,
-                    "AWAITING_PAYMENT",
+                    false,
                     List.of(
                         offerItem(LISTING_ID, 1, "1.10", "2.00"),
                         offerItem(LISTING_ID, 1, "1.20", "2.00"))),
                 new Offer(
                     83664,
                     "ACCEPTED",
-                    "SEND_TRACKING_CODE",
+                    true,
                     null,
                     "DELIVERY",
                     null,
@@ -132,7 +132,7 @@ public class OrderReservationIntegrationTest {
     assertThat(secondOrder.getDeliveryInstructions()).isEqualTo("32 Abercrombie Street");
     assertThat(findOrderRows(secondOrder).get(0).getAllocatedSequenceNumbers())
         .containsExactly(3, 4);
-    assertThat(secondOrder.getFetchtcgCurrentAction()).isEqualTo("SEND_TRACKING_CODE");
+    assertThat(secondOrder.getFetchtcgConfirmedPaymentReceived()).isTrue();
     assertThat(List.of(getUnit(1), getUnit(2), getUnit(3), getUnit(4)))
         .allSatisfy(
             unit -> {
@@ -152,7 +152,7 @@ public class OrderReservationIntegrationTest {
             new Offer(
                 83663,
                 "ACCEPTED",
-                "SEND_TRACKING_CODE",
+                true,
                 null,
                 "DELIVERY",
                 null,
@@ -249,7 +249,7 @@ public class OrderReservationIntegrationTest {
             "83663",
             "reserving",
             "ACCEPTED",
-            "SEND_REVIEW",
+            true,
             "DELIVERY",
             null,
             null,
@@ -296,6 +296,37 @@ public class OrderReservationIntegrationTest {
     assertThat(getUnit(2).status()).isEqualTo(UnitStatus.RESERVED);
     assertThat(getUnit(2).reservationId()).isEqualTo("83663");
     assertThat(getSku().version()).isEqualTo(3);
+  }
+
+  @Test
+  void processShouldAdvanceExistingReservationWhenFetchTcgConfirmsPayment() throws Exception {
+    // arrange
+    createSku();
+    createUnit(1, "in_stock", null);
+    createOrder(
+        createOrderItem(
+            USER,
+            "83663",
+            "reserving",
+            "ACCEPTED",
+            null,
+            "PICKUP",
+            null,
+            null,
+            null,
+            "4.00",
+            List.of(new OrderRowItem(SKU_ID, LISTING_ID, 1, "4.00", "4.00", List.of())),
+            NOW));
+    fakeFetchTcgService.seedOffers(USER, List.of(offer(83663, true, List.of())));
+
+    // act
+    updateOrders();
+
+    // assert
+    var order = getOrder("83663");
+    assertThat(order.getStatus()).isEqualTo("to_pick");
+    assertThat(order.getFetchtcgConfirmedPaymentReceived()).isTrue();
+    assertThat(findOrderRows(order).getFirst().getAllocatedSequenceNumbers()).containsExactly(1);
   }
 
   @Test
@@ -407,11 +438,11 @@ public class OrderReservationIntegrationTest {
     orderService.updateOrders(new RequestContext(USER), new UpdateOrdersRequest());
   }
 
-  private Offer offer(int orderId, String currentAction, List<OfferItem> items) {
+  private Offer offer(int orderId, Boolean confirmedPaymentReceived, List<OfferItem> items) {
     return new Offer(
         orderId,
         "ACCEPTED",
-        currentAction,
+        confirmedPaymentReceived,
         null,
         "PICKUP",
         null,
@@ -558,7 +589,7 @@ public class OrderReservationIntegrationTest {
       String orderId,
       String status,
       String providerStatus,
-      String action,
+      Boolean confirmedPaymentReceived,
       String delivery,
       String buyer,
       String deliveryInstructions,
@@ -589,7 +620,7 @@ public class OrderReservationIntegrationTest {
         orderId,
         status,
         providerStatus,
-        action,
+        confirmedPaymentReceived,
         delivery,
         buyer,
         deliveryInstructions,

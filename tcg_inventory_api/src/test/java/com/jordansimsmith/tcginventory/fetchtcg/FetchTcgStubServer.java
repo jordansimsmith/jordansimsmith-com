@@ -48,7 +48,7 @@ public final class FetchTcgStubServer {
 
   private static final String SELLER_OFFERS_WITH_ORDER =
       """
-      {"content":[{"id":99001,"status":"ACCEPTED","currentAction":"SEND_TRACKING_CODE",\
+      {"content":[{"id":99001,"status":"ACCEPTED","confirmedPaymentReceived":true,\
       "deliveryMode":"DELIVERY","totalOfferPrice":1.50,\
       "buyerName":"Chris Andrew (generic)",\
       "deliveryInstructions":"32 Abercrombie Street\\nHowick, Auckland 2014",\

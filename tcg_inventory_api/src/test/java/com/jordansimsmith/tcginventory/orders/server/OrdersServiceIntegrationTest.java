@@ -224,7 +224,7 @@ public class OrdersServiceIntegrationTest {
         "83663",
         "to_pick",
         "ACCEPTED",
-        "SEND_PICKUP_ADDRESS",
+        true,
         "PICKUP",
         null,
         null,
@@ -282,7 +282,7 @@ public class OrdersServiceIntegrationTest {
         "83664",
         "to_pick",
         "ACCEPTED",
-        "SEND_TRACKING_CODE",
+        true,
         "DELIVERY",
         null,
         "32 Abercrombie Street",
@@ -372,7 +372,7 @@ public class OrdersServiceIntegrationTest {
         "91329",
         "to_pick",
         "ACCEPTED",
-        "SEND_TRACKING_CODE",
+        true,
         "DELIVERY",
         "Chris Andrew (generic)",
         "32 Abercrombie Street\nHowick, Auckland 2014",
@@ -630,7 +630,7 @@ public class OrdersServiceIntegrationTest {
         offerId,
         status,
         "ACCEPTED",
-        "SEND_PICKUP_ADDRESS",
+        true,
         deliveryMode,
         null,
         null,
@@ -679,7 +679,7 @@ public class OrdersServiceIntegrationTest {
       String orderId,
       String status,
       String providerStatus,
-      String action,
+      Boolean confirmedPaymentReceived,
       String delivery,
       String buyer,
       String deliveryInstructions,
@@ -721,8 +721,9 @@ public class OrdersServiceIntegrationTest {
     if (providerStatus != null) {
       order.put("fetchtcg_status", stringAttribute(providerStatus));
     }
-    if (action != null) {
-      order.put("fetchtcg_current_action", stringAttribute(action));
+    if (confirmedPaymentReceived != null) {
+      order.put(
+          "fetchtcg_confirmed_payment_received", AttributeValue.fromBool(confirmedPaymentReceived));
     }
     if (delivery != null) {
       order.put("delivery_mode", stringAttribute(delivery));

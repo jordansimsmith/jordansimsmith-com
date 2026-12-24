@@ -8,7 +8,7 @@ import javax.annotation.Nullable;
 public record Offer(
     @JsonProperty("id") long id,
     @JsonProperty("status") @Nullable String status,
-    @JsonProperty("current_action") @Nullable String currentAction,
+    @JsonProperty("confirmed_payment_received") @Nullable Boolean confirmedPaymentReceived,
     @JsonProperty("accepted_at") @Nullable String acceptedAt,
     @JsonProperty("delivery_mode") @Nullable String deliveryMode,
     @JsonProperty("buyer_name") @Nullable String buyerName,

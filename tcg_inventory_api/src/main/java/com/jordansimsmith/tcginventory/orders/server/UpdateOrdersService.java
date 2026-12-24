@@ -33,12 +33,6 @@ import org.slf4j.LoggerFactory;
 public class UpdateOrdersService {
   private static final Logger LOGGER = LoggerFactory.getLogger(UpdateOrdersService.class);
 
-  // observed currentAction values after CONFIRM_PAYMENT_RECEIVED, per delivery mode:
-  // pickup:   SEND_PICKUP_ADDRESS -> SEND_REVIEW -> AWAIT_REVIEW
-  // delivery: SEND_TRACKING_CODE -> SEND_REVIEW -> AWAIT_REVIEW
-  private static final Set<String> PAYMENT_ACTIONS =
-      Set.of("SEND_PICKUP_ADDRESS", "SEND_TRACKING_CODE", "SEND_REVIEW", "AWAIT_REVIEW");
-
   // the post-acceptance members of FetchTCG's cancelled filter; its other members (REJECTED,
   // WITHDRAWN_BY_BUYER) resolve before acceptance and never produce orders
   private static final Set<String> CANCELLED_STATUSES =
@@ -151,13 +145,12 @@ public class UpdateOrdersService {
           orderMutationRepository.startVoiding(user, order, offer.status());
           releaseVoidingOrder(ctx, order);
           voidedCount++;
-        } else if (isPaymentAction(offer.currentAction())) {
+        } else if (Boolean.TRUE.equals(offer.confirmedPaymentReceived())) {
           orderMutationRepository.advanceOrderToPickReady(
               user,
               order.getOrderId(),
               order.getStatus(),
               offer.status(),
-              offer.currentAction(),
               getDeliveryInstructions(order, offer));
           advancedCount++;
         }
@@ -179,7 +172,7 @@ public class UpdateOrdersService {
               String.valueOf(offer.id()),
               "reserving",
               offer.status(),
-              offer.currentAction(),
+              offer.confirmedPaymentReceived(),
               offer.deliveryMode(),
               fulfillment.buyerName(),
               null,
@@ -305,7 +298,7 @@ public class UpdateOrdersService {
     if (!"reserving".equals(order.getStatus())) {
       throw new IllegalStateException("order is not reserving");
     }
-    var paymentReceived = isPaymentAction(order.getFetchtcgCurrentAction());
+    var paymentReceived = Boolean.TRUE.equals(order.getFetchtcgConfirmedPaymentReceived());
     var deliveryInstructions = paymentReceived ? getDeliveryInstructions(order, offer) : null;
     var rows = orderReadRepository.findRows(user, order);
     var allocated = allocatedUnits(rows);
@@ -333,7 +326,6 @@ public class UpdateOrdersService {
           order.getOrderId(),
           order.getStatus(),
           order.getFetchtcgStatus(),
-          order.getFetchtcgCurrentAction(),
           deliveryInstructions);
       order.setStatus("to_pick");
     } else {
@@ -350,10 +342,6 @@ public class UpdateOrdersService {
       }
     }
     return result;
-  }
-
-  private static boolean isPaymentAction(@Nullable String action) {
-    return action != null && PAYMENT_ACTIONS.contains(action);
   }
 
   @Nullable

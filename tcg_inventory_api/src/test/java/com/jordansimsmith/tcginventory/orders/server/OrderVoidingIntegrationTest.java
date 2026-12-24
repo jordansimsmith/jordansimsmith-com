@@ -93,7 +93,7 @@ public class OrderVoidingIntegrationTest {
     var order = getOrder(ORDER_ID);
     assertThat(order.getStatus()).isEqualTo("voided");
     assertThat(order.getFetchtcgStatus()).isEqualTo("CANCELLED_BY_SELLER");
-    assertThat(order.getFetchtcgCurrentAction()).isNull();
+    assertThat(order.getFetchtcgConfirmedPaymentReceived()).isNull();
 
     var unit = getUnit(1);
     assertThat(unit.status()).isEqualTo(UnitStatus.IN_STOCK);
@@ -371,7 +371,7 @@ public class OrderVoidingIntegrationTest {
       String orderId,
       String status,
       String providerStatus,
-      String action,
+      Boolean confirmedPaymentReceived,
       String delivery,
       String buyer,
       String deliveryInstructions,
@@ -402,7 +402,7 @@ public class OrderVoidingIntegrationTest {
         orderId,
         status,
         providerStatus,
-        action,
+        confirmedPaymentReceived,
         delivery,
         buyer,
         deliveryInstructions,

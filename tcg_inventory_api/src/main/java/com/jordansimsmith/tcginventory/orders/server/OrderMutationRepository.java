@@ -107,7 +107,6 @@ public class OrderMutationRepository {
       String orderId,
       String previousStatus,
       @Nullable String fetchtcgStatus,
-      String fetchtcgCurrentAction,
       @Nullable String deliveryInstructions) {
     var values =
         new HashMap<>(
@@ -115,11 +114,11 @@ public class OrderMutationRepository {
                 ":toPick", AttributeValue.fromS("to_pick"),
                 ":previousStatus", AttributeValue.fromS(previousStatus),
                 ":fetchtcgStatus", stringValue(fetchtcgStatus),
-                ":fetchtcgCurrentAction", AttributeValue.fromS(fetchtcgCurrentAction),
+                ":confirmedPaymentReceived", AttributeValue.fromBool(true),
                 ":now", now()));
     var update =
         "SET #status = :toPick, fetchtcg_status = :fetchtcgStatus, "
-            + "fetchtcg_current_action = :fetchtcgCurrentAction, updated_at = :now";
+            + "fetchtcg_confirmed_payment_received = :confirmedPaymentReceived, updated_at = :now";
     if (deliveryInstructions != null) {
       update += ", delivery_instructions = :deliveryInstructions";
       values.put(":deliveryInstructions", AttributeValue.fromS(deliveryInstructions));
@@ -176,7 +175,8 @@ public class OrderMutationRepository {
             .tableName(tableName)
             .key(orderKey(user, orderId))
             .updateExpression(
-                "SET #status = :voided, updated_at = :now REMOVE fetchtcg_current_action")
+                "SET #status = :voided, updated_at = :now REMOVE"
+                    + " fetchtcg_confirmed_payment_received")
             .conditionExpression("#status = :voiding")
             .expressionAttributeNames(Map.of("#status", "status"))
             .expressionAttributeValues(
