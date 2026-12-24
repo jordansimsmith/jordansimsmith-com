@@ -35,16 +35,16 @@
     "org.testcontainers:testcontainers": -1851951707,
     "repositories": 514854214,
     "software.amazon.awssdk:apache-client": 505595950,
-    "software.amazon.awssdk:aws-crt-client": -224232314,
-    "software.amazon.awssdk:dynamodb": -1737101973,
-    "software.amazon.awssdk:dynamodb-enhanced": 978222152,
-    "software.amazon.awssdk:iam-policy-builder": 46765435,
-    "software.amazon.awssdk:lambda": 1546260426,
+    "software.amazon.awssdk:aws-crt-client": -2031686777,
+    "software.amazon.awssdk:dynamodb": 750410860,
+    "software.amazon.awssdk:dynamodb-enhanced": -829232311,
+    "software.amazon.awssdk:iam-policy-builder": -1760689028,
+    "software.amazon.awssdk:lambda": -261194037,
     "software.amazon.awssdk:netty-nio-client": -232414039,
-    "software.amazon.awssdk:s3": 345156899,
-    "software.amazon.awssdk:secretsmanager": -338646003,
-    "software.amazon.awssdk:sns": -1113366267,
-    "software.amazon.awssdk:sqs": 200662242
+    "software.amazon.awssdk:s3": -1462297564,
+    "software.amazon.awssdk:secretsmanager": -2146100466,
+    "software.amazon.awssdk:sns": 1374146566,
+    "software.amazon.awssdk:sqs": -1606792221
   },
   "__RESOLVED_ARTIFACTS_HASH": {
     "ch.qos.logback:logback-classic": -1565819785,
@@ -118,45 +118,45 @@
     "org.testcontainers:junit-jupiter": 464926633,
     "org.testcontainers:testcontainers": 2135047886,
     "software.amazon.awssdk.crt:aws-crt": -66331848,
-    "software.amazon.awssdk:annotations": -969301206,
-    "software.amazon.awssdk:apache5-client": 1959442897,
-    "software.amazon.awssdk:arns": -355904142,
-    "software.amazon.awssdk:auth": -735980522,
-    "software.amazon.awssdk:aws-core": -737549975,
-    "software.amazon.awssdk:aws-crt-client": -755095434,
-    "software.amazon.awssdk:aws-json-protocol": -175933312,
-    "software.amazon.awssdk:aws-query-protocol": -1019706337,
-    "software.amazon.awssdk:aws-xml-protocol": -1969557487,
-    "software.amazon.awssdk:checksums": 1959907000,
-    "software.amazon.awssdk:checksums-spi": 1684493348,
-    "software.amazon.awssdk:crt-core": -1980903982,
-    "software.amazon.awssdk:dynamodb": 647034893,
-    "software.amazon.awssdk:dynamodb-enhanced": 1009533458,
-    "software.amazon.awssdk:endpoints-spi": 706882993,
-    "software.amazon.awssdk:eventstream": 641341518,
-    "software.amazon.awssdk:http-auth": -467826626,
-    "software.amazon.awssdk:http-auth-aws": -250106587,
-    "software.amazon.awssdk:http-auth-aws-eventstream": 986263890,
-    "software.amazon.awssdk:http-auth-spi": 21150650,
-    "software.amazon.awssdk:http-client-spi": 283448780,
-    "software.amazon.awssdk:iam-policy-builder": -601999385,
-    "software.amazon.awssdk:identity-spi": 718232567,
-    "software.amazon.awssdk:json-utils": -374387143,
-    "software.amazon.awssdk:lambda": -418953045,
-    "software.amazon.awssdk:metrics-spi": -1811343094,
-    "software.amazon.awssdk:profiles": 1330547375,
-    "software.amazon.awssdk:protocol-core": -1484259711,
-    "software.amazon.awssdk:regions": -482180374,
-    "software.amazon.awssdk:retries": 483970973,
-    "software.amazon.awssdk:retries-spi": -109751942,
-    "software.amazon.awssdk:s3": 1177258581,
-    "software.amazon.awssdk:sdk-core": 165198989,
-    "software.amazon.awssdk:secretsmanager": -2014416264,
-    "software.amazon.awssdk:sns": -2140100069,
-    "software.amazon.awssdk:sqs": -455832432,
-    "software.amazon.awssdk:third-party-jackson-core": 1605891876,
-    "software.amazon.awssdk:utils": -274101837,
-    "software.amazon.awssdk:utils-lite": 1281587406
+    "software.amazon.awssdk:annotations": 490844552,
+    "software.amazon.awssdk:apache5-client": 461885292,
+    "software.amazon.awssdk:arns": -7183378,
+    "software.amazon.awssdk:auth": 1395794018,
+    "software.amazon.awssdk:aws-core": 278062399,
+    "software.amazon.awssdk:aws-crt-client": 1918297307,
+    "software.amazon.awssdk:aws-json-protocol": 1337477934,
+    "software.amazon.awssdk:aws-query-protocol": -713982911,
+    "software.amazon.awssdk:aws-xml-protocol": 2098336692,
+    "software.amazon.awssdk:checksums": 545922709,
+    "software.amazon.awssdk:checksums-spi": -791000163,
+    "software.amazon.awssdk:crt-core": 1778077811,
+    "software.amazon.awssdk:dynamodb": -684762568,
+    "software.amazon.awssdk:dynamodb-enhanced": 594002632,
+    "software.amazon.awssdk:endpoints-spi": -422187461,
+    "software.amazon.awssdk:eventstream": -331178509,
+    "software.amazon.awssdk:http-auth": 1188864501,
+    "software.amazon.awssdk:http-auth-aws": 536229410,
+    "software.amazon.awssdk:http-auth-aws-eventstream": -1663038467,
+    "software.amazon.awssdk:http-auth-spi": -2072980073,
+    "software.amazon.awssdk:http-client-spi": -1548160315,
+    "software.amazon.awssdk:iam-policy-builder": -1523078465,
+    "software.amazon.awssdk:identity-spi": -823162516,
+    "software.amazon.awssdk:json-utils": -580894084,
+    "software.amazon.awssdk:lambda": 329085263,
+    "software.amazon.awssdk:metrics-spi": 1389966795,
+    "software.amazon.awssdk:profiles": -1793982355,
+    "software.amazon.awssdk:protocol-core": -1924781606,
+    "software.amazon.awssdk:regions": 1891244873,
+    "software.amazon.awssdk:retries": -1418055115,
+    "software.amazon.awssdk:retries-spi": 1891222865,
+    "software.amazon.awssdk:s3": -2127339024,
+    "software.amazon.awssdk:sdk-core": -2008950576,
+    "software.amazon.awssdk:secretsmanager": 388711517,
+    "software.amazon.awssdk:sns": 1754051883,
+    "software.amazon.awssdk:sqs": 415454691,
+    "software.amazon.awssdk:third-party-jackson-core": 916017445,
+    "software.amazon.awssdk:utils": -1775287390,
+    "software.amazon.awssdk:utils-lite": -1863189639
   },
   "conflict_resolution": {
     "com.google.errorprone:error_prone_annotations:2.5.1": "com.google.errorprone:error_prone_annotations:2.52.0",
@@ -591,237 +591,237 @@
     },
     "software.amazon.awssdk:annotations": {
       "shasums": {
-        "jar": "23a3a00450bf17df333d4f59d43416d024893b3076d203e968484333bddd7a52"
+        "jar": "15b9c6b9b80daad212ea55ba0dbf029d4a289b6bdbf26fbf47f04f4f54de9239"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:apache5-client": {
       "shasums": {
-        "jar": "7bc7ee78fc900fdd0d43209d4770a680c3398995463766cf5b6971597d32ba5a"
+        "jar": "b62fa5bbebe7435082d9b9e8a39c1cae2a70afbafa63c259ad96848196eebfe9"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:arns": {
       "shasums": {
-        "jar": "d9a475901007a79e9f56e9f8240d76a2b4a7b310a6fe3da7d87c4de9dd500929"
+        "jar": "5795d330577e6c67f0083816abe7cede801f63f39217d5da1c21236869f09e4e"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:auth": {
       "shasums": {
-        "jar": "9dbbe9e4d932c4b3f32dea52f88910fb52243ad215b13edde727dbc9d72b8d20"
+        "jar": "e4b331a7892ba3569897fb6724024d2b08040202dd91e9b8d0b645fae6d23e8e"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:aws-core": {
       "shasums": {
-        "jar": "21375244cf44182c2e17692b1c0f35f044206c9b12b413168ef7439541047b9a"
+        "jar": "836b112d57cfce1a1e388f8e293ff37265c0200c86038a1b99a4b887f49b45c1"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:aws-crt-client": {
       "shasums": {
-        "jar": "5725f8c9f7179d84be407798d5397849d54d17a92222e1f09e689f618ec91d5b"
+        "jar": "d8a51565af21c2b4edf546483b0d6e0a333394878306d616f251e3d07fdd9ed8"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:aws-json-protocol": {
       "shasums": {
-        "jar": "c112e55ba7d691793e3e5d0bdc8ae1fdb709a6d12dca45a31da6afba0b232864"
+        "jar": "0b23ae4b147a50e3277e5db4297e8000161134756e37947a3f713e8ded3749d8"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:aws-query-protocol": {
       "shasums": {
-        "jar": "e6adbfde599a07cb47c2e2655aa55882e479732c7f7168d7fa9176e61f3f85fd"
+        "jar": "823dda1dee906ac981a21b439169167346a1bab8d28d225ba771dcb4c988e0b9"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:aws-xml-protocol": {
       "shasums": {
-        "jar": "e7288d117231b8029e128b964a7fc373012e664ca1dc7c235bcf152fe765c6e3"
+        "jar": "cd1c0fd986113551a56a17355689e210e878f3df59b6e18663344a0f18d3327b"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:checksums": {
       "shasums": {
-        "jar": "527918a95b7c426def1710a9ce9a47d5abb5887909388dd272dac348c028a804"
+        "jar": "50eeb2859c5fd2e97c30937b37a3cc4dd36ba1f388c44c76f19970a250438e50"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:checksums-spi": {
       "shasums": {
-        "jar": "e3c930dd9bd81ffc925b2c68c487283380cef6cef506699cfb4b91cc995947a0"
+        "jar": "a85d699f0fd5c3b0e9d8f6df84655008d0f37ff37686adce316ab3039ffe03af"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:crt-core": {
       "shasums": {
-        "jar": "261687ec543c63d432742bd5f574e6f915fd8ef3008f3e22d1329eed27019ca0"
+        "jar": "840b302232adba5c6c82cd2d8649c2a71af755c3342d2505a46203aca21c3951"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:dynamodb": {
       "shasums": {
-        "jar": "4f5942096c10519cb41832f02c23d2caafa0a51fbd3b2671cc869d271605db1b"
+        "jar": "75f72f50bbe51ed1d1681fa68f7a977cf95dbb07fde55841b405320edca02d9b"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:dynamodb-enhanced": {
       "shasums": {
-        "jar": "2091f04089b1e13162c06180ce667a3c90cf41efe2945f5544df268a77f47321"
+        "jar": "347a49125eecaf06c4c5f6c841a8ccfb85496d67532073282e65663b3593f306"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:endpoints-spi": {
       "shasums": {
-        "jar": "c1b07c3d11fcda013a48a5e23c7d51a41e7d2fc3d44a35f596ebb28b7e4f6f9a"
+        "jar": "ecccf92047b0526cad8cd2baf3630b3f0e5af09bec454362d3e3fb848b578112"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:eventstream": {
       "shasums": {
-        "jar": "a8f99dbfbc046d9326e3864ff8986b3423185f0b71b8e6adb4264c0f56214102"
+        "jar": "c4ba0e728934c058b47685837d9c7288f5525871f5e5597839c4e8ad62a4bed0"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:http-auth": {
       "shasums": {
-        "jar": "128b4baeee203c21c89a2cd72fdd9492aaadc479c9167355456e21954e6e5b3a"
+        "jar": "577bb4135c742ef1f01fca907b4283d39aa096e6fbb38675945c8bac8eb00746"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:http-auth-aws": {
       "shasums": {
-        "jar": "750bad86110ebfca48aa47fa3e5585f27b8554aa6080b21c394f514c4ce08147"
+        "jar": "316bf51b8d982bcd13fc2347b5b78dfa70fe66a5b85d4aa51eb39b9f4c86775c"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:http-auth-aws-eventstream": {
       "shasums": {
-        "jar": "4154607438945c3decaa38ef4f3dba36cf26075a7e03340f36e522f4335bddeb"
+        "jar": "4e65ee093e91260cc4c646b0f37b4ff9a025d3e1fb88b326becf7d5ea8e5a0a8"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:http-auth-spi": {
       "shasums": {
-        "jar": "6be9662be5cd2fd3503dd34693d3a9b8f36d11d2ad2ca364d2cf44979792d968"
+        "jar": "653b05f4d71a39b621381b024daaa598e8efef322e7395fb50d9bc66d15b8825"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:http-client-spi": {
       "shasums": {
-        "jar": "9c137e7aa1e79c82491f47cba314762b7d39db44ce586a3399e21eb1c4b43a19"
+        "jar": "7537c73da88bfb8c3121b09ed1858393dad3498c3834308c6cd5e6a3c4b57f9b"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:iam-policy-builder": {
       "shasums": {
-        "jar": "7bcfe5994ef2bda3feb6dca45b3d0494d1d2e4f12ac4d5a391dab06e2242b0ed"
+        "jar": "f9300ec5b20f219b50e58dede9a1eb4153d8b3907603e873ea45c3986f01b5ba"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:identity-spi": {
       "shasums": {
-        "jar": "8afe8bccb855e441bc8dfc8fed58ebd65242586f87fef42de345404dfac0adb9"
+        "jar": "1572ff6c088790b457a763caac83b9cf4238739a822d816cdd4d6aad03094c35"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:json-utils": {
       "shasums": {
-        "jar": "770ea2b4685f5b5b1622b804355dec3419da47f2e5abc12d5dc83129441d1ba4"
+        "jar": "bfe158c75858a9b7ad4b96574fa841635df003f3cfa4be8efe27b78f865fe257"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:lambda": {
       "shasums": {
-        "jar": "34a4201219c69f12bcc55bb762fab08cfc58dcfeefd453dc1d05949f4047d5bc"
+        "jar": "92ad992ff1d354caf1e116a1ccb61955b962cc3e1bc9f7c1a8f7bce7d1835beb"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:metrics-spi": {
       "shasums": {
-        "jar": "cb47be9c68c7e38b3bfbd554933a2687d591f1f58d58ab85fcaf9485b68e627f"
+        "jar": "9f5c3dc62745bd77717d7ca8e63409b4c35343ccd433d395904eedae66fc61f6"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:profiles": {
       "shasums": {
-        "jar": "6993b12e78b3543324ae25809b08978c97cd79b5e1f5edf91b76426b58738100"
+        "jar": "58e56823f548b88959e62edabdd49edae339e34e15976970744c8fcdc5115bc3"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:protocol-core": {
       "shasums": {
-        "jar": "00057cede1ad5fe1fa2fb8116fb8945813a858d3d519d2f73478d13fc9599328"
+        "jar": "e432d08aaf97b3ef0bf5072e00962f8335ba72e0c82cee3833a79e4b514922fd"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:regions": {
       "shasums": {
-        "jar": "4ad9c8a4fe8119916273b1b88ae9e2bdda396b24e918022dc934670597b72bd1"
+        "jar": "b70c9001e597993012a0be7b8fc44c56480dcc63c46a983dffd5d5f204d29361"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:retries": {
       "shasums": {
-        "jar": "e514370a2c783e9735dd4ba856ae24c70182a3bbd5a87ddd1bda3cbad1449468"
+        "jar": "468e7ea45ab2832633eb08695478efe2092e85a6cec5d49560f5375ccb20cd90"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:retries-spi": {
       "shasums": {
-        "jar": "964e22dfc780b86572508e3e2d9c03a4f656040599ee8d079ede65414014ca75"
+        "jar": "0c3152787d11fc6a0a6da843083ce1186c8c6283872339544e4514ef3cd4335f"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:s3": {
       "shasums": {
-        "jar": "8d9198b6220dd114570ed92f43700e12be72900647b1ef29cc4f5ea88c858806"
+        "jar": "eade14fb97b24cdd9a82682b41930a6bd489a6c2de956b8c4248a30bacc60954"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:sdk-core": {
       "shasums": {
-        "jar": "0833b50e49c3a86b69144f1fbc12f00ea0528dee168cbe6bb29855f5421bffe9"
+        "jar": "ea354a7925729c0b65114c3880fe324cc25ee06ab83f3c512d5d47b09e7e8c26"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:secretsmanager": {
       "shasums": {
-        "jar": "1c856e82e56728043aac068711720bb51b389ef886e64fb9bc7ca974418d425c"
+        "jar": "3d68bd2fa40e5632eb4226e2a2beb7b280ffb01496ef134eff47c19e66966f43"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:sns": {
       "shasums": {
-        "jar": "543384e166b14873a9501f40981b774411917188269296cf2cacecf872a12f5a"
+        "jar": "63b85af37878fb229bac435b1f21df22559150671b09c5ecea7cc26139ce6349"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:sqs": {
       "shasums": {
-        "jar": "320a1fc8a3d597c04160d90ceb0de29326ce69fdce69a6e854e3fe8c49ad79e4"
+        "jar": "df7767db221026540c6754a1b24bdce55d1f823073603d23c882b5815a29205f"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:third-party-jackson-core": {
       "shasums": {
-        "jar": "7d791ae52f19029672b1eb35e859aa8f65f7c3f541f63464f8957ba233b67623"
+        "jar": "6e541ed12dd6d0c34c6658786afd425e47874cb44f5ec551d8f78523abb9b81e"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:utils": {
       "shasums": {
-        "jar": "69719429872b15558af52566d287b532b9b85c0187b073a5b8c4f69864a14d5f"
+        "jar": "cc50260f92881449e403e57a77ec93affce40c7994fbf314ef8b6591f29e018b"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     },
     "software.amazon.awssdk:utils-lite": {
       "shasums": {
-        "jar": "e9334fcfec7d28df1dc2a9e85e126cc5d2374c7024452e0250e4734b36a549b6"
+        "jar": "637d247cb389dc4f585ba178999f48e8ed340d02257a70959b83afac367dbac0"
       },
-      "version": "2.61.6"
+      "version": "2.61.7"
     }
   },
   "dependencies": {
