@@ -142,7 +142,7 @@ public class OrderReservationIntegrationTest {
   }
 
   @Test
-  void processShouldKeepPaidDeliveryReservingWhenDeliveryInstructionsAreMissing() {
+  void processShouldResumePaidDeliveryWhenDeliveryInstructionsAreSupplied() throws Exception {
     // arrange
     createSku();
     createUnit(1, "in_stock", null);
@@ -166,9 +166,37 @@ public class OrderReservationIntegrationTest {
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("Missing FetchTCG delivery instructions for order 83663");
     var order = getOrder("83663");
-    assertThat(order.getStatus()).isEqualTo("reserving");
+    assertThat(order.getStatus()).isEqualTo("awaiting_payment");
     assertThat(order.getDeliveryInstructions()).isNull();
-    assertThat(getUnit(1).status()).isEqualTo(UnitStatus.IN_STOCK);
+    assertThat(getUnit(1).status()).isEqualTo(UnitStatus.RESERVED);
+    var reservedVersion = getSku().version();
+
+    // arrange
+    fakeFetchTcgService.seedOffers(
+        USER,
+        List.of(
+            new Offer(
+                83663,
+                "ACCEPTED",
+                true,
+                null,
+                "DELIVERY",
+                null,
+                "32 Abercrombie Street",
+                null,
+                new BigDecimal("4.00"),
+                List.of())));
+
+    // act
+    updateOrders();
+
+    // assert
+    var readyOrder = getOrder("83663");
+    assertThat(readyOrder.getStatus()).isEqualTo("to_pick");
+    assertThat(readyOrder.getDeliveryInstructions()).isEqualTo("32 Abercrombie Street");
+    assertThat(findOrderRows(readyOrder).getFirst().getAllocatedSequenceNumbers())
+        .containsExactly(1);
+    assertThat(getSku().version()).isEqualTo(reservedVersion);
   }
 
   @Test
@@ -264,7 +292,7 @@ public class OrderReservationIntegrationTest {
             new Offer(
                 83663,
                 "ACCEPTED",
-                null,
+                true,
                 null,
                 "DELIVERY",
                 null,

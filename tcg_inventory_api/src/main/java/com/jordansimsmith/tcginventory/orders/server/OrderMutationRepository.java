@@ -105,20 +105,22 @@ public class OrderMutationRepository {
   public void advanceOrderToPickReady(
       String user,
       String orderId,
-      String previousStatus,
       @Nullable String fetchtcgStatus,
-      @Nullable String deliveryInstructions) {
+      @Nullable String deliveryInstructions,
+      @Nullable String postageOption) {
     var values =
         new HashMap<>(
             Map.of(
                 ":toPick", AttributeValue.fromS("to_pick"),
-                ":previousStatus", AttributeValue.fromS(previousStatus),
+                ":awaitingPayment", AttributeValue.fromS("awaiting_payment"),
                 ":fetchtcgStatus", stringValue(fetchtcgStatus),
                 ":confirmedPaymentReceived", AttributeValue.fromBool(true),
+                ":postageOption", stringValue(postageOption),
                 ":now", now()));
     var update =
         "SET #status = :toPick, fetchtcg_status = :fetchtcgStatus, "
-            + "fetchtcg_confirmed_payment_received = :confirmedPaymentReceived, updated_at = :now";
+            + "fetchtcg_confirmed_payment_received = :confirmedPaymentReceived, "
+            + "postage_option = :postageOption, updated_at = :now";
     if (deliveryInstructions != null) {
       update += ", delivery_instructions = :deliveryInstructions";
       values.put(":deliveryInstructions", AttributeValue.fromS(deliveryInstructions));
@@ -128,26 +130,9 @@ public class OrderMutationRepository {
             .tableName(tableName)
             .key(orderKey(user, orderId))
             .updateExpression(update)
-            .conditionExpression("#status = :previousStatus")
+            .conditionExpression("#status = :awaitingPayment")
             .expressionAttributeNames(Map.of("#status", "status"))
             .expressionAttributeValues(values)
-            .build());
-  }
-
-  public void updateOrderFulfillment(
-      String user, String orderId, @Nullable String buyerName, @Nullable String postageOption) {
-    dynamoDbClient.updateItem(
-        UpdateItemRequest.builder()
-            .tableName(tableName)
-            .key(orderKey(user, orderId))
-            .updateExpression(
-                "SET buyer_name = :buyerName, postage_option = :postageOption, updated_at = :now")
-            .conditionExpression("attribute_exists(pk)")
-            .expressionAttributeValues(
-                Map.of(
-                    ":buyerName", stringValue(buyerName),
-                    ":postageOption", stringValue(postageOption),
-                    ":now", now()))
             .build());
   }
 

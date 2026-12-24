@@ -309,7 +309,7 @@ public class UpdateOrdersServiceIntegrationTest {
                     null,
                     "2026-08-11T04:42:12.476+0000",
                     "PICKUP",
-                    null,
+                    "Original buyer",
                     null,
                     null,
                     new BigDecimal("3.33"),
@@ -326,6 +326,7 @@ public class UpdateOrdersServiceIntegrationTest {
     var order = getOrder("jordan", "83663");
     assertThat(order).isNotNull();
     assertThat(order.getStatus()).isEqualTo("awaiting_payment");
+    assertThat(order.getBuyerName()).isEqualTo("Original buyer");
   }
 
   @Test
@@ -426,10 +427,14 @@ public class UpdateOrdersServiceIntegrationTest {
   }
 
   @Test
-  void updateOrdersShouldRefreshFulfillmentDetailsOnExistingOrders() throws Exception {
+  void updateOrdersShouldSaveDeliveryDetailsAndKeepBuyerNameWhenBecomingPickReady()
+      throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochSecond(1700000000));
     createExistingOrder("jordan", "91329", "awaiting_payment", "DELIVERY");
+    var orderAtIntake = getOrder("jordan", "91329");
+    orderAtIntake.setBuyerName("Original buyer");
+    orderTable.putItem(orderAtIntake);
 
     factory
         .fakeFetchTcgService()
@@ -453,20 +458,24 @@ public class UpdateOrdersServiceIntegrationTest {
 
     // assert
     var order = getOrder("jordan", "91329");
-    assertThat(order.getBuyerName()).isEqualTo("Chris Andrew (generic)");
+    assertThat(order.getStatus()).isEqualTo("to_pick");
+    assertThat(order.getBuyerName()).isEqualTo("Original buyer");
     assertThat(order.getPostageOption()).isEqualTo("Economy Tracked");
     assertThat(order.getDeliveryInstructions())
         .isEqualTo("32 Abercrombie Street\nHowick, Auckland 2014");
   }
 
   @Test
-  void updateOrdersShouldPreserveDeliveryInstructionsAfterBecomingPickReady() throws Exception {
+  void updateOrdersShouldPreserveFulfillmentDetailsAfterBecomingPickReady() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochSecond(1700000000));
     createExistingOrder("jordan", "91329", "to_pick", "DELIVERY");
     var order = getOrder("jordan", "91329");
+    order.setBuyerName("Original buyer");
     order.setDeliveryInstructions("32 Abercrombie Street");
+    order.setPostageOption("Economy Tracked");
     orderTable.putItem(order);
+    clock.setTime(Instant.ofEpochSecond(1700005000));
 
     for (var deliveryInstructions : Arrays.asList("58 Other Street", null)) {
       factory
@@ -480,9 +489,9 @@ public class UpdateOrdersServiceIntegrationTest {
                       true,
                       "2026-08-29T03:03:55.019+0000",
                       "DELIVERY",
-                      "Buyer",
+                      "Updated buyer",
                       deliveryInstructions,
-                      new ShippingOption("Economy Tracked"),
+                      new ShippingOption("Express Tracked"),
                       new BigDecimal("61.50"),
                       List.of())));
 
@@ -492,16 +501,21 @@ public class UpdateOrdersServiceIntegrationTest {
       // assert
       var saved = getOrder("jordan", "91329");
       assertThat(saved.getStatus()).isEqualTo("to_pick");
+      assertThat(saved.getBuyerName()).isEqualTo("Original buyer");
       assertThat(saved.getPostageOption()).isEqualTo("Economy Tracked");
       assertThat(saved.getDeliveryInstructions()).isEqualTo("32 Abercrombie Street");
+      assertThat(saved.getUpdatedAt()).isEqualTo(order.getUpdatedAt());
     }
   }
 
   @Test
-  void updateOrdersShouldIgnoreDeliveryInstructionsBeforePayment() throws Exception {
+  void updateOrdersShouldPreserveIntakeDetailsWhileAwaitingPayment() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochSecond(1700000000));
     createExistingOrder("jordan", "83663", "awaiting_payment", "DELIVERY");
+    var order = getOrder("jordan", "83663");
+    order.setBuyerName("Original buyer");
+    orderTable.putItem(order);
 
     factory
         .fakeFetchTcgService()
@@ -514,9 +528,9 @@ public class UpdateOrdersServiceIntegrationTest {
                     false,
                     "2026-08-11T04:42:12.476+0000",
                     "DELIVERY",
-                    "Ben Creagh (sideswipe)",
+                    "Updated buyer",
                     "32 Abercrombie Street",
-                    null,
+                    new ShippingOption("Economy Tracked"),
                     new BigDecimal("3.33"),
                     List.of())));
 
@@ -524,10 +538,11 @@ public class UpdateOrdersServiceIntegrationTest {
     updateOrders("jordan");
 
     // assert
-    var order = getOrder("jordan", "83663");
-    assertThat(order.getBuyerName()).isEqualTo("Ben Creagh (sideswipe)");
-    assertThat(order.getDeliveryInstructions()).isNull();
-    assertThat(order.getPostageOption()).isNull();
+    var saved = getOrder("jordan", "83663");
+    assertThat(saved.getStatus()).isEqualTo("awaiting_payment");
+    assertThat(saved.getBuyerName()).isEqualTo("Original buyer");
+    assertThat(saved.getDeliveryInstructions()).isNull();
+    assertThat(saved.getPostageOption()).isNull();
   }
 
   @Test
@@ -724,43 +739,6 @@ public class UpdateOrdersServiceIntegrationTest {
     var replayedOrder = getOrder("jordan", "83663");
     assertThat(replayedOrder.getStatus()).isEqualTo("to_pick");
     assertThat(replayedOrder.getFetchtcgConfirmedPaymentReceived()).isTrue();
-  }
-
-  @Test
-  void updateOrdersShouldNotRewriteUnchangedFulfillmentDetails() throws Exception {
-    // arrange
-    clock.setTime(Instant.ofEpochSecond(1700000000));
-    createExistingOrder("jordan", "83663", "to_pick", "PICKUP");
-    factory
-        .fakeFetchTcgService()
-        .seedOffers(
-            "jordan",
-            List.of(
-                new Offer(
-                    83663,
-                    "ACCEPTED",
-                    true,
-                    "2026-08-11T04:42:12.476+0000",
-                    "PICKUP",
-                    "Ben Creagh (sideswipe)",
-                    null,
-                    null,
-                    new BigDecimal("3.33"),
-                    List.of())));
-
-    clock.setTime(Instant.ofEpochSecond(1700005000));
-    updateOrders("jordan");
-    assertThat(getOrder("jordan", "83663").getUpdatedAt())
-        .isEqualTo(Instant.ofEpochSecond(1700005000));
-
-    // act
-    clock.setTime(Instant.ofEpochSecond(1700009999));
-    updateOrders("jordan");
-
-    // assert
-    var order = getOrder("jordan", "83663");
-    assertThat(order.getBuyerName()).isEqualTo("Ben Creagh (sideswipe)");
-    assertThat(order.getUpdatedAt()).isEqualTo(Instant.ofEpochSecond(1700005000));
   }
 
   @Test

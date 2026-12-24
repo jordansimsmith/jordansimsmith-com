@@ -47,8 +47,6 @@ public class UpdateOrdersService {
           .appendOffset("+HHmm", "Z")
           .toFormatter();
 
-  private record Fulfillment(@Nullable String buyerName, @Nullable String postageOption) {}
-
   private record AllocatedUnit(String skuId, int sequenceNumber) {}
 
   private record PreparedOrder(Offer offer, List<OrderRowItem> rows) {}
@@ -116,56 +114,17 @@ public class UpdateOrdersService {
 
     var preparedOrders = prepareOrders(user, newOffers, listingToSkuId);
 
-    int advancedCount = 0;
-    int voidedCount = 0;
-    int refreshedCount = 0;
     for (var order : existingOrders) {
       var offer = offerMap.get(order.getOrderId());
       if (offer == null) {
         throw new IllegalStateException("FetchTCG offer not found for order " + order.getOrderId());
       }
-
-      var cancelled = offer.status() != null && CANCELLED_STATUSES.contains(offer.status());
-      var fulfillment = toFulfillment(offer);
-      var stored = new Fulfillment(order.getBuyerName(), order.getPostageOption());
-      if (!fulfillment.equals(stored)) {
-        orderMutationRepository.updateOrderFulfillment(
-            user, order.getOrderId(), fulfillment.buyerName(), fulfillment.postageOption());
-        refreshedCount++;
-      }
-
-      if ("reserving".equals(order.getStatus())) {
-        reserveOrderUnits(ctx, order, offer);
-      }
-      if ("voiding".equals(order.getStatus())) {
-        releaseVoidingOrder(ctx, order);
-        voidedCount++;
-      } else if ("awaiting_payment".equals(order.getStatus())) {
-        if (cancelled) {
-          orderMutationRepository.startVoiding(user, order, offer.status());
-          releaseVoidingOrder(ctx, order);
-          voidedCount++;
-        } else if (Boolean.TRUE.equals(offer.confirmedPaymentReceived())) {
-          orderMutationRepository.advanceOrderToPickReady(
-              user,
-              order.getOrderId(),
-              order.getStatus(),
-              offer.status(),
-              getDeliveryInstructions(order, offer));
-          advancedCount++;
-        }
-      }
+      updateOrderState(ctx, order, offer);
     }
-    LOGGER.info(
-        "advanced {} orders to pick-ready, voided {} cancelled orders, refreshed fulfillment"
-            + " details on {}",
-        advancedCount,
-        voidedCount,
-        refreshedCount);
+    LOGGER.info("synchronized {} existing orders", existingOrders.size());
 
     for (var preparedOrder : preparedOrders) {
       var offer = preparedOrder.offer();
-      var fulfillment = toFulfillment(offer);
       var order =
           OrderItem.create(
               user,
@@ -174,17 +133,47 @@ public class UpdateOrdersService {
               offer.status(),
               offer.confirmedPaymentReceived(),
               offer.deliveryMode(),
-              fulfillment.buyerName(),
+              blankToNull(offer.buyerName()),
               null,
-              fulfillment.postageOption(),
+              getPostageOption(offer),
               offer.totalOfferPrice() != null ? offer.totalOfferPrice().toPlainString() : null,
               preparedOrder.rows().size(),
               clock.now());
       orderMutationRepository.createReservingOrder(order, preparedOrder.rows());
-      reserveOrderUnits(ctx, order, offer);
+      updateOrderState(ctx, order, offer);
     }
     LOGGER.info("created {} new orders", preparedOrders.size());
     return new UpdateOrdersResponse();
+  }
+
+  private void updateOrderState(RequestContext ctx, OrderItem order, Offer offer)
+      throws ServiceException {
+    var user = ctx.user();
+    var status = order.getStatus();
+    if ("voiding".equals(status)) {
+      releaseVoidingOrder(ctx, order);
+      return;
+    }
+    if ("reserving".equals(status)) {
+      reserveOrderUnits(ctx, order);
+      orderMutationRepository.advanceOrderToAwaitingPayment(user, order.getOrderId());
+      status = "awaiting_payment";
+    }
+
+    if ("awaiting_payment".equals(status)) {
+      var offerStatus = offer.status();
+      if (offerStatus != null && CANCELLED_STATUSES.contains(offerStatus)) {
+        orderMutationRepository.startVoiding(user, order, offerStatus);
+        releaseVoidingOrder(ctx, order);
+      } else if (Boolean.TRUE.equals(offer.confirmedPaymentReceived())) {
+        orderMutationRepository.advanceOrderToPickReady(
+            user,
+            order.getOrderId(),
+            offerStatus,
+            getDeliveryInstructions(order, offer),
+            getPostageOption(offer));
+      }
+    }
   }
 
   private List<Offer> paginateOffers(RequestContext ctx) throws ServiceException {
@@ -292,14 +281,11 @@ public class UpdateOrdersService {
     return List.copyOf(preparedOrders);
   }
 
-  private void reserveOrderUnits(RequestContext ctx, OrderItem order, Offer offer)
-      throws ServiceException {
+  private void reserveOrderUnits(RequestContext ctx, OrderItem order) throws ServiceException {
     var user = ctx.user();
     if (!"reserving".equals(order.getStatus())) {
       throw new IllegalStateException("order is not reserving");
     }
-    var paymentReceived = Boolean.TRUE.equals(order.getFetchtcgConfirmedPaymentReceived());
-    var deliveryInstructions = paymentReceived ? getDeliveryInstructions(order, offer) : null;
     var rows = orderReadRepository.findRows(user, order);
     var allocated = allocatedUnits(rows);
     if (allocated.size() != new HashSet<>(allocated).size()) {
@@ -318,19 +304,6 @@ public class UpdateOrdersService {
             user, order.getOrderId(), line.getPosition(), unitIndex, result.sequenceNumber());
         line.getAllocatedSequenceNumbers().add(result.sequenceNumber());
       }
-    }
-
-    if (paymentReceived) {
-      orderMutationRepository.advanceOrderToPickReady(
-          user,
-          order.getOrderId(),
-          order.getStatus(),
-          order.getFetchtcgStatus(),
-          deliveryInstructions);
-      order.setStatus("to_pick");
-    } else {
-      orderMutationRepository.advanceOrderToAwaitingPayment(user, order.getOrderId());
-      order.setStatus("awaiting_payment");
     }
   }
 
@@ -357,10 +330,9 @@ public class UpdateOrdersService {
     return deliveryInstructions;
   }
 
-  private static Fulfillment toFulfillment(Offer offer) {
-    return new Fulfillment(
-        blankToNull(offer.buyerName()),
-        offer.shippingOption() != null ? blankToNull(offer.shippingOption().title()) : null);
+  @Nullable
+  private static String getPostageOption(Offer offer) {
+    return offer.shippingOption() == null ? null : blankToNull(offer.shippingOption().title());
   }
 
   @Nullable
