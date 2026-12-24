@@ -2,6 +2,7 @@ package com.jordansimsmith.immersiontracker;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.http.HttpResponseFactory;
+import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
 import com.jordansimsmith.secrets.Secrets;
 import dagger.Module;
 import dagger.Provides;

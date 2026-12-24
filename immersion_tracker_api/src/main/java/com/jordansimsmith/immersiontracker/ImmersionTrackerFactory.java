@@ -5,6 +5,9 @@ import com.jordansimsmith.dynamodb.DynamoDbModule;
 import com.jordansimsmith.http.HttpResponseFactory;
 import com.jordansimsmith.http.RequestContextFactory;
 import com.jordansimsmith.http.RequestContextModule;
+import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
+import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
+import com.jordansimsmith.immersiontracker.server.ImmersionTrackerServerModule;
 import com.jordansimsmith.json.ObjectMapperModule;
 import com.jordansimsmith.secrets.Secrets;
 import com.jordansimsmith.secrets.SecretsModule;
@@ -22,9 +25,12 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
       ObjectMapperModule.class,
       DynamoDbModule.class,
       RequestContextModule.class,
+      ImmersionTrackerServerModule.class,
       ImmersionTrackerModule.class
     })
 public interface ImmersionTrackerFactory {
+  ImmersionTrackerService immersionTrackerService();
+
   Clock clock();
 
   Secrets secrets();

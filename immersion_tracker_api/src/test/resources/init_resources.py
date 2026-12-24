@@ -91,8 +91,8 @@ configs = [
         "function_name": "get_shows_handler",
         "resource_path_part": "shows",
         "http_method": "GET",
-        "handler_name": "com.jordansimsmith.immersiontracker.GetShowsHandler",
-        "zip_file": "get-shows-handler_deploy.jar",
+        "handler_name": "com.jordansimsmith.immersiontracker.ImmersionTrackerApiHandler",
+        "zip_file": "immersion-tracker-api-handler_deploy.jar",
         "provider_env_names": [],
     },
     {

@@ -1,4 +1,4 @@
-package com.jordansimsmith.immersiontracker;
+package com.jordansimsmith.immersiontracker.server;
 
 import com.jordansimsmith.dynamodb.DurationSecondsConverter;
 import com.jordansimsmith.dynamodb.EpochSecondConverter;

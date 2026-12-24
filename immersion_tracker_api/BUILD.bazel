@@ -22,10 +22,13 @@ java_library(
         exclude = HANDLERS,
     ),
     deps = [
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/dynamodb:lib",
         "//lib/http:lib",
         "//lib/json:lib",
         "//lib/secrets:lib",
+        "//lib/service",
         "//lib/time:lib",
         "//third_party/dagger",
         "@maven//:com_fasterxml_jackson_core_jackson_annotations",
@@ -38,6 +41,23 @@ java_library(
 )
 
 java_binary(
+    name = "immersion-tracker-api-handler",
+    srcs = ["src/main/java/com/jordansimsmith/immersiontracker/ImmersionTrackerApiHandler.java"],
+    create_executable = False,
+    resources = ["src/main/resources/logback.xml"],
+    deps = [
+        ":lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//lib/http:lib",
+        "//lib/service",
+        "@maven//:ch_qos_logback_logback_classic",
+        "@maven//:ch_qos_logback_logback_core",
+        "@maven//:com_amazonaws_aws_lambda_java_core",
+        "@maven//:com_amazonaws_aws_lambda_java_events",
+    ],
+)
+
+java_binary(
     name = "get-progress-handler",
     srcs = glob(["src/main/java/com/jordansimsmith/immersiontracker/GetProgressHandler.java"]),
     create_executable = False,
@@ -46,7 +66,10 @@ java_binary(
     ],
     deps = [
         ":lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/http:lib",
+        "//lib/service",
         "//lib/time:lib",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
@@ -70,7 +93,10 @@ java_binary(
     ],
     deps = [
         ":lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/http:lib",
+        "//lib/service",
         "//lib/time:lib",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
@@ -95,7 +121,10 @@ java_binary(
     ],
     deps = [
         ":lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/http:lib",
+        "//lib/service",
         "//lib/time:lib",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
@@ -120,7 +149,10 @@ java_binary(
     ],
     deps = [
         ":lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/http:lib",
+        "//lib/service",
         "//lib/time:lib",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
@@ -145,7 +177,10 @@ java_binary(
     ],
     deps = [
         ":lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/http:lib",
+        "//lib/service",
         "//lib/time:lib",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
@@ -170,7 +205,10 @@ java_binary(
     ],
     deps = [
         ":lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/http:lib",
+        "//lib/service",
         "//lib/time:lib",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
@@ -195,7 +233,10 @@ java_binary(
     ],
     deps = [
         ":lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/http:lib",
+        "//lib/service",
         "//lib/time:lib",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
@@ -274,12 +315,15 @@ java_library(
     resources = ["src/test/resources/test.properties"],
     deps = [
         ":lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/dynamodb:test-lib",
         "//lib/http:lib",
         "//lib/http:test-lib",
         "//lib/json:lib",
         "//lib/localstack:lib",
         "//lib/secrets:test-lib",
+        "//lib/service",
         "//lib/testcontainers:test-lib",
         "//lib/time:test-lib",
         "//third_party/dagger",
@@ -301,8 +345,11 @@ java_test_suite(
     deps = [
         ":lib",
         ":test-lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/secrets:lib",
         "//lib/secrets:test-lib",
+        "//lib/service",
         "@maven//:com_fasterxml_jackson_core_jackson_databind",
         "@maven//:org_assertj_assertj_core",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
@@ -325,6 +372,7 @@ java_test_suite(
     deps = [
         ":get-progress-handler",
         ":get-shows-handler",
+        ":immersion-tracker-api-handler",
         ":lib",
         ":sync-episodes-handler",
         ":sync-movies-handler",
@@ -332,10 +380,13 @@ java_test_suite(
         ":sync-youtube-handler",
         ":test-lib",
         ":update-show-handler",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/dynamodb:test-lib",
         "//lib/http:lib",
         "//lib/json:lib",
         "//lib/secrets:test-lib",
+        "//lib/service",
         "//lib/testcontainers:test-lib",
         "//lib/time:test-lib",
         "@maven//:com_amazonaws_aws_lambda_java_core",
@@ -352,6 +403,7 @@ java_test_suite(
 localstack_image(
     name = "local",
     handler_jars = [
+        ":immersion-tracker-api-handler_deploy.jar",
         ":get-progress-handler_deploy.jar",
         ":get-shows-handler_deploy.jar",
         ":sync-episodes-handler_deploy.jar",
@@ -422,7 +474,10 @@ java_test_suite(
     deps = [
         ":lib",
         ":test-lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/dynamodb:test-lib",
+        "//lib/service",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_google_guava_guava",

@@ -2,6 +2,7 @@ package com.jordansimsmith.immersiontracker;
 
 import com.jordansimsmith.dynamodb.DynamoDbTestModule;
 import com.jordansimsmith.http.RequestContextModule;
+import com.jordansimsmith.immersiontracker.server.ImmersionTrackerServerModule;
 import com.jordansimsmith.json.ObjectMapperModule;
 import com.jordansimsmith.secrets.FakeSecrets;
 import com.jordansimsmith.secrets.SecretsTestModule;
@@ -22,6 +23,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
       ObjectMapperModule.class,
       DynamoDbTestModule.class,
       RequestContextModule.class,
+      ImmersionTrackerServerModule.class,
       ImmersionTrackerTestModule.class
     })
 public interface ImmersionTrackerTestFactory extends ImmersionTrackerFactory {

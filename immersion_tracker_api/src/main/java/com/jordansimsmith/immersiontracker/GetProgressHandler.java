@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.common.annotations.VisibleForTesting;
 import com.jordansimsmith.http.HttpResponseFactory;
 import com.jordansimsmith.http.RequestContextFactory;
+import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
 import com.jordansimsmith.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

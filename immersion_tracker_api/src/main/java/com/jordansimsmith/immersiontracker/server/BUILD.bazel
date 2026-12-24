@@ -1,0 +1,15 @@
+load("@rules_java//java:defs.bzl", "java_library")
+
+java_library(
+    name = "server",
+    srcs = glob(["*.java"]),
+    visibility = ["//immersion_tracker_api:__pkg__"],
+    deps = [
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//lib/dynamodb:lib",
+        "//lib/service",
+        "//third_party/dagger",
+        "@maven//:software_amazon_awssdk_dynamodb",
+        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
+    ],
+)

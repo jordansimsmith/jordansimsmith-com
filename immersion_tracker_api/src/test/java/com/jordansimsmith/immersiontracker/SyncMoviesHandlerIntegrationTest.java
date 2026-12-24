@@ -7,6 +7,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
+import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
 import com.jordansimsmith.time.FakeClock;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
