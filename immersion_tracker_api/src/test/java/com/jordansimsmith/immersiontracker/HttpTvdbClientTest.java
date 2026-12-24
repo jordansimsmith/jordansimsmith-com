@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.openMocks;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jordansimsmith.immersiontracker.server.HttpTvdbClient;
 import com.jordansimsmith.secrets.FakeSecrets;
 import com.jordansimsmith.secrets.Secrets;
 import java.io.IOException;
@@ -71,7 +72,8 @@ public class HttpTvdbClientTest {
   void getShowShouldReturnShow() throws IOException, InterruptedException {
     // arrange
     var secretJson = objectMapper.createObjectNode().put("tvdb_api_key", "test-api-key");
-    ((FakeSecrets) secrets).set(HttpTvdbClient.SECRET, objectMapper.writeValueAsString(secretJson));
+    ((FakeSecrets) secrets)
+        .set("immersion_tracker_api", objectMapper.writeValueAsString(secretJson));
 
     var loginResponse = createMockResponse(200, LOGIN_RESPONSE);
     var seriesResponse = createMockResponse(200, SERIES_RESPONSE);
@@ -94,7 +96,8 @@ public class HttpTvdbClientTest {
   void getShowShouldThrowWhenRuntimeMissing() throws IOException, InterruptedException {
     // arrange
     var secretJson = objectMapper.createObjectNode().put("tvdb_api_key", "test-api-key");
-    ((FakeSecrets) secrets).set(HttpTvdbClient.SECRET, objectMapper.writeValueAsString(secretJson));
+    ((FakeSecrets) secrets)
+        .set("immersion_tracker_api", objectMapper.writeValueAsString(secretJson));
 
     var loginResponse = createMockResponse(200, LOGIN_RESPONSE);
     var seriesResponse =
@@ -124,7 +127,8 @@ public class HttpTvdbClientTest {
   void getShowShouldThrowWhenLoginFails() throws IOException, InterruptedException {
     // arrange
     var secretJson = objectMapper.createObjectNode().put("tvdb_api_key", "test-api-key");
-    ((FakeSecrets) secrets).set(HttpTvdbClient.SECRET, objectMapper.writeValueAsString(secretJson));
+    ((FakeSecrets) secrets)
+        .set("immersion_tracker_api", objectMapper.writeValueAsString(secretJson));
 
     var loginResponse = createMockResponse(401, "{\"status\":\"failure\"}");
 

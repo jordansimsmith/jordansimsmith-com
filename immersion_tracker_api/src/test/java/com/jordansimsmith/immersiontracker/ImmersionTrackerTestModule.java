@@ -3,6 +3,7 @@ package com.jordansimsmith.immersiontracker;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.http.HttpResponseFactory;
 import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
+import com.jordansimsmith.immersiontracker.server.TvdbClient;
 import dagger.Module;
 import dagger.Provides;
 import javax.inject.Singleton;

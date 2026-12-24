@@ -78,67 +78,46 @@ iam_client.put_role_policy(
     PolicyDocument=json.dumps(policy_document),
 )
 
-configs = [
-    {
-        "function_name": "get_progress_handler",
-        "resource_path_part": "progress",
-        "http_method": "GET",
-        "handler_name": "com.jordansimsmith.immersiontracker.GetProgressHandler",
+lambdas = {
+    "get_progress_handler": {
+        "handler": "com.jordansimsmith.immersiontracker.GetProgressHandler",
         "zip_file": "get-progress-handler_deploy.jar",
         "provider_env_names": [],
     },
-    {
-        "function_name": "get_shows_handler",
-        "resource_path_part": "shows",
-        "http_method": "GET",
-        "handler_name": "com.jordansimsmith.immersiontracker.ImmersionTrackerApiHandler",
+    "immersion_tracker_api": {
+        "handler": "com.jordansimsmith.immersiontracker.ImmersionTrackerApiHandler",
         "zip_file": "immersion-tracker-api-handler_deploy.jar",
-        "provider_env_names": [],
-    },
-    {
-        "function_name": "update_show_handler",
-        "resource_path_part": "show",
-        "http_method": "PUT",
-        "handler_name": "com.jordansimsmith.immersiontracker.UpdateShowHandler",
-        "zip_file": "update-show-handler_deploy.jar",
         "provider_env_names": ["IMMERSION_TRACKER_TVDB_BASE_URL"],
     },
-    {
-        "function_name": "sync_episodes_handler",
-        "resource_path_part": "sync",
-        "http_method": "POST",
-        "handler_name": "com.jordansimsmith.immersiontracker.SyncEpisodesHandler",
-        "zip_file": "sync-episodes-handler_deploy.jar",
-        "provider_env_names": [],
-    },
-    {
-        "function_name": "sync_movies_handler",
-        "resource_path_part": "syncmovies",
-        "http_method": "POST",
-        "handler_name": "com.jordansimsmith.immersiontracker.SyncMoviesHandler",
+    "sync_movies_handler": {
+        "handler": "com.jordansimsmith.immersiontracker.SyncMoviesHandler",
         "zip_file": "sync-movies-handler_deploy.jar",
         "provider_env_names": ["IMMERSION_TRACKER_TMDB_BASE_URL"],
     },
-    {
-        "function_name": "sync_youtube_handler",
-        "resource_path_part": "syncyoutube",
-        "http_method": "POST",
-        "handler_name": "com.jordansimsmith.immersiontracker.SyncYoutubeHandler",
+    "sync_youtube_handler": {
+        "handler": "com.jordansimsmith.immersiontracker.SyncYoutubeHandler",
         "zip_file": "sync-youtube-handler_deploy.jar",
         "provider_env_names": ["IMMERSION_TRACKER_YOUTUBE_BASE_URL"],
     },
-    {
-        "function_name": "sync_spotify_handler",
-        "resource_path_part": "syncspotify",
-        "http_method": "POST",
-        "handler_name": "com.jordansimsmith.immersiontracker.SyncSpotifyHandler",
+    "sync_spotify_handler": {
+        "handler": "com.jordansimsmith.immersiontracker.SyncSpotifyHandler",
         "zip_file": "sync-spotify-handler_deploy.jar",
         "provider_env_names": [
             "IMMERSION_TRACKER_SPOTIFY_ACCOUNTS_BASE_URL",
             "IMMERSION_TRACKER_SPOTIFY_API_BASE_URL",
         ],
     },
-]
+}
+
+endpoints = {
+    "progress": {"method": "GET", "function": "get_progress_handler"},
+    "shows": {"method": "GET", "function": "immersion_tracker_api"},
+    "show": {"method": "PUT", "function": "immersion_tracker_api"},
+    "sync": {"method": "POST", "function": "immersion_tracker_api"},
+    "syncmovies": {"method": "POST", "function": "sync_movies_handler"},
+    "syncyoutube": {"method": "POST", "function": "sync_youtube_handler"},
+    "syncspotify": {"method": "POST", "function": "sync_spotify_handler"},
+}
 
 provider_env_values = {
     "IMMERSION_TRACKER_TVDB_BASE_URL": os.getenv("IMMERSION_TRACKER_TVDB_BASE_URL"),
@@ -154,8 +133,8 @@ provider_env_values = {
     ),
 }
 
-# create all lambda functions and api gateway resources
-for config in configs:
+function_arns = {}
+for function_name, config in lambdas.items():
     with open(config["zip_file"], "rb") as f:
         zip_file_bytes = f.read()
 
@@ -166,10 +145,10 @@ for config in configs:
     }
 
     create_function_request = dict(
-        FunctionName=config["function_name"],
+        FunctionName=function_name,
         Runtime="java21",
         Role=role_arn,
-        Handler=config["handler_name"],
+        Handler=config["handler"],
         Code={"ZipFile": zip_file_bytes},
         Timeout=60,
         MemorySize=512,
@@ -177,32 +156,31 @@ for config in configs:
     if lambda_env:
         create_function_request["Environment"] = {"Variables": lambda_env}
 
-    function_arn = lambda_client.create_function(**create_function_request)[
-        "FunctionArn"
-    ]
+    function_arns[function_name] = lambda_client.create_function(
+        **create_function_request
+    )["FunctionArn"]
 
+for path, endpoint in endpoints.items():
     resource_id = apigateway_client.create_resource(
-        restApiId=api_id, parentId=root_id, pathPart=config["resource_path_part"]
+        restApiId=api_id, parentId=root_id, pathPart=path
     )["id"]
     apigateway_client.put_method(
         restApiId=api_id,
         resourceId=resource_id,
-        httpMethod=config["http_method"],
+        httpMethod=endpoint["method"],
         authorizationType="NONE",
     )
     apigateway_client.put_integration(
         restApiId=api_id,
         resourceId=resource_id,
-        httpMethod=config["http_method"],
+        httpMethod=endpoint["method"],
         type="AWS_PROXY",
         integrationHttpMethod="POST",
-        uri=f"arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/{function_arn}/invocations",
+        uri=f"arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/{function_arns[endpoint['function']]}/invocations",
     )
 
 # wait for all lambda functions to be active
-for config in configs:
-    lambda_client.get_waiter("function_active_v2").wait(
-        FunctionName=config["function_name"]
-    )
+for function_name in lambdas:
+    lambda_client.get_waiter("function_active_v2").wait(FunctionName=function_name)
 
 apigateway_client.create_deployment(restApiId=api_id, stageName="local")

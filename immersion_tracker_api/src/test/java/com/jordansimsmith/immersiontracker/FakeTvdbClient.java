@@ -1,5 +1,6 @@
 package com.jordansimsmith.immersiontracker;
 
+import com.jordansimsmith.immersiontracker.server.TvdbClient;
 import java.util.HashMap;
 import java.util.Map;
 

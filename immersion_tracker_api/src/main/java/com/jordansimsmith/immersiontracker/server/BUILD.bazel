@@ -7,8 +7,13 @@ java_library(
     deps = [
         "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
         "//lib/dynamodb:lib",
+        "//lib/secrets:lib",
         "//lib/service",
+        "//lib/time:lib",
         "//third_party/dagger",
+        "@maven//:com_fasterxml_jackson_core_jackson_annotations",
+        "@maven//:com_fasterxml_jackson_core_jackson_databind",
+        "@maven//:com_google_guava_guava",
         "@maven//:software_amazon_awssdk_dynamodb",
         "@maven//:software_amazon_awssdk_dynamodb_enhanced",
     ],

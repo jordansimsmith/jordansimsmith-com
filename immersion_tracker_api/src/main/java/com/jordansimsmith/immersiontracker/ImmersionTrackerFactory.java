@@ -8,6 +8,7 @@ import com.jordansimsmith.http.RequestContextModule;
 import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
 import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
 import com.jordansimsmith.immersiontracker.server.ImmersionTrackerServerModule;
+import com.jordansimsmith.immersiontracker.server.TvdbClient;
 import com.jordansimsmith.json.ObjectMapperModule;
 import com.jordansimsmith.secrets.Secrets;
 import com.jordansimsmith.secrets.SecretsModule;

@@ -6,7 +6,12 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
+import com.jordansimsmith.immersiontracker.client.FindShowsRequest;
+import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
+import com.jordansimsmith.immersiontracker.client.UpdateShowRequest;
 import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
+import com.jordansimsmith.immersiontracker.server.TvdbClient;
+import com.jordansimsmith.service.RequestContext;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
@@ -26,6 +31,7 @@ public class UpdateShowHandlerIntegrationTest {
   private DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;
 
   private UpdateShowHandler updateShowHandler;
+  private ImmersionTrackerService service;
 
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
 
@@ -47,6 +53,7 @@ public class UpdateShowHandlerIntegrationTest {
     DynamoDbUtils.reset(factory.dynamoDbClient());
 
     updateShowHandler = new UpdateShowHandler(factory);
+    service = factory.immersionTrackerService();
   }
 
   @Test
@@ -59,7 +66,7 @@ public class UpdateShowHandlerIntegrationTest {
     var tvdbShow = new TvdbClient.Show(123, "my show", "my image", Duration.ofMinutes(45));
     tvdbClient.addShow(tvdbShow);
 
-    var body = new UpdateShowHandler.UpdateShowRequest(show1.getFolderName(), tvdbShow.id());
+    var body = new UpdateShowRequest(show1.getFolderName(), tvdbShow.id());
     var authHeader =
         "Basic "
             + Base64.getEncoder()
@@ -71,10 +78,19 @@ public class UpdateShowHandlerIntegrationTest {
             .build();
 
     // act
+    service.updateShow(new RequestContext(user), body);
     var res = updateShowHandler.handleRequest(req, null);
 
     // assert
     assertThat(res.getStatusCode()).isEqualTo(200);
+    assertThat(res.getBody()).isEqualTo("{}");
+    assertThat(
+            service
+                .findShows(new RequestContext(user), new FindShowsRequest())
+                .shows()
+                .get(0)
+                .tvdbName())
+        .isEqualTo("my show");
     assertThat(res.getHeaders()).containsEntry("Content-Type", "application/json; charset=utf-8");
 
     var updatedShow =
@@ -87,6 +103,6 @@ public class UpdateShowHandlerIntegrationTest {
     assertThat(updatedShow.getTvdbName()).isEqualTo(tvdbShow.name());
     assertThat(updatedShow.getTvdbImage()).isEqualTo(tvdbShow.image());
     assertThat(updatedShow.getTvdbAverageRuntime()).isEqualTo(Duration.ofMinutes(45));
-    assertThat(updatedShow.getVersion()).isEqualTo(2);
+    assertThat(updatedShow.getVersion()).isEqualTo(3);
   }
 }

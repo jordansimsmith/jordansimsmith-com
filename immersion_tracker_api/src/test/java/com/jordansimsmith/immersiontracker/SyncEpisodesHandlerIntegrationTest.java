@@ -6,7 +6,12 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
+import com.jordansimsmith.immersiontracker.client.Episode;
+import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
+import com.jordansimsmith.immersiontracker.client.SyncEpisodesRequest;
+import com.jordansimsmith.immersiontracker.client.SyncEpisodesResponse;
 import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
+import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.time.FakeClock;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -30,6 +35,7 @@ public class SyncEpisodesHandlerIntegrationTest {
   private DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;
 
   private SyncEpisodesHandler syncEpisodesHandler;
+  private ImmersionTrackerService service;
 
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
 
@@ -51,6 +57,7 @@ public class SyncEpisodesHandlerIntegrationTest {
     DynamoDbUtils.reset(factory.dynamoDbClient());
 
     syncEpisodesHandler = new SyncEpisodesHandler(factory);
+    service = factory.immersionTrackerService();
   }
 
   @Test
@@ -65,13 +72,12 @@ public class SyncEpisodesHandlerIntegrationTest {
     immersionTrackerTable.putItem(episode2);
     immersionTrackerTable.putItem(show1);
 
-    var episode3 = new SyncEpisodesHandler.Episode("show1", "episode1");
-    var episode4 = new SyncEpisodesHandler.Episode("show1", "episode2");
-    var episode5 = new SyncEpisodesHandler.Episode("show2", "episode2");
-    var episode6 = new SyncEpisodesHandler.Episode("show2", "episode3");
+    var episode3 = new Episode("show1", "episode1");
+    var episode4 = new Episode("show1", "episode2");
+    var episode5 = new Episode("show2", "episode2");
+    var episode6 = new Episode("show2", "episode3");
     var episodes = List.of(episode3, episode4, episode5, episode6);
-    var body =
-        objectMapper.writeValueAsString(new SyncEpisodesHandler.SyncEpisodesRequest(episodes));
+    var body = objectMapper.writeValueAsString(new SyncEpisodesRequest(episodes));
 
     // act
     var authHeader =
@@ -83,15 +89,17 @@ public class SyncEpisodesHandlerIntegrationTest {
             .withHeaders(Map.of("Authorization", authHeader))
             .withBody(body)
             .build();
+    var episodesAdded =
+        service.syncEpisodes(new RequestContext(user), new SyncEpisodesRequest(episodes));
     var res = syncEpisodesHandler.handleRequest(req, null);
 
     // assert
     assertThat(res.getStatusCode()).isEqualTo(200);
     assertThat(res.getHeaders()).containsEntry("Content-Type", "application/json; charset=utf-8");
 
-    var episodesAdded =
-        objectMapper.readValue(res.getBody(), SyncEpisodesHandler.SyncEpisodesResponse.class);
     assertThat(episodesAdded.episodesAdded()).isEqualTo(3);
+    assertThat(objectMapper.readValue(res.getBody(), SyncEpisodesResponse.class).episodesAdded())
+        .isZero();
 
     var items =
         immersionTrackerTable
