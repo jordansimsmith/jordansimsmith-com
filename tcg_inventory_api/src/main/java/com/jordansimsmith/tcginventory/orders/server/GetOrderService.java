@@ -12,7 +12,6 @@ import com.jordansimsmith.tcginventory.inventory.client.InventoryService;
 import com.jordansimsmith.tcginventory.inventory.client.Sku;
 import com.jordansimsmith.tcginventory.inventory.client.UnitLocation;
 import com.jordansimsmith.tcginventory.inventory.client.UnitReference;
-import com.jordansimsmith.tcginventory.orders.client.BuyerAddress;
 import com.jordansimsmith.tcginventory.orders.client.DeliveryMode;
 import com.jordansimsmith.tcginventory.orders.client.GetOrderRequest;
 import com.jordansimsmith.tcginventory.orders.client.GetOrderResponse;
@@ -71,7 +70,7 @@ public class GetOrderService {
         order.getCreatedAt() == null ? 0 : order.getCreatedAt().getEpochSecond(),
         toDeliveryMode(order.getDeliveryMode()),
         order.getBuyerName(),
-        toBuyerAddress(order.getBuyerAddress()),
+        order.getDeliveryInstructions(),
         order.getPostageOption(),
         order.getTotalPrice(),
         OrderRows.itemsTotalPrice(rows),
@@ -230,20 +229,6 @@ public class GetOrderService {
   @Nullable
   private static DeliveryMode toDeliveryMode(@Nullable String value) {
     return value == null ? null : DeliveryMode.valueOf(value);
-  }
-
-  @Nullable
-  private static BuyerAddress toBuyerAddress(@Nullable OrderItem.BuyerAddress address) {
-    if (address == null) {
-      return null;
-    }
-    return new BuyerAddress(
-        address.getLine1(),
-        address.getLine2(),
-        address.getSuburb(),
-        address.getCity(),
-        address.getPostCode(),
-        address.getCountry());
   }
 
   private static NeighborCard toNeighborCard(@Nullable Sku sku) {

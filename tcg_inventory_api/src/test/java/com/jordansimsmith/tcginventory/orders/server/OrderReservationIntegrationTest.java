@@ -100,9 +100,16 @@ public class OrderReservationIntegrationTest {
                     List.of(
                         offerItem(LISTING_ID, 1, "1.10", "2.00"),
                         offerItem(LISTING_ID, 1, "1.20", "2.00"))),
-                offer(
+                new Offer(
                     83664,
+                    "ACCEPTED",
                     "SEND_TRACKING_CODE",
+                    null,
+                    "DELIVERY",
+                    null,
+                    "32 Abercrombie Street",
+                    null,
+                    new BigDecimal("4.00"),
                     List.of(offerItem(LISTING_ID, 2, "2.50", "2.00")))));
 
     // act
@@ -122,6 +129,7 @@ public class OrderReservationIntegrationTest {
         .extracting(OrderRowItem::getListedPrice)
         .containsExactly("2.00", "2.00");
     assertThat(secondOrder.getStatus()).isEqualTo("to_pick");
+    assertThat(secondOrder.getDeliveryInstructions()).isEqualTo("32 Abercrombie Street");
     assertThat(findOrderRows(secondOrder).get(0).getAllocatedSequenceNumbers())
         .containsExactly(3, 4);
     assertThat(secondOrder.getFetchtcgCurrentAction()).isEqualTo("SEND_TRACKING_CODE");
@@ -131,6 +139,36 @@ public class OrderReservationIntegrationTest {
               assertThat(unit.status()).isEqualTo(UnitStatus.RESERVED);
             });
     assertThat(getSku().version()).isEqualTo(5);
+  }
+
+  @Test
+  void processShouldKeepPaidDeliveryReservingWhenDeliveryInstructionsAreMissing() {
+    // arrange
+    createSku();
+    createUnit(1, "in_stock", null);
+    fakeFetchTcgService.seedOffers(
+        USER,
+        List.of(
+            new Offer(
+                83663,
+                "ACCEPTED",
+                "SEND_TRACKING_CODE",
+                null,
+                "DELIVERY",
+                null,
+                null,
+                null,
+                new BigDecimal("4.00"),
+                List.of(offerItem(LISTING_ID, 1, "4.00", "4.00")))));
+
+    // act & assert
+    assertThatThrownBy(this::updateOrders)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("Missing FetchTCG delivery instructions for order 83663");
+    var order = getOrder("83663");
+    assertThat(order.getStatus()).isEqualTo("reserving");
+    assertThat(order.getDeliveryInstructions()).isNull();
+    assertThat(getUnit(1).status()).isEqualTo(UnitStatus.IN_STOCK);
   }
 
   @Test
@@ -212,7 +250,7 @@ public class OrderReservationIntegrationTest {
             "reserving",
             "ACCEPTED",
             "SEND_REVIEW",
-            "PICKUP",
+            "DELIVERY",
             null,
             null,
             null,
@@ -220,7 +258,20 @@ public class OrderReservationIntegrationTest {
             List.of(new OrderRowItem(SKU_ID, LISTING_ID, 2, "4.00", "2.00", new ArrayList<>())),
             NOW));
 
-    fakeFetchTcgService.seedOffers(USER, List.of(offer(83663, null, List.of())));
+    fakeFetchTcgService.seedOffers(
+        USER,
+        List.of(
+            new Offer(
+                83663,
+                "ACCEPTED",
+                null,
+                null,
+                "DELIVERY",
+                null,
+                "32 Abercrombie Street",
+                null,
+                new BigDecimal("4.00"),
+                List.of())));
 
     // act
     assertThatThrownBy(
@@ -229,6 +280,7 @@ public class OrderReservationIntegrationTest {
 
     // assert
     assertThat(getOrder("83663").getStatus()).isEqualTo("reserving");
+    assertThat(getOrder("83663").getDeliveryInstructions()).isNull();
     assertThat(getUnit(1).status()).isEqualTo(UnitStatus.RESERVED);
     assertThat(getUnit(1).reservationId()).isEqualTo("83663");
 
@@ -240,6 +292,7 @@ public class OrderReservationIntegrationTest {
 
     // assert
     assertThat(getOrder("83663").getStatus()).isEqualTo("to_pick");
+    assertThat(getOrder("83663").getDeliveryInstructions()).isEqualTo("32 Abercrombie Street");
     assertThat(getUnit(2).status()).isEqualTo(UnitStatus.RESERVED);
     assertThat(getUnit(2).reservationId()).isEqualTo("83663");
     assertThat(getSku().version()).isEqualTo(3);
@@ -508,7 +561,7 @@ public class OrderReservationIntegrationTest {
       String action,
       String delivery,
       String buyer,
-      OrderItem.BuyerAddress address,
+      String deliveryInstructions,
       String postage,
       String total,
       List<OrderRowItem> lines,
@@ -539,7 +592,7 @@ public class OrderReservationIntegrationTest {
         action,
         delivery,
         buyer,
-        address,
+        deliveryInstructions,
         postage,
         total,
         lines.size(),

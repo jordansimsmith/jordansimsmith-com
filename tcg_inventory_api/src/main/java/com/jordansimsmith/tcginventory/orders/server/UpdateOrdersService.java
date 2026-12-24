@@ -3,7 +3,6 @@ package com.jordansimsmith.tcginventory.orders.server;
 import com.jordansimsmith.service.ConflictException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
-import com.jordansimsmith.tcginventory.fetchtcg.client.BuyerAddress;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindOffersRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.Offer;
@@ -54,10 +53,7 @@ public class UpdateOrdersService {
           .appendOffset("+HHmm", "Z")
           .toFormatter();
 
-  private record Fulfillment(
-      @Nullable String buyerName,
-      @Nullable OrderItem.BuyerAddress buyerAddress,
-      @Nullable String postageOption) {}
+  private record Fulfillment(@Nullable String buyerName, @Nullable String postageOption) {}
 
   private record AllocatedUnit(String skuId, int sequenceNumber) {}
 
@@ -136,10 +132,16 @@ public class UpdateOrdersService {
       }
 
       var cancelled = offer.status() != null && CANCELLED_STATUSES.contains(offer.status());
-      var paymentReceived =
-          offer.currentAction() != null && PAYMENT_ACTIONS.contains(offer.currentAction());
+      var fulfillment = toFulfillment(offer);
+      var stored = new Fulfillment(order.getBuyerName(), order.getPostageOption());
+      if (!fulfillment.equals(stored)) {
+        orderMutationRepository.updateOrderFulfillment(
+            user, order.getOrderId(), fulfillment.buyerName(), fulfillment.postageOption());
+        refreshedCount++;
+      }
+
       if ("reserving".equals(order.getStatus())) {
-        reserveOrderUnits(ctx, order);
+        reserveOrderUnits(ctx, order, offer);
       }
       if ("voiding".equals(order.getStatus())) {
         releaseVoidingOrder(ctx, order);
@@ -149,26 +151,16 @@ public class UpdateOrdersService {
           orderMutationRepository.startVoiding(user, order, offer.status());
           releaseVoidingOrder(ctx, order);
           voidedCount++;
-        } else if (paymentReceived) {
+        } else if (isPaymentAction(offer.currentAction())) {
           orderMutationRepository.advanceOrderToPickReady(
-              user, order.getOrderId(), offer.status(), offer.currentAction());
+              user,
+              order.getOrderId(),
+              order.getStatus(),
+              offer.status(),
+              offer.currentAction(),
+              getDeliveryInstructions(order, offer));
           advancedCount++;
         }
-      }
-
-      // the buyer supplies an address and picks a postage option after the offer is accepted, so
-      // unlike the priced line data these are mirrored on every run rather than frozen at ingest
-      var fulfillment = toFulfillment(offer);
-      var stored =
-          new Fulfillment(order.getBuyerName(), order.getBuyerAddress(), order.getPostageOption());
-      if (!fulfillment.equals(stored)) {
-        orderMutationRepository.updateOrderFulfillment(
-            user,
-            order.getOrderId(),
-            fulfillment.buyerName(),
-            fulfillment.buyerAddress(),
-            fulfillment.postageOption());
-        refreshedCount++;
       }
     }
     LOGGER.info(
@@ -190,13 +182,13 @@ public class UpdateOrdersService {
               offer.currentAction(),
               offer.deliveryMode(),
               fulfillment.buyerName(),
-              fulfillment.buyerAddress(),
+              null,
               fulfillment.postageOption(),
               offer.totalOfferPrice() != null ? offer.totalOfferPrice().toPlainString() : null,
               preparedOrder.rows().size(),
               clock.now());
       orderMutationRepository.createReservingOrder(order, preparedOrder.rows());
-      reserveOrderUnits(ctx, order);
+      reserveOrderUnits(ctx, order, offer);
     }
     LOGGER.info("created {} new orders", preparedOrders.size());
     return new UpdateOrdersResponse();
@@ -307,11 +299,14 @@ public class UpdateOrdersService {
     return List.copyOf(preparedOrders);
   }
 
-  private void reserveOrderUnits(RequestContext ctx, OrderItem order) throws ServiceException {
+  private void reserveOrderUnits(RequestContext ctx, OrderItem order, Offer offer)
+      throws ServiceException {
     var user = ctx.user();
     if (!"reserving".equals(order.getStatus())) {
       throw new IllegalStateException("order is not reserving");
     }
+    var paymentReceived = isPaymentAction(order.getFetchtcgCurrentAction());
+    var deliveryInstructions = paymentReceived ? getDeliveryInstructions(order, offer) : null;
     var rows = orderReadRepository.findRows(user, order);
     var allocated = allocatedUnits(rows);
     if (allocated.size() != new HashSet<>(allocated).size()) {
@@ -332,11 +327,19 @@ public class UpdateOrdersService {
       }
     }
 
-    var action = order.getFetchtcgCurrentAction();
-    var targetState =
-        action != null && PAYMENT_ACTIONS.contains(action) ? "to_pick" : "awaiting_payment";
-    orderMutationRepository.finishReservation(user, order.getOrderId(), targetState);
-    order.setStatus(targetState);
+    if (paymentReceived) {
+      orderMutationRepository.advanceOrderToPickReady(
+          user,
+          order.getOrderId(),
+          order.getStatus(),
+          order.getFetchtcgStatus(),
+          order.getFetchtcgCurrentAction(),
+          deliveryInstructions);
+      order.setStatus("to_pick");
+    } else {
+      orderMutationRepository.advanceOrderToAwaitingPayment(user, order.getOrderId());
+      order.setStatus("awaiting_payment");
+    }
   }
 
   private List<AllocatedUnit> allocatedUnits(List<OrderRowItem> rows) {
@@ -349,37 +352,27 @@ public class UpdateOrdersService {
     return result;
   }
 
-  private static Fulfillment toFulfillment(Offer offer) {
-    return new Fulfillment(
-        blankToNull(offer.buyerName()),
-        toBuyerAddress(offer.buyerAddress()),
-        offer.shippingOption() != null ? blankToNull(offer.shippingOption().title()) : null);
+  private static boolean isPaymentAction(@Nullable String action) {
+    return action != null && PAYMENT_ACTIONS.contains(action);
   }
 
   @Nullable
-  private static OrderItem.BuyerAddress toBuyerAddress(@Nullable BuyerAddress address) {
-    if (address == null) {
+  private static String getDeliveryInstructions(OrderItem order, Offer offer) {
+    if (!"DELIVERY".equals(order.getDeliveryMode())) {
       return null;
     }
-
-    var line1 = blankToNull(address.line1());
-    var line2 = blankToNull(address.line2());
-    var suburb = blankToNull(address.suburb());
-    var city = blankToNull(address.city());
-    var postCode = blankToNull(address.postCode());
-    var country = blankToNull(address.country());
-
-    // FetchTCG returns the address object with every part null until the buyer supplies one
-    if (line1 == null
-        && line2 == null
-        && suburb == null
-        && city == null
-        && postCode == null
-        && country == null) {
-      return null;
+    var deliveryInstructions = offer.deliveryInstructions();
+    if (deliveryInstructions == null || deliveryInstructions.isBlank()) {
+      throw new IllegalStateException(
+          "Missing FetchTCG delivery instructions for order " + offer.id());
     }
+    return deliveryInstructions;
+  }
 
-    return OrderItem.BuyerAddress.create(line1, line2, suburb, city, postCode, country);
+  private static Fulfillment toFulfillment(Offer offer) {
+    return new Fulfillment(
+        blankToNull(offer.buyerName()),
+        offer.shippingOption() != null ? blankToNull(offer.shippingOption().title()) : null);
   }
 
   @Nullable

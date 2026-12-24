@@ -20,7 +20,6 @@ import { ConfirmPullModal } from '../components/ConfirmPullModal';
 import { CardName } from '../components/CardName';
 import { apiClient } from '../api/client';
 import type {
-  BuyerAddress,
   Finish,
   GameId,
   OrderDetail,
@@ -48,18 +47,6 @@ function unitDescription(
     getFinish(unit.game, unit.finish),
   ];
   return parts.join(' · ');
-}
-
-function addressLines(address: BuyerAddress): string[] {
-  const locality = [
-    [address.suburb, address.city].filter(Boolean).join(', '),
-    address.post_code,
-  ]
-    .filter(Boolean)
-    .join(' ');
-  return [address.line1, address.line2, locality, address.country].filter(
-    (line): line is string => line != null && line !== '',
-  );
 }
 
 function neighborDescription(
@@ -268,12 +255,11 @@ export function OrderDetailPage() {
                       {order.buyer_name != null && (
                         <Text fw={500}>{order.buyer_name}</Text>
                       )}
-                      {order.buyer_address != null &&
-                        addressLines(order.buyer_address).map((line) => (
-                          <Text key={line} size="sm">
-                            {line}
-                          </Text>
-                        ))}
+                      {order.buyer_address != null && (
+                        <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+                          {order.buyer_address}
+                        </Text>
+                      )}
                       <Text size="sm" c="dimmed">
                         {order.postage_option ??
                           formatDeliveryMode(order.delivery_mode)}

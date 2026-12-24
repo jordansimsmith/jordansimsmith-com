@@ -436,19 +436,10 @@ public class HttpFetchTcgClient {
       @JsonProperty("acceptedAt") @Nullable String acceptedAt,
       @JsonProperty("deliveryMode") @Nullable String deliveryMode,
       @JsonProperty("buyerName") @Nullable String buyerName,
-      @JsonProperty("buyerRegionAddress") @Nullable ProviderBuyerAddress buyerRegionAddress,
+      @JsonProperty("deliveryInstructions") @Nullable String deliveryInstructions,
       @JsonProperty("shippingOption") @Nullable ProviderShippingOption shippingOption,
       @JsonProperty("totalOfferPrice") @Nullable BigDecimal totalOfferPrice,
       @JsonProperty("items") @Nullable List<ProviderOfferItem> items) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  public record ProviderBuyerAddress(
-      @JsonProperty("line1") @Nullable String line1,
-      @JsonProperty("line2") @Nullable String line2,
-      @JsonProperty("suburb") @Nullable String suburb,
-      @JsonProperty("city") @Nullable String city,
-      @JsonProperty("postCode") @Nullable String postCode,
-      @JsonProperty("country") @Nullable String country) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record ProviderShippingOption(@JsonProperty("title") @Nullable String title) {}

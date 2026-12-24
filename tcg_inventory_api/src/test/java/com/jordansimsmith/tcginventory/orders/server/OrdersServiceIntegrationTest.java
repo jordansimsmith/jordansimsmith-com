@@ -36,6 +36,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 @Testcontainers
 public class OrdersServiceIntegrationTest {
@@ -281,10 +282,10 @@ public class OrdersServiceIntegrationTest {
         "83664",
         "to_pick",
         "ACCEPTED",
-        "SEND_DELIVERY_ADDRESS",
+        "SEND_TRACKING_CODE",
         "DELIVERY",
         null,
-        null,
+        "32 Abercrombie Street",
         null,
         "14.00",
         lines,
@@ -374,12 +375,7 @@ public class OrdersServiceIntegrationTest {
         "SEND_TRACKING_CODE",
         "DELIVERY",
         "Chris Andrew (generic)",
-        Map.of(
-            "line1", "32 Abercrombie Street",
-            "suburb", "Howick",
-            "city", "Auckland",
-            "post_code", "2014",
-            "country", "NZ"),
+        "32 Abercrombie Street\nHowick, Auckland 2014",
         "Economy Tracked",
         "61.50",
         List.of(),
@@ -393,13 +389,38 @@ public class OrdersServiceIntegrationTest {
     var body = objectMapper.valueToTree(response);
     assertThat(body.get("buyer_name").asText()).isEqualTo("Chris Andrew (generic)");
     assertThat(body.get("postage_option").asText()).isEqualTo("Economy Tracked");
-    var address = body.get("buyer_address");
-    assertThat(address.get("line1").asText()).isEqualTo("32 Abercrombie Street");
-    assertThat(address.get("line2").isNull()).isTrue();
-    assertThat(address.get("suburb").asText()).isEqualTo("Howick");
-    assertThat(address.get("city").asText()).isEqualTo("Auckland");
-    assertThat(address.get("post_code").asText()).isEqualTo("2014");
-    assertThat(address.get("country").asText()).isEqualTo("NZ");
+    assertThat(body.get("buyer_address").textValue())
+        .isEqualTo("32 Abercrombie Street\nHowick, Auckland 2014");
+  }
+
+  @Test
+  void getOrderShouldIgnoreLegacyBuyerAddressWhenDeliveryInstructionsAreMissing() throws Exception {
+    // arrange
+    createOrder("jordan", "91329", "fulfilled", "DELIVERY", "61.50");
+    factory
+        .dynamoDbClient()
+        .updateItem(
+            UpdateItemRequest.builder()
+                .tableName("tcg_inventory")
+                .key(
+                    Map.of(
+                        "pk",
+                        stringAttribute("USER#jordan"),
+                        "sk",
+                        stringAttribute(OrderItem.formatSk("91329"))))
+                .updateExpression("SET buyer_address = :address")
+                .expressionAttributeValues(
+                    Map.of(
+                        ":address",
+                        AttributeValue.fromM(Map.of("line1", stringAttribute("Profile Street")))))
+                .build());
+
+    // act
+    var response =
+        orderService.getOrder(new RequestContext("jordan"), new GetOrderRequest("91329"));
+
+    // assert
+    assertThat(response.buyerAddress()).isNull();
   }
 
   @Test
@@ -661,7 +682,7 @@ public class OrdersServiceIntegrationTest {
       String action,
       String delivery,
       String buyer,
-      Map<String, String> address,
+      String deliveryInstructions,
       String postage,
       String total,
       List<TestOrderRow> lines,
@@ -709,10 +730,8 @@ public class OrdersServiceIntegrationTest {
     if (buyer != null) {
       order.put("buyer_name", stringAttribute(buyer));
     }
-    if (address != null) {
-      var addressAttributes = new HashMap<String, AttributeValue>();
-      address.forEach((key, value) -> addressAttributes.put(key, stringAttribute(value)));
-      order.put("buyer_address", AttributeValue.builder().m(addressAttributes).build());
+    if (deliveryInstructions != null) {
+      order.put("delivery_instructions", stringAttribute(deliveryInstructions));
     }
     if (postage != null) {
       order.put("postage_option", stringAttribute(postage));

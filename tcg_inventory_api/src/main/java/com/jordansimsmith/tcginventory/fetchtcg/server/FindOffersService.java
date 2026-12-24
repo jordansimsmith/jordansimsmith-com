@@ -6,7 +6,6 @@ import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.service.ServiceUnavailableException;
-import com.jordansimsmith.tcginventory.fetchtcg.client.BuyerAddress;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindOffersRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindOffersResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.Offer;
@@ -93,16 +92,6 @@ public class FindOffersService {
       throw new IllegalStateException(
           "FetchTCG seller offers response contained an offer without an id");
     }
-    var buyerAddress =
-        providerOffer.buyerRegionAddress() == null
-            ? null
-            : new BuyerAddress(
-                providerOffer.buyerRegionAddress().line1(),
-                providerOffer.buyerRegionAddress().line2(),
-                providerOffer.buyerRegionAddress().suburb(),
-                providerOffer.buyerRegionAddress().city(),
-                providerOffer.buyerRegionAddress().postCode(),
-                providerOffer.buyerRegionAddress().country());
     var shippingOption =
         providerOffer.shippingOption() == null
             ? null
@@ -118,7 +107,7 @@ public class FindOffersService {
         providerOffer.acceptedAt(),
         providerOffer.deliveryMode(),
         providerOffer.buyerName(),
-        buyerAddress,
+        providerOffer.deliveryInstructions(),
         shippingOption,
         providerOffer.totalOfferPrice(),
         items);

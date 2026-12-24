@@ -14,7 +14,6 @@ import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.service.ServiceUnavailableException;
 import com.jordansimsmith.tcginventory.TcgInventoryTestFactory;
-import com.jordansimsmith.tcginventory.fetchtcg.client.BuyerAddress;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FakeFetchTcgService;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindOffersRequest;
@@ -265,7 +264,7 @@ public class UpdateOrdersServiceIntegrationTest {
   void updateOrdersShouldNotAdvanceWhenAwaitingPayment() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochSecond(1700000000));
-    createExistingOrder("jordan", "91101", "awaiting_payment");
+    createExistingOrder("jordan", "91101", "awaiting_payment", "DELIVERY");
 
     factory
         .fakeFetchTcgService()
@@ -430,7 +429,7 @@ public class UpdateOrdersServiceIntegrationTest {
   void updateOrdersShouldRefreshFulfillmentDetailsOnExistingOrders() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochSecond(1700000000));
-    createExistingOrder("jordan", "91329", "awaiting_payment");
+    createExistingOrder("jordan", "91329", "awaiting_payment", "DELIVERY");
 
     factory
         .fakeFetchTcgService()
@@ -444,8 +443,7 @@ public class UpdateOrdersServiceIntegrationTest {
                     "2026-08-29T03:03:55.019+0000",
                     "DELIVERY",
                     "Chris Andrew (generic)",
-                    new BuyerAddress(
-                        "32 Abercrombie Street", null, "Howick", "Auckland", "2014", "NZ"),
+                    "32 Abercrombie Street\nHowick, Auckland 2014",
                     new ShippingOption("Economy Tracked"),
                     new BigDecimal("61.50"),
                     List.of())));
@@ -457,17 +455,53 @@ public class UpdateOrdersServiceIntegrationTest {
     var order = getOrder("jordan", "91329");
     assertThat(order.getBuyerName()).isEqualTo("Chris Andrew (generic)");
     assertThat(order.getPostageOption()).isEqualTo("Economy Tracked");
-    assertThat(order.getBuyerAddress())
-        .isEqualTo(
-            OrderItem.BuyerAddress.create(
-                "32 Abercrombie Street", null, "Howick", "Auckland", "2014", "NZ"));
+    assertThat(order.getDeliveryInstructions())
+        .isEqualTo("32 Abercrombie Street\nHowick, Auckland 2014");
   }
 
   @Test
-  void updateOrdersShouldStoreNoAddressWhenEveryPartIsBlank() throws Exception {
+  void updateOrdersShouldPreserveDeliveryInstructionsAfterBecomingPickReady() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochSecond(1700000000));
-    createExistingOrder("jordan", "83663", "awaiting_payment");
+    createExistingOrder("jordan", "91329", "to_pick", "DELIVERY");
+    var order = getOrder("jordan", "91329");
+    order.setDeliveryInstructions("32 Abercrombie Street");
+    orderTable.putItem(order);
+
+    for (var deliveryInstructions : Arrays.asList("58 Other Street", null)) {
+      factory
+          .fakeFetchTcgService()
+          .seedOffers(
+              "jordan",
+              List.of(
+                  new Offer(
+                      91329,
+                      "ACCEPTED",
+                      "SEND_REVIEW",
+                      "2026-08-29T03:03:55.019+0000",
+                      "DELIVERY",
+                      "Buyer",
+                      deliveryInstructions,
+                      new ShippingOption("Economy Tracked"),
+                      new BigDecimal("61.50"),
+                      List.of())));
+
+      // act
+      updateOrders("jordan");
+
+      // assert
+      var saved = getOrder("jordan", "91329");
+      assertThat(saved.getStatus()).isEqualTo("to_pick");
+      assertThat(saved.getPostageOption()).isEqualTo("Economy Tracked");
+      assertThat(saved.getDeliveryInstructions()).isEqualTo("32 Abercrombie Street");
+    }
+  }
+
+  @Test
+  void updateOrdersShouldIgnoreDeliveryInstructionsBeforePayment() throws Exception {
+    // arrange
+    clock.setTime(Instant.ofEpochSecond(1700000000));
+    createExistingOrder("jordan", "83663", "awaiting_payment", "DELIVERY");
 
     factory
         .fakeFetchTcgService()
@@ -479,9 +513,9 @@ public class UpdateOrdersServiceIntegrationTest {
                     "ACCEPTED",
                     "AWAITING_PAYMENT",
                     "2026-08-11T04:42:12.476+0000",
-                    "PICKUP",
+                    "DELIVERY",
                     "Ben Creagh (sideswipe)",
-                    new BuyerAddress(null, "", null, null, null, null),
+                    "32 Abercrombie Street",
                     null,
                     new BigDecimal("3.33"),
                     List.of())));
@@ -492,8 +526,39 @@ public class UpdateOrdersServiceIntegrationTest {
     // assert
     var order = getOrder("jordan", "83663");
     assertThat(order.getBuyerName()).isEqualTo("Ben Creagh (sideswipe)");
-    assertThat(order.getBuyerAddress()).isNull();
+    assertThat(order.getDeliveryInstructions()).isNull();
     assertThat(order.getPostageOption()).isNull();
+  }
+
+  @Test
+  void updateOrdersShouldThrowWhenPaidDeliveryHasNoAddress() {
+    // arrange
+    clock.setTime(Instant.ofEpochSecond(1700000000));
+    createExistingOrder("jordan", "91329", "awaiting_payment", "DELIVERY");
+    factory
+        .fakeFetchTcgService()
+        .seedOffers(
+            "jordan",
+            List.of(
+                new Offer(
+                    91329,
+                    "ACCEPTED",
+                    "SEND_TRACKING_CODE",
+                    "2026-08-29T03:03:55.019+0000",
+                    "DELIVERY",
+                    "Buyer",
+                    " \n ",
+                    null,
+                    new BigDecimal("61.50"),
+                    List.of())));
+
+    // act & assert
+    assertThatThrownBy(() -> updateOrders("jordan"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("Missing FetchTCG delivery instructions for order 91329");
+    var order = getOrder("jordan", "91329");
+    assertThat(order.getStatus()).isEqualTo("awaiting_payment");
+    assertThat(order.getDeliveryInstructions()).isNull();
   }
 
   @Test
@@ -562,7 +627,7 @@ public class UpdateOrdersServiceIntegrationTest {
   void updateOrdersShouldBeIdempotentOnReprocessing() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochSecond(1700000000));
-    createExistingOrder("jordan", "83663", "awaiting_payment");
+    createExistingOrder("jordan", "83663", "awaiting_payment", "PICKUP");
 
     factory
         .fakeFetchTcgService()
@@ -593,7 +658,7 @@ public class UpdateOrdersServiceIntegrationTest {
   void updateOrdersShouldAdvanceToPickOnTrackingCode() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochSecond(1700000000));
-    createExistingOrder("jordan", "91329", "awaiting_payment");
+    createExistingOrder("jordan", "91329", "awaiting_payment", "DELIVERY");
 
     factory
         .fakeFetchTcgService()
@@ -607,7 +672,7 @@ public class UpdateOrdersServiceIntegrationTest {
                     "2026-08-29T03:03:55.019+0000",
                     "DELIVERY",
                     null,
-                    null,
+                    "32 Abercrombie Street",
                     null,
                     new BigDecimal("61.50"),
                     List.of())));
@@ -619,13 +684,14 @@ public class UpdateOrdersServiceIntegrationTest {
     var order = getOrder("jordan", "91329");
     assertThat(order.getStatus()).isEqualTo("to_pick");
     assertThat(order.getFetchtcgCurrentAction()).isEqualTo("SEND_TRACKING_CODE");
+    assertThat(order.getDeliveryInstructions()).isEqualTo("32 Abercrombie Street");
   }
 
   @Test
   void updateOrdersShouldAdvanceToPickOnPayment() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochSecond(1700000000));
-    createExistingOrder("jordan", "83663", "awaiting_payment");
+    createExistingOrder("jordan", "83663", "awaiting_payment", "PICKUP");
 
     factory
         .fakeFetchTcgService()
@@ -663,7 +729,7 @@ public class UpdateOrdersServiceIntegrationTest {
   void updateOrdersShouldNotRewriteUnchangedFulfillmentDetails() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochSecond(1700000000));
-    createExistingOrder("jordan", "83663", "to_pick");
+    createExistingOrder("jordan", "83663", "to_pick", "PICKUP");
     factory
         .fakeFetchTcgService()
         .seedOffers(
@@ -878,7 +944,8 @@ public class UpdateOrdersServiceIntegrationTest {
                 .build());
   }
 
-  private void createExistingOrder(String user, String offerId, String status) {
+  private void createExistingOrder(
+      String user, String offerId, String status, String deliveryMode) {
     var order =
         createOrderItem(
             user,
@@ -886,7 +953,7 @@ public class UpdateOrdersServiceIntegrationTest {
             status,
             "ACCEPTED",
             null,
-            "PICKUP",
+            deliveryMode,
             null,
             null,
             null,
@@ -1022,7 +1089,7 @@ public class UpdateOrdersServiceIntegrationTest {
       String action,
       String delivery,
       String buyer,
-      OrderItem.BuyerAddress address,
+      String deliveryInstructions,
       String postage,
       String total,
       List<OrderRowItem> lines,
@@ -1053,7 +1120,7 @@ public class UpdateOrdersServiceIntegrationTest {
         action,
         delivery,
         buyer,
-        address,
+        deliveryInstructions,
         postage,
         total,
         lines.size(),

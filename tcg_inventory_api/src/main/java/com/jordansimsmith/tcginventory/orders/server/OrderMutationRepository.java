@@ -86,61 +86,67 @@ public class OrderMutationRepository {
             .build());
   }
 
-  public void finishReservation(String user, String orderId, String targetState) {
+  public void advanceOrderToAwaitingPayment(String user, String orderId) {
     dynamoDbClient.updateItem(
         UpdateItemRequest.builder()
             .tableName(tableName)
             .key(orderKey(user, orderId))
-            .updateExpression("SET #status = :target, updated_at = :now")
+            .updateExpression("SET #status = :awaitingPayment, updated_at = :now")
             .conditionExpression("#status = :reserving")
             .expressionAttributeNames(Map.of("#status", "status"))
             .expressionAttributeValues(
                 Map.of(
-                    ":target", AttributeValue.fromS(targetState),
+                    ":awaitingPayment", AttributeValue.fromS("awaiting_payment"),
                     ":reserving", AttributeValue.fromS("reserving"),
                     ":now", now()))
             .build());
   }
 
   public void advanceOrderToPickReady(
-      String user, String orderId, String fetchtcgStatus, String fetchtcgCurrentAction) {
+      String user,
+      String orderId,
+      String previousStatus,
+      @Nullable String fetchtcgStatus,
+      String fetchtcgCurrentAction,
+      @Nullable String deliveryInstructions) {
+    var values =
+        new HashMap<>(
+            Map.of(
+                ":toPick", AttributeValue.fromS("to_pick"),
+                ":previousStatus", AttributeValue.fromS(previousStatus),
+                ":fetchtcgStatus", stringValue(fetchtcgStatus),
+                ":fetchtcgCurrentAction", AttributeValue.fromS(fetchtcgCurrentAction),
+                ":now", now()));
+    var update =
+        "SET #status = :toPick, fetchtcg_status = :fetchtcgStatus, "
+            + "fetchtcg_current_action = :fetchtcgCurrentAction, updated_at = :now";
+    if (deliveryInstructions != null) {
+      update += ", delivery_instructions = :deliveryInstructions";
+      values.put(":deliveryInstructions", AttributeValue.fromS(deliveryInstructions));
+    }
     dynamoDbClient.updateItem(
         UpdateItemRequest.builder()
             .tableName(tableName)
             .key(orderKey(user, orderId))
-            .updateExpression(
-                "SET #status = :toPick, fetchtcg_status = :fetchtcgStatus, "
-                    + "fetchtcg_current_action = :fetchtcgCurrentAction, updated_at = :now")
-            .conditionExpression("#status = :awaitingPayment")
+            .updateExpression(update)
+            .conditionExpression("#status = :previousStatus")
             .expressionAttributeNames(Map.of("#status", "status"))
-            .expressionAttributeValues(
-                Map.of(
-                    ":toPick", AttributeValue.fromS("to_pick"),
-                    ":awaitingPayment", AttributeValue.fromS("awaiting_payment"),
-                    ":fetchtcgStatus", AttributeValue.fromS(fetchtcgStatus),
-                    ":fetchtcgCurrentAction", AttributeValue.fromS(fetchtcgCurrentAction),
-                    ":now", now()))
+            .expressionAttributeValues(values)
             .build());
   }
 
   public void updateOrderFulfillment(
-      String user,
-      String orderId,
-      @Nullable String buyerName,
-      @Nullable OrderItem.BuyerAddress buyerAddress,
-      @Nullable String postageOption) {
+      String user, String orderId, @Nullable String buyerName, @Nullable String postageOption) {
     dynamoDbClient.updateItem(
         UpdateItemRequest.builder()
             .tableName(tableName)
             .key(orderKey(user, orderId))
             .updateExpression(
-                "SET buyer_name = :buyerName, buyer_address = :buyerAddress, "
-                    + "postage_option = :postageOption, updated_at = :now")
+                "SET buyer_name = :buyerName, postage_option = :postageOption, updated_at = :now")
             .conditionExpression("attribute_exists(pk)")
             .expressionAttributeValues(
                 Map.of(
                     ":buyerName", stringValue(buyerName),
-                    ":buyerAddress", addressValue(buyerAddress),
                     ":postageOption", stringValue(postageOption),
                     ":now", now()))
             .build());
@@ -233,26 +239,5 @@ public class OrderMutationRepository {
 
   private static AttributeValue stringValue(@Nullable String value) {
     return value == null ? AttributeValue.fromNul(true) : AttributeValue.fromS(value);
-  }
-
-  private static AttributeValue addressValue(@Nullable OrderItem.BuyerAddress address) {
-    if (address == null) {
-      return AttributeValue.fromNul(true);
-    }
-    var parts = new HashMap<String, AttributeValue>();
-    addAddressPart(parts, OrderItem.BuyerAddress.LINE1, address.getLine1());
-    addAddressPart(parts, OrderItem.BuyerAddress.LINE2, address.getLine2());
-    addAddressPart(parts, OrderItem.BuyerAddress.SUBURB, address.getSuburb());
-    addAddressPart(parts, OrderItem.BuyerAddress.CITY, address.getCity());
-    addAddressPart(parts, OrderItem.BuyerAddress.POST_CODE, address.getPostCode());
-    addAddressPart(parts, OrderItem.BuyerAddress.COUNTRY, address.getCountry());
-    return AttributeValue.fromM(parts);
-  }
-
-  private static void addAddressPart(
-      Map<String, AttributeValue> parts, String attribute, @Nullable String value) {
-    if (value != null) {
-      parts.put(attribute, AttributeValue.fromS(value));
-    }
   }
 }

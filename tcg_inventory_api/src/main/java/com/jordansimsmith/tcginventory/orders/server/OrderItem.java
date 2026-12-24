@@ -2,7 +2,6 @@ package com.jordansimsmith.tcginventory.orders.server;
 
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
-import java.util.Objects;
 import javax.annotation.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
@@ -23,7 +22,7 @@ public class OrderItem {
   public static final String FETCHTCG_CURRENT_ACTION = "fetchtcg_current_action";
   public static final String DELIVERY_MODE = "delivery_mode";
   public static final String BUYER_NAME = "buyer_name";
-  public static final String BUYER_ADDRESS = "buyer_address";
+  public static final String DELIVERY_INSTRUCTIONS = "delivery_instructions";
   public static final String POSTAGE_OPTION = "postage_option";
   public static final String TOTAL_PRICE = "total_price";
   public static final String ROW_COUNT = "row_count";
@@ -38,7 +37,7 @@ public class OrderItem {
   private String fetchtcgCurrentAction;
   private String deliveryMode;
   private String buyerName;
-  private BuyerAddress buyerAddress;
+  private String deliveryInstructions;
   private String postageOption;
   private String totalPrice;
   private Integer rowCount;
@@ -124,13 +123,13 @@ public class OrderItem {
   }
 
   @Nullable
-  @DynamoDbAttribute(BUYER_ADDRESS)
-  public BuyerAddress getBuyerAddress() {
-    return buyerAddress;
+  @DynamoDbAttribute(DELIVERY_INSTRUCTIONS)
+  public String getDeliveryInstructions() {
+    return deliveryInstructions;
   }
 
-  public void setBuyerAddress(@Nullable BuyerAddress buyerAddress) {
-    this.buyerAddress = buyerAddress;
+  public void setDeliveryInstructions(@Nullable String deliveryInstructions) {
+    this.deliveryInstructions = deliveryInstructions;
   }
 
   @Nullable
@@ -200,7 +199,7 @@ public class OrderItem {
       @Nullable String fetchtcgCurrentAction,
       @Nullable String deliveryMode,
       @Nullable String buyerName,
-      @Nullable BuyerAddress buyerAddress,
+      @Nullable String deliveryInstructions,
       @Nullable String postageOption,
       @Nullable String totalPrice,
       int rowCount,
@@ -214,124 +213,12 @@ public class OrderItem {
     item.setFetchtcgCurrentAction(fetchtcgCurrentAction);
     item.setDeliveryMode(deliveryMode);
     item.setBuyerName(buyerName);
-    item.setBuyerAddress(buyerAddress);
+    item.setDeliveryInstructions(deliveryInstructions);
     item.setPostageOption(postageOption);
     item.setTotalPrice(totalPrice);
     item.setRowCount(rowCount);
     item.setCreatedAt(createdAt);
     item.setUpdatedAt(createdAt);
     return item;
-  }
-
-  @DynamoDbBean
-  public static class BuyerAddress {
-    public static final String LINE1 = "line1";
-    public static final String LINE2 = "line2";
-    public static final String SUBURB = "suburb";
-    public static final String CITY = "city";
-    public static final String POST_CODE = "post_code";
-    public static final String COUNTRY = "country";
-
-    private String line1;
-    private String line2;
-    private String suburb;
-    private String city;
-    private String postCode;
-    private String country;
-
-    @Nullable
-    @DynamoDbAttribute(LINE1)
-    public String getLine1() {
-      return line1;
-    }
-
-    public void setLine1(@Nullable String line1) {
-      this.line1 = line1;
-    }
-
-    @Nullable
-    @DynamoDbAttribute(LINE2)
-    public String getLine2() {
-      return line2;
-    }
-
-    public void setLine2(@Nullable String line2) {
-      this.line2 = line2;
-    }
-
-    @Nullable
-    @DynamoDbAttribute(SUBURB)
-    public String getSuburb() {
-      return suburb;
-    }
-
-    public void setSuburb(@Nullable String suburb) {
-      this.suburb = suburb;
-    }
-
-    @Nullable
-    @DynamoDbAttribute(CITY)
-    public String getCity() {
-      return city;
-    }
-
-    public void setCity(@Nullable String city) {
-      this.city = city;
-    }
-
-    @Nullable
-    @DynamoDbAttribute(POST_CODE)
-    public String getPostCode() {
-      return postCode;
-    }
-
-    public void setPostCode(@Nullable String postCode) {
-      this.postCode = postCode;
-    }
-
-    @Nullable
-    @DynamoDbAttribute(COUNTRY)
-    public String getCountry() {
-      return country;
-    }
-
-    public void setCountry(@Nullable String country) {
-      this.country = country;
-    }
-
-    public static BuyerAddress create(
-        @Nullable String line1,
-        @Nullable String line2,
-        @Nullable String suburb,
-        @Nullable String city,
-        @Nullable String postCode,
-        @Nullable String country) {
-      var address = new BuyerAddress();
-      address.setLine1(line1);
-      address.setLine2(line2);
-      address.setSuburb(suburb);
-      address.setCity(city);
-      address.setPostCode(postCode);
-      address.setCountry(country);
-      return address;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-      if (this == o) return true;
-      if (o == null || getClass() != o.getClass()) return false;
-      BuyerAddress that = (BuyerAddress) o;
-      return Objects.equals(line1, that.line1)
-          && Objects.equals(line2, that.line2)
-          && Objects.equals(suburb, that.suburb)
-          && Objects.equals(city, that.city)
-          && Objects.equals(postCode, that.postCode)
-          && Objects.equals(country, that.country);
-    }
-
-    @Override
-    public int hashCode() {
-      return Objects.hash(line1, line2, suburb, city, postCode, country);
-    }
   }
 }

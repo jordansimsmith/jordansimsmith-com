@@ -1,6 +1,5 @@
 import type {
   ApiClient,
-  BuyerAddress,
   CatalogCard,
   FindCardAlternativesResponse,
   Condition,
@@ -1304,7 +1303,7 @@ interface FakeOrder {
   accepted_at: number;
   delivery_mode: string;
   buyer_name: string | null;
-  buyer_address: BuyerAddress | null;
+  buyer_address: string | null;
   postage_option: string | null;
   total_price: string;
   units: FakeOrderUnitRef[];
@@ -1372,14 +1371,7 @@ function createSeedOrders(skus: FakeSku[]): FakeOrder[] {
       accepted_at: now - 2 * 60 * 60,
       delivery_mode: 'DELIVERY',
       buyer_name: 'Mira Quasar (velvet-otter)',
-      buyer_address: {
-        line1: '7315 Marble Comet Drive',
-        line2: null,
-        suburb: 'Glintmere',
-        city: 'Cloudmere',
-        post_code: '0000',
-        country: 'ZZ',
-      },
+      buyer_address: null,
       postage_option: 'Economy Tracked',
       total_price: '479.90',
       units: [
@@ -1420,14 +1412,8 @@ function createSeedOrders(skus: FakeSku[]): FakeOrder[] {
       accepted_at: now - 3 * 24 * 60 * 60,
       delivery_mode: 'DELIVERY',
       buyer_name: 'Tavi Stardust (mossy-comet)',
-      buyer_address: {
-        line1: '18 Paper Moon Circuit',
-        line2: 'Unit 7',
-        suburb: 'Pixelhollow',
-        city: 'Fableton',
-        post_code: '0001',
-        country: 'ZZ',
-      },
+      buyer_address:
+        '18 Paper Moon Circuit\nUnit 7\nPixelhollow, Fableton 0001\nZZ',
       postage_option: 'Courier',
       total_price: '8.50',
       units: atListUnits,

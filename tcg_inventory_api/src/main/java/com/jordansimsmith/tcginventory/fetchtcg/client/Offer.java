@@ -12,7 +12,7 @@ public record Offer(
     @JsonProperty("accepted_at") @Nullable String acceptedAt,
     @JsonProperty("delivery_mode") @Nullable String deliveryMode,
     @JsonProperty("buyer_name") @Nullable String buyerName,
-    @JsonProperty("buyer_region_address") @Nullable BuyerAddress buyerAddress,
+    @JsonProperty("delivery_instructions") @Nullable String deliveryInstructions,
     @JsonProperty("shipping_option") @Nullable ShippingOption shippingOption,
     @JsonProperty("total_offer_price") @Nullable BigDecimal totalOfferPrice,
     @JsonProperty("items") @Nullable List<OfferItem> items) {}

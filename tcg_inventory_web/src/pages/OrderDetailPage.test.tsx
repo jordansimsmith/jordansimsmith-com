@@ -429,18 +429,13 @@ describe('OrderDetailPage', () => {
   });
 
   it('renders the buyer, address, and postage option', async () => {
+    const address =
+      '7315 Marble Comet Drive\nUnit 3\nGlintmere, Cloudmere 0000\nZZ';
     vi.spyOn(clientModule.apiClient, 'getOrder').mockResolvedValue(
       orderDetail({
         delivery_mode: 'DELIVERY',
         buyer_name: 'Mira Quasar (velvet-otter)',
-        buyer_address: {
-          line1: '7315 Marble Comet Drive',
-          line2: 'Unit 3',
-          suburb: 'Glintmere',
-          city: 'Cloudmere',
-          post_code: '0000',
-          country: 'ZZ',
-        },
+        buyer_address: address,
         postage_option: 'Economy Tracked',
       }),
     );
@@ -452,10 +447,9 @@ describe('OrderDetailPage', () => {
     expect(
       within(delivery).getByText('Mira Quasar (velvet-otter)'),
     ).toBeDefined();
-    expect(screen.getByText('7315 Marble Comet Drive')).toBeDefined();
-    expect(screen.getByText('Unit 3')).toBeDefined();
-    expect(screen.getByText('Glintmere, Cloudmere 0000')).toBeDefined();
-    expect(screen.getByText('ZZ')).toBeDefined();
+    expect(
+      within(delivery).getByText(/7315 Marble Comet Drive/).textContent,
+    ).toBe(address);
     expect(screen.getByText('Economy Tracked')).toBeDefined();
   });
 

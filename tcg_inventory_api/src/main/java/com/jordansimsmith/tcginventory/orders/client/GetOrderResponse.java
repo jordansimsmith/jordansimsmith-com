@@ -10,7 +10,7 @@ public record GetOrderResponse(
     @JsonProperty("accepted_at") long acceptedAt,
     @JsonProperty("delivery_mode") @Nullable DeliveryMode deliveryMode,
     @JsonProperty("buyer_name") @Nullable String buyerName,
-    @JsonProperty("buyer_address") @Nullable BuyerAddress buyerAddress,
+    @JsonProperty("buyer_address") @Nullable String buyerAddress,
     @JsonProperty("postage_option") @Nullable String postageOption,
     @JsonProperty("total_price") @Nullable String totalPrice,
     @JsonProperty("items_total_price") @Nullable String itemsTotalPrice,
