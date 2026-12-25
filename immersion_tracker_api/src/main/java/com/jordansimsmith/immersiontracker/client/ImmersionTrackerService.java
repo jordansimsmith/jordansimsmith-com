@@ -11,4 +11,10 @@ public interface ImmersionTrackerService {
 
   UpdateShowResponse updateShow(RequestContext ctx, UpdateShowRequest request)
       throws ServiceException;
+
+  SyncMoviesResponse syncMovies(RequestContext ctx, SyncMoviesRequest request)
+      throws ServiceException;
+
+  SyncYoutubeResponse syncYoutube(RequestContext ctx, SyncYoutubeRequest request)
+      throws ServiceException;
 }

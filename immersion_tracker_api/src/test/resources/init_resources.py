@@ -87,17 +87,11 @@ lambdas = {
     "immersion_tracker_api": {
         "handler": "com.jordansimsmith.immersiontracker.ImmersionTrackerApiHandler",
         "zip_file": "immersion-tracker-api-handler_deploy.jar",
-        "provider_env_names": ["IMMERSION_TRACKER_TVDB_BASE_URL"],
-    },
-    "sync_movies_handler": {
-        "handler": "com.jordansimsmith.immersiontracker.SyncMoviesHandler",
-        "zip_file": "sync-movies-handler_deploy.jar",
-        "provider_env_names": ["IMMERSION_TRACKER_TMDB_BASE_URL"],
-    },
-    "sync_youtube_handler": {
-        "handler": "com.jordansimsmith.immersiontracker.SyncYoutubeHandler",
-        "zip_file": "sync-youtube-handler_deploy.jar",
-        "provider_env_names": ["IMMERSION_TRACKER_YOUTUBE_BASE_URL"],
+        "provider_env_names": [
+            "IMMERSION_TRACKER_TVDB_BASE_URL",
+            "IMMERSION_TRACKER_TMDB_BASE_URL",
+            "IMMERSION_TRACKER_YOUTUBE_BASE_URL",
+        ],
     },
     "sync_spotify_handler": {
         "handler": "com.jordansimsmith.immersiontracker.SyncSpotifyHandler",
@@ -114,8 +108,8 @@ endpoints = {
     "shows": {"method": "GET", "function": "immersion_tracker_api"},
     "show": {"method": "PUT", "function": "immersion_tracker_api"},
     "sync": {"method": "POST", "function": "immersion_tracker_api"},
-    "syncmovies": {"method": "POST", "function": "sync_movies_handler"},
-    "syncyoutube": {"method": "POST", "function": "sync_youtube_handler"},
+    "syncmovies": {"method": "POST", "function": "immersion_tracker_api"},
+    "syncyoutube": {"method": "POST", "function": "immersion_tracker_api"},
     "syncspotify": {"method": "POST", "function": "sync_spotify_handler"},
 }
 

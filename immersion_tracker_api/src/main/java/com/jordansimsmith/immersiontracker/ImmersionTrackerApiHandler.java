@@ -7,6 +7,8 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.jordansimsmith.http.HttpHandler;
 import com.jordansimsmith.immersiontracker.client.FindShowsRequest;
 import com.jordansimsmith.immersiontracker.client.SyncEpisodesRequest;
+import com.jordansimsmith.immersiontracker.client.SyncMoviesRequest;
+import com.jordansimsmith.immersiontracker.client.SyncYoutubeRequest;
 import com.jordansimsmith.immersiontracker.client.UpdateShowRequest;
 
 public class ImmersionTrackerApiHandler
@@ -34,6 +36,16 @@ public class ImmersionTrackerApiHandler
                 "/show",
                 UpdateShowRequest.class,
                 factory.immersionTrackerService()::updateShow,
+                200)
+            .post(
+                "/syncmovies",
+                SyncMoviesRequest.class,
+                factory.immersionTrackerService()::syncMovies,
+                200)
+            .post(
+                "/syncyoutube",
+                SyncYoutubeRequest.class,
+                factory.immersionTrackerService()::syncYoutube,
                 200)
             .build();
   }

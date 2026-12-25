@@ -1,4 +1,4 @@
-package com.jordansimsmith.immersiontracker;
+package com.jordansimsmith.immersiontracker.server;
 
 import java.time.Duration;
 

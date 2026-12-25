@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.openMocks;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jordansimsmith.immersiontracker.server.HttpTmdbClient;
 import com.jordansimsmith.secrets.FakeSecrets;
 import com.jordansimsmith.secrets.Secrets;
 import java.io.IOException;
@@ -39,7 +40,8 @@ public class HttpTmdbClientTest {
     secrets = new FakeSecrets();
     var secretJson =
         objectMapper.createObjectNode().put("tmdb_api_read_access_token", "test-access-token");
-    ((FakeSecrets) secrets).set(HttpTmdbClient.SECRET, objectMapper.writeValueAsString(secretJson));
+    ((FakeSecrets) secrets)
+        .set("immersion_tracker_api", objectMapper.writeValueAsString(secretJson));
     client =
         new HttpTmdbClient(
             URI.create("https://api.themoviedb.org"), objectMapper, secrets, httpClient);

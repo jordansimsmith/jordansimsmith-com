@@ -3,11 +3,18 @@ package com.jordansimsmith.immersiontracker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
+import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
+import com.jordansimsmith.immersiontracker.client.Movie;
+import com.jordansimsmith.immersiontracker.client.SyncMoviesRequest;
+import com.jordansimsmith.immersiontracker.client.SyncMoviesResponse;
 import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
+import com.jordansimsmith.immersiontracker.server.TmdbClient;
+import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.time.FakeClock;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -33,6 +40,8 @@ public class SyncMoviesHandlerIntegrationTest {
   private FakeTmdbClient fakeTmdbClient;
 
   private SyncMoviesHandler syncMoviesHandler;
+  private ImmersionTrackerService service;
+  private ImmersionTrackerApiHandler apiHandler;
 
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
 
@@ -55,6 +64,8 @@ public class SyncMoviesHandlerIntegrationTest {
     DynamoDbUtils.reset(factory.dynamoDbClient());
 
     syncMoviesHandler = new SyncMoviesHandler(factory);
+    service = factory.immersionTrackerService();
+    apiHandler = new ImmersionTrackerApiHandler(factory);
   }
 
   @Test
@@ -67,10 +78,10 @@ public class SyncMoviesHandlerIntegrationTest {
     fakeTmdbClient.addMovie(
         new TmdbClient.Movie(2, "Another Movie", "image2", Duration.ofMinutes(90)));
 
-    var movie1 = new SyncMoviesHandler.Movie("movie1", 1);
-    var movie2 = new SyncMoviesHandler.Movie("movie2", 2);
+    var movie1 = new Movie("movie1", 1);
+    var movie2 = new Movie("movie2", 2);
     var movies = List.of(movie1, movie2);
-    var body = objectMapper.writeValueAsString(new SyncMoviesHandler.SyncMoviesRequest(movies));
+    var body = objectMapper.writeValueAsString(new SyncMoviesRequest(movies));
 
     // act
     var authHeader =
@@ -82,15 +93,28 @@ public class SyncMoviesHandlerIntegrationTest {
             .withHeaders(Map.of("Authorization", authHeader))
             .withBody(body)
             .build();
+    var result = service.syncMovies(new RequestContext(user), new SyncMoviesRequest(movies));
     var res = syncMoviesHandler.handleRequest(req, null);
 
+    var sharedRes =
+        apiHandler.handleRequest(
+            new APIGatewayProxyRequestEvent()
+                .withHttpMethod("POST")
+                .withResource("/syncmovies")
+                .withHeaders(Map.of("Authorization", authHeader))
+                .withBody(body),
+            null);
+
     // assert
+    assertThat(sharedRes.getStatusCode()).isEqualTo(200);
+    assertThat(objectMapper.readValue(sharedRes.getBody(), SyncMoviesResponse.class).moviesAdded())
+        .isZero();
     assertThat(res.getStatusCode()).isEqualTo(200);
     assertThat(res.getHeaders()).containsEntry("Content-Type", "application/json; charset=utf-8");
 
-    var moviesAdded =
-        objectMapper.readValue(res.getBody(), SyncMoviesHandler.SyncMoviesResponse.class);
-    assertThat(moviesAdded.moviesAdded()).isEqualTo(2);
+    var moviesAdded = objectMapper.readValue(res.getBody(), SyncMoviesResponse.class);
+    assertThat(result.moviesAdded()).isEqualTo(2);
+    assertThat(moviesAdded.moviesAdded()).isZero();
 
     var items =
         immersionTrackerTable
@@ -138,8 +162,8 @@ public class SyncMoviesHandlerIntegrationTest {
             Instant.EPOCH);
     immersionTrackerTable.putItem(existingMovie);
 
-    var movies = List.of(new SyncMoviesHandler.Movie("movie1", 1));
-    var body = objectMapper.writeValueAsString(new SyncMoviesHandler.SyncMoviesRequest(movies));
+    var movies = List.of(new Movie("movie1", 1));
+    var body = objectMapper.writeValueAsString(new SyncMoviesRequest(movies));
 
     // act
     var authHeader =
@@ -151,14 +175,27 @@ public class SyncMoviesHandlerIntegrationTest {
             .withHeaders(Map.of("Authorization", authHeader))
             .withBody(body)
             .build();
+    var result = service.syncMovies(new RequestContext(user), new SyncMoviesRequest(movies));
     var res = syncMoviesHandler.handleRequest(req, null);
 
+    var sharedRes =
+        apiHandler.handleRequest(
+            new APIGatewayProxyRequestEvent()
+                .withHttpMethod("POST")
+                .withResource("/syncmovies")
+                .withHeaders(Map.of("Authorization", authHeader))
+                .withBody(body),
+            null);
+
     // assert
+    assertThat(sharedRes.getStatusCode()).isEqualTo(200);
+    assertThat(objectMapper.readValue(sharedRes.getBody(), SyncMoviesResponse.class).moviesAdded())
+        .isZero();
     assertThat(res.getStatusCode()).isEqualTo(200);
 
-    var moviesAdded =
-        objectMapper.readValue(res.getBody(), SyncMoviesHandler.SyncMoviesResponse.class);
-    assertThat(moviesAdded.moviesAdded()).isEqualTo(0);
+    var moviesAdded = objectMapper.readValue(res.getBody(), SyncMoviesResponse.class);
+    assertThat(result.moviesAdded()).isZero();
+    assertThat(moviesAdded.moviesAdded()).isZero();
 
     var items =
         immersionTrackerTable

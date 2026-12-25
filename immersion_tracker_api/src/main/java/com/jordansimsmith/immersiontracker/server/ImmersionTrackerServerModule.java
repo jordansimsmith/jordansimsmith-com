@@ -5,6 +5,10 @@ import com.jordansimsmith.immersiontracker.client.FindShowsResponse;
 import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
 import com.jordansimsmith.immersiontracker.client.SyncEpisodesRequest;
 import com.jordansimsmith.immersiontracker.client.SyncEpisodesResponse;
+import com.jordansimsmith.immersiontracker.client.SyncMoviesRequest;
+import com.jordansimsmith.immersiontracker.client.SyncMoviesResponse;
+import com.jordansimsmith.immersiontracker.client.SyncYoutubeRequest;
+import com.jordansimsmith.immersiontracker.client.SyncYoutubeResponse;
 import com.jordansimsmith.immersiontracker.client.UpdateShowRequest;
 import com.jordansimsmith.immersiontracker.client.UpdateShowResponse;
 import com.jordansimsmith.service.RequestContext;
@@ -20,9 +24,15 @@ public class ImmersionTrackerServerModule {
   @Provides
   @Singleton
   public ImmersionTrackerService immersionTrackerService(
-      DynamoDbTable<ImmersionTrackerItem> table, Clock clock, TvdbClient tvdbClient) {
+      DynamoDbTable<ImmersionTrackerItem> table,
+      Clock clock,
+      TvdbClient tvdbClient,
+      TmdbClient tmdbClient,
+      YoutubeClient youtubeClient) {
     var findShows = new FindShowsService(table);
     var syncEpisodes = new SyncEpisodesService(table, clock);
+    var syncMovies = new SyncMoviesService(table, clock, tmdbClient);
+    var syncYoutube = new SyncYoutubeService(table, clock, youtubeClient);
     var updateShow = new UpdateShowService(table, tvdbClient);
     return new ImmersionTrackerService() {
       @Override
@@ -33,6 +43,16 @@ public class ImmersionTrackerServerModule {
       @Override
       public SyncEpisodesResponse syncEpisodes(RequestContext ctx, SyncEpisodesRequest request) {
         return syncEpisodes.syncEpisodes(ctx, request);
+      }
+
+      @Override
+      public SyncMoviesResponse syncMovies(RequestContext ctx, SyncMoviesRequest request) {
+        return syncMovies.syncMovies(ctx, request);
+      }
+
+      @Override
+      public SyncYoutubeResponse syncYoutube(RequestContext ctx, SyncYoutubeRequest request) {
+        return syncYoutube.syncYoutube(ctx, request);
       }
 
       @Override
