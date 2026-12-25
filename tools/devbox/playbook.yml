@@ -32,6 +32,7 @@
           - build-essential
           - chromium
           - curl
+          - gh
           - gnupg
           - nodejs
           - npm
