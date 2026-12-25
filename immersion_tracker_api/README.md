@@ -40,14 +40,16 @@ The immersion tracker API provides an authenticated backend for recording watche
 flowchart TD
   syncClient[Sync script and API clients] -->|"HTTPS Basic auth"| apiGateway[API Gateway REST API]
   apiGateway -->|"CUSTOM authorizer"| authLambda["auth_api_auth Lambda (shared)"]
-  apiGateway --> handlers[Handler Lambdas]
-  handlers --> ddb[DynamoDB immersion_tracker]
-  handlers --> secrets[Secrets Manager immersion_tracker_api]
-  handlers --> tvdb[TVDB API]
-  handlers --> tmdb[TMDB API]
-  handlers --> youtube[YouTube Data API]
-  handlers --> spotify[Spotify Web API]
+  apiGateway --> handler[ImmersionTrackerApiHandler Lambda]
+  handler --> ddb[DynamoDB immersion_tracker]
+  handler --> secrets[Secrets Manager immersion_tracker_api]
+  handler --> tvdb[TVDB API]
+  handler --> tmdb[TMDB API]
+  handler --> youtube[YouTube Data API]
+  handler --> spotify[Spotify Web API]
 ```
+
+The shared HTTP handler calls `ImmersionTrackerService` through its client interface. The server package owns persistence, progress calculations, and provider adapters.
 
 ### Primary workflow
 
@@ -55,24 +57,23 @@ flowchart TD
 sequenceDiagram
   participant script as sync_script
   participant gateway as api_gateway
-  participant sync as sync_handler
+  participant sync as tracker_service
   participant ddb as dynamodb
   participant tvdb as tvdb_api
-  participant progress as get_progress_handler
 
   script->>gateway: POST /sync (episodes)
-  gateway->>sync: invoke SyncEpisodesHandler
+  gateway->>sync: sync episodes
   sync->>ddb: create SHOW item if missing
   sync->>ddb: create EPISODE items when new
   script->>gateway: GET /shows
   script->>gateway: PUT /show (folder_name,tvdb_id)
-  gateway->>sync: invoke UpdateShowHandler
+  gateway->>sync: update show
   sync->>tvdb: fetch show metadata
   sync->>ddb: update SHOW tvdb fields
   script->>gateway: GET /progress
-  gateway->>progress: invoke GetProgressHandler
-  progress->>ddb: query all user items and aggregate
-  progress-->>script: consolidated progress response
+  gateway->>sync: get progress
+  sync->>ddb: query all user items and aggregate
+  sync-->>script: consolidated progress response
 ```
 
 ## Main technical decisions
@@ -112,7 +113,7 @@ sequenceDiagram
 - JSON field naming: snake_case for request and response fields
 - Versioning: no version segment in route paths
 - CORS: allows origin `https://immersion-tracker.jordansimsmith.com`, methods `GET,POST,PUT,OPTIONS`, headers `Authorization,Content-Type`
-- Success shape: handlers currently return `200` with JSON body
+- Success shape: routes return `200` with JSON body
 - Unauthorized shape: API Gateway returns `401` with `WWW-Authenticate: Basic` and payload:
 
 ```json
@@ -121,7 +122,7 @@ sequenceDiagram
 }
 ```
 
-- Error behavior: handlers do not define custom `400` or `404` responses; unhandled parsing, validation, and integration failures bubble as upstream API Gateway/Lambda errors.
+- Error behavior: malformed JSON and invalid request binding return `400`; unexpected validation and integration failures surface as upstream API Gateway/Lambda errors.
 
 ### Endpoint summary
 
@@ -314,7 +315,7 @@ Movie item:
 - `POST /syncspotify` backfilled siblings are stamped with the request-time `clock.now()` (not the Spotify `release_date`), so a backfill burst counts toward the request day's totals.
 - `POST /syncspotify` release-date filtering is inclusive (`<=`) and uses the lower-bound `LocalDate` parsed from `release_date_precision` (year/month values are treated as Jan 1 / 1st of month).
 - `PUT /show` requires an existing show record; otherwise the request fails.
-- `GetProgressHandler` uses `Pacific/Auckland` for day boundaries (`today`, daily activity windows, weekly trend periods).
+- Progress calculations use `Pacific/Auckland` for day boundaries (`today`, daily activity windows, weekly trend periods).
 - Episode duration in progress analytics uses show `tvdb_average_runtime` when present; otherwise fallback is 20 minutes.
 - `weekly_trend_percentage` is `null` until at least 14 days of history exist.
 - `youtube_channels` and `spotify_shows` are sorted by watch count descending, then by name when counts match.
@@ -351,13 +352,13 @@ Movie item:
 
 Provider base URL overrides (optional, production defaults are preserved when unset or blank):
 
-| Name                                          | Scope                            | Required | Purpose                                    | Default behavior                           |
-| --------------------------------------------- | -------------------------------- | -------- | ------------------------------------------ | ------------------------------------------ |
-| `IMMERSION_TRACKER_TVDB_BASE_URL`             | provider-calling Lambda handlers | no       | TVDB origin for `HttpTvdbClient`           | defaults to `https://api4.thetvdb.com`     |
-| `IMMERSION_TRACKER_TMDB_BASE_URL`             | `sync_movies_handler` Lambda     | no       | TMDB origin for `HttpTmdbClient`           | defaults to `https://api.themoviedb.org`   |
-| `IMMERSION_TRACKER_YOUTUBE_BASE_URL`          | provider-calling Lambda handlers | no       | YouTube origin for `HttpYoutubeClient`     | defaults to `https://www.googleapis.com`   |
-| `IMMERSION_TRACKER_SPOTIFY_API_BASE_URL`      | `sync_spotify_handler` Lambda    | no       | Spotify API origin for episode fetch calls | defaults to `https://api.spotify.com`      |
-| `IMMERSION_TRACKER_SPOTIFY_ACCOUNTS_BASE_URL` | `sync_spotify_handler` Lambda    | no       | Spotify accounts origin for token exchange | defaults to `https://accounts.spotify.com` |
+| Name                                          | Scope             | Required | Purpose                                    | Default behavior                           |
+| --------------------------------------------- | ----------------- | -------- | ------------------------------------------ | ------------------------------------------ |
+| `IMMERSION_TRACKER_TVDB_BASE_URL`             | shared API Lambda | no       | TVDB origin for `HttpTvdbClient`           | defaults to `https://api4.thetvdb.com`     |
+| `IMMERSION_TRACKER_TMDB_BASE_URL`             | shared API Lambda | no       | TMDB origin for `HttpTmdbClient`           | defaults to `https://api.themoviedb.org`   |
+| `IMMERSION_TRACKER_YOUTUBE_BASE_URL`          | shared API Lambda | no       | YouTube origin for `HttpYoutubeClient`     | defaults to `https://www.googleapis.com`   |
+| `IMMERSION_TRACKER_SPOTIFY_API_BASE_URL`      | shared API Lambda | no       | Spotify API origin for episode fetch calls | defaults to `https://api.spotify.com`      |
+| `IMMERSION_TRACKER_SPOTIFY_ACCOUNTS_BASE_URL` | shared API Lambda | no       | Spotify accounts origin for token exchange | defaults to `https://accounts.spotify.com` |
 
 Local script and test variables:
 
@@ -384,23 +385,23 @@ Expected JSON for the `immersion_tracker_api` secret (third-party provider crede
 ## Performance envelope
 
 - The service is optimized for personal, interactive sync workloads rather than high-throughput multi-tenant traffic.
-- Sync handlers process each submitted item sequentially and perform external lookups inline, so request latency is sensitive to provider API latency and batch size.
+- Sync operations process each submitted item sequentially and perform external lookups inline, so request latency is sensitive to provider API latency and batch size.
 - Progress reads query the full user partition and compute aggregates in memory, so response time grows with total tracked history for that user.
 - No explicit numeric SLO or throughput target is currently defined in repository contracts.
 
 ## Testing and quality gates
 
 - Unit tests cover provider HTTP clients and response/validation behavior.
-- Integration tests cover each handler against DynamoDB test containers with fake provider clients.
+- Integration tests cover service operations against DynamoDB test containers with fake provider clients.
 - E2E tests execute the sync script against a LocalStack-backed API with internal TVDB/TMDB/YouTube/Spotify stub containers and verify user-facing flows.
 - E2E tests are deterministic and do not require outbound internet or real provider credentials.
 - Required service checks:
-  - `bazel build //immersion_tracker_api:all`
-  - `bazel test //immersion_tracker_api:all`
+  - `bazel build //immersion_tracker_api/...`
+  - `bazel test //immersion_tracker_api/...`
 
 ## Local development and smoke checks
 
-- Run the full service test suite: `bazel test //immersion_tracker_api:all`
+- Run the full service test suite: `bazel test //immersion_tracker_api/...`
 - Run E2E script coverage only: `bazel test //immersion_tracker_api:e2e-tests`
 - E2E uses internal mock provider hosts by default; no external API keys are required unless you intentionally override the test secret values.
 - Run script directly from workspace root:

@@ -6,14 +6,7 @@ load("//lib/localstack:defs.bzl", "localstack_image")
 
 HANDLERS = glob(["src/main/java/**/*Handler.java"])
 
-INTEGRATION_TESTS = glob(["src/test/java/**/*IntegrationTest.java"])
-
 E2E_TESTS = glob(["src/test/java/**/*E2ETest.java"])
-
-UNIT_TESTS = glob(
-    ["src/test/java/**/*Test.java"],
-    exclude = INTEGRATION_TESTS + E2E_TESTS,
-)
 
 java_library(
     name = "lib",
@@ -21,11 +14,15 @@ java_library(
         ["src/main/java/**/*.java"],
         exclude = HANDLERS,
     ),
+    visibility = ["//immersion_tracker_api/src/test/java/com/jordansimsmith/immersiontracker/server:__pkg__"],
     deps = [
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/dynamodb:lib",
         "//lib/http:lib",
         "//lib/json:lib",
         "//lib/secrets:lib",
+        "//lib/service",
         "//lib/time:lib",
         "//third_party/dagger",
         "@maven//:com_fasterxml_jackson_core_jackson_annotations",
@@ -38,176 +35,20 @@ java_library(
 )
 
 java_binary(
-    name = "get-progress-handler",
-    srcs = glob(["src/main/java/com/jordansimsmith/immersiontracker/GetProgressHandler.java"]),
+    name = "immersion-tracker-api-handler",
+    srcs = ["src/main/java/com/jordansimsmith/immersiontracker/ImmersionTrackerApiHandler.java"],
     create_executable = False,
-    resources = [
-        "src/main/resources/logback.xml",
-    ],
+    resources = ["src/main/resources/logback.xml"],
+    visibility = ["//immersion_tracker_api/src/test/java/com/jordansimsmith/immersiontracker/server:__pkg__"],
     deps = [
         ":lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
         "//lib/http:lib",
-        "//lib/time:lib",
+        "//lib/service",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_amazonaws_aws_lambda_java_core",
         "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_fasterxml_jackson_core_jackson_annotations",
-        "@maven//:com_fasterxml_jackson_core_jackson_databind",
-        "@maven//:com_google_code_findbugs_jsr305",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
-        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
-    ],
-)
-
-java_binary(
-    name = "get-shows-handler",
-    srcs = glob(["src/main/java/com/jordansimsmith/immersiontracker/GetShowsHandler.java"]),
-    create_executable = False,
-    resources = [
-        "src/main/resources/logback.xml",
-    ],
-    deps = [
-        ":lib",
-        "//lib/http:lib",
-        "//lib/time:lib",
-        "@maven//:ch_qos_logback_logback_classic",
-        "@maven//:ch_qos_logback_logback_core",
-        "@maven//:com_amazonaws_aws_lambda_java_core",
-        "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_fasterxml_jackson_core_jackson_annotations",
-        "@maven//:com_fasterxml_jackson_core_jackson_databind",
-        "@maven//:com_google_code_findbugs_jsr305",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
-        "@maven//:software_amazon_awssdk_dynamodb",
-        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
-    ],
-)
-
-java_binary(
-    name = "update-show-handler",
-    srcs = glob(["src/main/java/com/jordansimsmith/immersiontracker/UpdateShowHandler.java"]),
-    create_executable = False,
-    resources = [
-        "src/main/resources/logback.xml",
-    ],
-    deps = [
-        ":lib",
-        "//lib/http:lib",
-        "//lib/time:lib",
-        "@maven//:ch_qos_logback_logback_classic",
-        "@maven//:ch_qos_logback_logback_core",
-        "@maven//:com_amazonaws_aws_lambda_java_core",
-        "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_fasterxml_jackson_core_jackson_annotations",
-        "@maven//:com_fasterxml_jackson_core_jackson_databind",
-        "@maven//:com_google_code_findbugs_jsr305",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
-        "@maven//:software_amazon_awssdk_dynamodb",
-        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
-    ],
-)
-
-java_binary(
-    name = "sync-episodes-handler",
-    srcs = glob(["src/main/java/com/jordansimsmith/immersiontracker/SyncEpisodesHandler.java"]),
-    create_executable = False,
-    resources = [
-        "src/main/resources/logback.xml",
-    ],
-    deps = [
-        ":lib",
-        "//lib/http:lib",
-        "//lib/time:lib",
-        "@maven//:ch_qos_logback_logback_classic",
-        "@maven//:ch_qos_logback_logback_core",
-        "@maven//:com_amazonaws_aws_lambda_java_core",
-        "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_fasterxml_jackson_core_jackson_annotations",
-        "@maven//:com_fasterxml_jackson_core_jackson_databind",
-        "@maven//:com_google_code_findbugs_jsr305",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
-        "@maven//:software_amazon_awssdk_dynamodb",
-        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
-    ],
-)
-
-java_binary(
-    name = "sync-youtube-handler",
-    srcs = glob(["src/main/java/com/jordansimsmith/immersiontracker/SyncYoutubeHandler.java"]),
-    create_executable = False,
-    resources = [
-        "src/main/resources/logback.xml",
-    ],
-    deps = [
-        ":lib",
-        "//lib/http:lib",
-        "//lib/time:lib",
-        "@maven//:ch_qos_logback_logback_classic",
-        "@maven//:ch_qos_logback_logback_core",
-        "@maven//:com_amazonaws_aws_lambda_java_core",
-        "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_fasterxml_jackson_core_jackson_annotations",
-        "@maven//:com_fasterxml_jackson_core_jackson_databind",
-        "@maven//:com_google_code_findbugs_jsr305",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
-        "@maven//:software_amazon_awssdk_dynamodb",
-        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
-    ],
-)
-
-java_binary(
-    name = "sync-spotify-handler",
-    srcs = glob(["src/main/java/com/jordansimsmith/immersiontracker/SyncSpotifyHandler.java"]),
-    create_executable = False,
-    resources = [
-        "src/main/resources/logback.xml",
-    ],
-    deps = [
-        ":lib",
-        "//lib/http:lib",
-        "//lib/time:lib",
-        "@maven//:ch_qos_logback_logback_classic",
-        "@maven//:ch_qos_logback_logback_core",
-        "@maven//:com_amazonaws_aws_lambda_java_core",
-        "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_fasterxml_jackson_core_jackson_annotations",
-        "@maven//:com_fasterxml_jackson_core_jackson_databind",
-        "@maven//:com_google_code_findbugs_jsr305",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
-        "@maven//:software_amazon_awssdk_dynamodb",
-        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
-    ],
-)
-
-java_binary(
-    name = "sync-movies-handler",
-    srcs = glob(["src/main/java/com/jordansimsmith/immersiontracker/SyncMoviesHandler.java"]),
-    create_executable = False,
-    resources = [
-        "src/main/resources/logback.xml",
-    ],
-    deps = [
-        ":lib",
-        "//lib/http:lib",
-        "//lib/time:lib",
-        "@maven//:ch_qos_logback_logback_classic",
-        "@maven//:ch_qos_logback_logback_core",
-        "@maven//:com_amazonaws_aws_lambda_java_core",
-        "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_fasterxml_jackson_core_jackson_annotations",
-        "@maven//:com_fasterxml_jackson_core_jackson_databind",
-        "@maven//:com_google_code_findbugs_jsr305",
-        "@maven//:com_google_guava_guava",
-        "@maven//:org_slf4j_slf4j_api",
-        "@maven//:software_amazon_awssdk_dynamodb",
-        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
     ],
 )
 
@@ -261,7 +102,7 @@ java_library(
     testonly = True,
     srcs = glob(
         ["src/test/java/**/*.java"],
-        exclude = INTEGRATION_TESTS + E2E_TESTS + UNIT_TESTS,
+        exclude = E2E_TESTS,
     ),
     data = [
         ":immersion-tracker-spotify-accounts-stub-load",
@@ -273,92 +114,16 @@ java_library(
     ],
     resources = ["src/test/resources/test.properties"],
     deps = [
-        ":lib",
-        "//lib/dynamodb:test-lib",
-        "//lib/http:lib",
         "//lib/http:test-lib",
-        "//lib/json:lib",
         "//lib/localstack:lib",
-        "//lib/secrets:test-lib",
-        "//lib/testcontainers:test-lib",
-        "//lib/time:test-lib",
-        "//third_party/dagger",
-        "@maven//:com_fasterxml_jackson_core_jackson_databind",
-        "@maven//:com_google_guava_guava",
         "@maven//:org_testcontainers_testcontainers",
-        "@maven//:software_amazon_awssdk_dynamodb",
-        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
-    ],
-)
-
-java_test_suite(
-    name = "unit-tests",
-    size = "small",
-    srcs = UNIT_TESTS,
-    runner = "junit5",
-    test_suffixes = ["Test.java"],
-    runtime_deps = JUNIT5_DEPS,
-    deps = [
-        ":lib",
-        ":test-lib",
-        "//lib/secrets:lib",
-        "//lib/secrets:test-lib",
-        "@maven//:com_fasterxml_jackson_core_jackson_databind",
-        "@maven//:org_assertj_assertj_core",
-        "@maven//:org_junit_jupiter_junit_jupiter_api",
-        "@maven//:org_mockito_mockito_core",
-    ],
-)
-
-java_test_suite(
-    name = "integration-tests",
-    size = "medium",
-    srcs = INTEGRATION_TESTS,
-    env = {
-        "AWS_ACCESS_KEY_ID": "fake",
-        "AWS_SECRET_ACCESS_KEY": "fake",
-        "AWS_REGION": "ap-southeast-2",
-    },
-    runner = "junit5",
-    test_suffixes = ["IntegrationTest.java"],
-    runtime_deps = JUNIT5_DEPS,
-    deps = [
-        ":get-progress-handler",
-        ":get-shows-handler",
-        ":lib",
-        ":sync-episodes-handler",
-        ":sync-movies-handler",
-        ":sync-spotify-handler",
-        ":sync-youtube-handler",
-        ":test-lib",
-        ":update-show-handler",
-        "//lib/dynamodb:test-lib",
-        "//lib/http:lib",
-        "//lib/json:lib",
-        "//lib/secrets:test-lib",
-        "//lib/testcontainers:test-lib",
-        "//lib/time:test-lib",
-        "@maven//:com_amazonaws_aws_lambda_java_core",
-        "@maven//:com_amazonaws_aws_lambda_java_events",
-        "@maven//:com_fasterxml_jackson_core_jackson_databind",
-        "@maven//:org_assertj_assertj_core",
-        "@maven//:org_junit_jupiter_junit_jupiter_api",
-        "@maven//:org_testcontainers_junit_jupiter",
-        "@maven//:software_amazon_awssdk_dynamodb",
-        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
     ],
 )
 
 localstack_image(
     name = "local",
     handler_jars = [
-        ":get-progress-handler_deploy.jar",
-        ":get-shows-handler_deploy.jar",
-        ":sync-episodes-handler_deploy.jar",
-        ":sync-movies-handler_deploy.jar",
-        ":sync-spotify-handler_deploy.jar",
-        ":sync-youtube-handler_deploy.jar",
-        ":update-show-handler_deploy.jar",
+        ":immersion-tracker-api-handler_deploy.jar",
     ],
     init_resources = "src/test/resources/init_resources.py",
     repo_tag = "bazel/immersion-tracker-local:latest",
@@ -422,7 +187,10 @@ java_test_suite(
     deps = [
         ":lib",
         ":test-lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
         "//lib/dynamodb:test-lib",
+        "//lib/service",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_google_guava_guava",

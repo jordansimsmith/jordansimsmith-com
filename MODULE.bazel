@@ -135,7 +135,7 @@ use_repo(oci, "localstack", "localstack_linux_amd64", "localstack_linux_arm64")
 use_repo(oci, "temurin21jre", "temurin21jre_linux_amd64", "temurin21jre_linux_arm64_v8")
 use_repo(oci, "lambda_python312", "lambda_python312_linux_amd64")
 
-bazel_dep(name = "aspect_rules_lint", version = "2.5.0")
+bazel_dep(name = "aspect_rules_lint", version = "2.9.1")
 
 bazel_dep(
     name = "buildifier_prebuilt",

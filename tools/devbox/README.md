@@ -1,6 +1,6 @@
 # Devbox setup
 
-This directory provisions a Debian 13 development box for this repository. It installs Bazelisk, the AWS CLI, Node.js, pinned Corepack, pnpm and Playwright, Chromium, the native build toolchain, pinned Docker packages, and Docker access for the developer account.
+This directory provisions a Debian 13 development box for this repository. It installs Bazelisk, the AWS CLI, GitHub CLI, Node.js, pinned Corepack, pnpm and Playwright, Chromium, the native build toolchain, pinned Docker packages, and Docker access for the developer account.
 
 ## Setup
 
@@ -19,6 +19,7 @@ docker run --rm hello-world
 pip --version
 terraform --version
 aws --version
+gh --version
 pnpm --version
 chromium --version
 playwright --version
