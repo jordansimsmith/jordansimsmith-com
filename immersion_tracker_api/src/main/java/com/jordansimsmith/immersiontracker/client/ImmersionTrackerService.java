@@ -17,4 +17,7 @@ public interface ImmersionTrackerService {
 
   SyncYoutubeResponse syncYoutube(RequestContext ctx, SyncYoutubeRequest request)
       throws ServiceException;
+
+  SyncSpotifyResponse syncSpotify(RequestContext ctx, SyncSpotifyRequest request)
+      throws ServiceException;
 }

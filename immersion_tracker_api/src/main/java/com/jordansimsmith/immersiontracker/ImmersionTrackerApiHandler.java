@@ -8,6 +8,7 @@ import com.jordansimsmith.http.HttpHandler;
 import com.jordansimsmith.immersiontracker.client.FindShowsRequest;
 import com.jordansimsmith.immersiontracker.client.SyncEpisodesRequest;
 import com.jordansimsmith.immersiontracker.client.SyncMoviesRequest;
+import com.jordansimsmith.immersiontracker.client.SyncSpotifyRequest;
 import com.jordansimsmith.immersiontracker.client.SyncYoutubeRequest;
 import com.jordansimsmith.immersiontracker.client.UpdateShowRequest;
 
@@ -46,6 +47,11 @@ public class ImmersionTrackerApiHandler
                 "/syncyoutube",
                 SyncYoutubeRequest.class,
                 factory.immersionTrackerService()::syncYoutube,
+                200)
+            .post(
+                "/syncspotify",
+                SyncSpotifyRequest.class,
+                factory.immersionTrackerService()::syncSpotify,
                 200)
             .build();
   }

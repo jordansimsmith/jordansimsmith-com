@@ -2,17 +2,21 @@ package com.jordansimsmith.immersiontracker;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
+import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
+import com.jordansimsmith.immersiontracker.client.SyncSpotifyRequest;
+import com.jordansimsmith.immersiontracker.client.SyncSpotifyResponse;
 import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
+import com.jordansimsmith.immersiontracker.server.SpotifyClient;
+import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.time.FakeClock;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -33,6 +37,8 @@ public class SyncSpotifyHandlerIntegrationTest {
   private FakeSpotifyClient fakeSpotifyClient;
 
   private SyncSpotifyHandler syncSpotifyHandler;
+  private ImmersionTrackerApiHandler apiHandler;
+  private ImmersionTrackerService service;
 
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
 
@@ -55,6 +61,8 @@ public class SyncSpotifyHandlerIntegrationTest {
     DynamoDbUtils.reset(factory.dynamoDbClient());
 
     syncSpotifyHandler = new SyncSpotifyHandler(factory);
+    apiHandler = new ImmersionTrackerApiHandler(factory);
+    service = factory.immersionTrackerService();
   }
 
   @Test
@@ -80,17 +88,13 @@ public class SyncSpotifyHandlerIntegrationTest {
         Duration.ofMinutes(30).plusSeconds(15),
         LocalDate.of(2022, 1, 1));
 
-    var body = sendRequest(user, List.of("4qjerzMw8jfD30VOG0tjpK", "anotherEpisodeId"), false);
+    var body = new SyncSpotifyRequest(List.of("4qjerzMw8jfD30VOG0tjpK", "anotherEpisodeId"), false);
 
     // act
-    var res = syncSpotifyHandler.handleRequest(body, null);
+    var episodesAdded = service.syncSpotify(new RequestContext(user), body);
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-    assertThat(res.getHeaders()).containsEntry("Content-Type", "application/json; charset=utf-8");
 
-    var episodesAdded =
-        objectMapper.readValue(res.getBody(), SyncSpotifyHandler.SyncSpotifyResponse.class);
     assertThat(episodesAdded.episodesAdded()).isEqualTo(2);
 
     var items = queryUserItems(user);
@@ -155,16 +159,13 @@ public class SyncSpotifyHandlerIntegrationTest {
             Instant.EPOCH);
     immersionTrackerTable.putItem(existingEpisode);
 
-    var body = sendRequest(user, List.of("4qjerzMw8jfD30VOG0tjpK"), false);
+    var body = new SyncSpotifyRequest(List.of("4qjerzMw8jfD30VOG0tjpK"), false);
 
     // act
-    var res = syncSpotifyHandler.handleRequest(body, null);
+    var episodesAdded = service.syncSpotify(new RequestContext(user), body);
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
 
-    var episodesAdded =
-        objectMapper.readValue(res.getBody(), SyncSpotifyHandler.SyncSpotifyResponse.class);
     assertThat(episodesAdded.episodesAdded()).isEqualTo(0);
 
     var items = queryUserItems(user);
@@ -195,16 +196,13 @@ public class SyncSpotifyHandlerIntegrationTest {
         Duration.ofMinutes(25).plusSeconds(20),
         LocalDate.of(2021, 4, 4));
 
-    var body = sendRequest(user, List.of("episode1", "episode2"), false);
+    var body = new SyncSpotifyRequest(List.of("episode1", "episode2"), false);
 
     // act
-    var res = syncSpotifyHandler.handleRequest(body, null);
+    var episodesAdded = service.syncSpotify(new RequestContext(user), body);
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
 
-    var episodesAdded =
-        objectMapper.readValue(res.getBody(), SyncSpotifyHandler.SyncSpotifyResponse.class);
     assertThat(episodesAdded.episodesAdded()).isEqualTo(2);
 
     var items = queryUserItems(user);
@@ -262,16 +260,13 @@ public class SyncSpotifyHandlerIntegrationTest {
             new SpotifyClient.Episode(
                 "siblingEpisode1", "Episode 1", Duration.ofMinutes(8), LocalDate.of(2021, 3, 21))));
 
-    var body = sendRequest(user, List.of("targetEpisodeId"), true);
+    var body = new SyncSpotifyRequest(List.of("targetEpisodeId"), true);
 
     // act
-    var res = syncSpotifyHandler.handleRequest(body, null);
+    var episodesAdded = service.syncSpotify(new RequestContext(user), body);
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
 
-    var episodesAdded =
-        objectMapper.readValue(res.getBody(), SyncSpotifyHandler.SyncSpotifyResponse.class);
     assertThat(episodesAdded.episodesAdded()).isEqualTo(3);
 
     var items = queryUserItems(user);
@@ -327,14 +322,12 @@ public class SyncSpotifyHandlerIntegrationTest {
             Instant.EPOCH);
     immersionTrackerTable.putItem(existingSibling);
 
-    var body = sendRequest(user, List.of("targetEpisodeId"), true);
+    var body = new SyncSpotifyRequest(List.of("targetEpisodeId"), true);
 
     // act
-    var res = syncSpotifyHandler.handleRequest(body, null);
+    var episodesAdded = service.syncSpotify(new RequestContext(user), body);
 
     // assert
-    var episodesAdded =
-        objectMapper.readValue(res.getBody(), SyncSpotifyHandler.SyncSpotifyResponse.class);
     assertThat(episodesAdded.episodesAdded()).isEqualTo(1);
 
     var items = queryUserItems(user);
@@ -385,14 +378,12 @@ public class SyncSpotifyHandlerIntegrationTest {
             new SpotifyClient.Episode(
                 "showBEp1", "B1", Duration.ofMinutes(15), LocalDate.of(2022, 5, 1))));
 
-    var body = sendRequest(user, List.of("showAEp2", "showBEp1"), true);
+    var body = new SyncSpotifyRequest(List.of("showAEp2", "showBEp1"), true);
 
     // act
-    var res = syncSpotifyHandler.handleRequest(body, null);
+    var episodesAdded = service.syncSpotify(new RequestContext(user), body);
 
     // assert
-    var episodesAdded =
-        objectMapper.readValue(res.getBody(), SyncSpotifyHandler.SyncSpotifyResponse.class);
     assertThat(episodesAdded.episodesAdded()).isEqualTo(3);
 
     var items = queryUserItems(user);
@@ -425,14 +416,12 @@ public class SyncSpotifyHandlerIntegrationTest {
             new SpotifyClient.Episode(
                 "yearEpisode", "Year", Duration.ofMinutes(8), LocalDate.of(2019, 1, 1))));
 
-    var body = sendRequest(user, List.of("targetEpisodeId"), true);
+    var body = new SyncSpotifyRequest(List.of("targetEpisodeId"), true);
 
     // act
-    var res = syncSpotifyHandler.handleRequest(body, null);
+    var episodesAdded = service.syncSpotify(new RequestContext(user), body);
 
     // assert
-    var episodesAdded =
-        objectMapper.readValue(res.getBody(), SyncSpotifyHandler.SyncSpotifyResponse.class);
     assertThat(episodesAdded.episodesAdded()).isEqualTo(3);
 
     var items = queryUserItems(user);
@@ -462,14 +451,12 @@ public class SyncSpotifyHandlerIntegrationTest {
             new SpotifyClient.Episode(
                 "siblingEpisode", "Episode 1", Duration.ofMinutes(8), LocalDate.of(2021, 3, 21))));
 
-    var body = sendRequest(user, List.of("targetEpisodeId"), false);
+    var body = new SyncSpotifyRequest(List.of("targetEpisodeId"), false);
 
     // act
-    var res = syncSpotifyHandler.handleRequest(body, null);
+    var episodesAdded = service.syncSpotify(new RequestContext(user), body);
 
     // assert
-    var episodesAdded =
-        objectMapper.readValue(res.getBody(), SyncSpotifyHandler.SyncSpotifyResponse.class);
     assertThat(episodesAdded.episodesAdded()).isEqualTo(1);
 
     var items = queryUserItems(user);
@@ -477,19 +464,55 @@ public class SyncSpotifyHandlerIntegrationTest {
         .containsExactly("targetEpisodeId");
   }
 
-  private APIGatewayV2HTTPEvent sendRequest(String user, List<String> episodeIds, boolean backfill)
-      throws Exception {
-    var body =
-        objectMapper.writeValueAsString(
-            new SyncSpotifyHandler.SyncSpotifyRequest(episodeIds, backfill));
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    return APIGatewayV2HTTPEvent.builder()
-        .withHeaders(Map.of("Authorization", authHeader))
-        .withBody(body)
-        .build();
+  @Test
+  void handleRequestShouldSupportOmittedBackfillAndRejectMalformedJson() throws Exception {
+    // arrange
+    fakeSpotifyClient.setEpisodeDetails(
+        "target",
+        "Target",
+        "show",
+        "Show",
+        "image",
+        Duration.ofMinutes(10),
+        LocalDate.of(2021, 3, 28));
+    fakeSpotifyClient.setShowEpisodes(
+        "show",
+        List.of(
+            new SpotifyClient.Episode(
+                "sibling", "Sibling", Duration.ofMinutes(8), LocalDate.of(2021, 3, 21))));
+    var headers = Map.of("Authorization", "Basic YWxpY2U6cGFzc3dvcmQ=");
+    var body = "{\"episode_ids\":[\"target\"]}";
+    var event =
+        new APIGatewayProxyRequestEvent()
+            .withHttpMethod("POST")
+            .withResource("/syncspotify")
+            .withHeaders(headers)
+            .withBody(body);
+    var legacy = APIGatewayV2HTTPEvent.builder().withHeaders(headers).withBody(body).build();
+
+    // act
+    var response = apiHandler.handleRequest(event, null);
+    var legacyResponse = syncSpotifyHandler.handleRequest(legacy, null);
+    event.setBody("{");
+    var malformed = apiHandler.handleRequest(event, null);
+
+    // assert
+    assertThat(response.getStatusCode()).isEqualTo(200);
+    assertThat(
+            objectMapper.readValue(response.getBody(), SyncSpotifyResponse.class).episodesAdded())
+        .isEqualTo(1);
+    assertThat(legacyResponse.getStatusCode()).isEqualTo(200);
+    assertThat(
+            objectMapper
+                .readValue(legacyResponse.getBody(), SyncSpotifyResponse.class)
+                .episodesAdded())
+        .isZero();
+    assertThat(malformed.getStatusCode()).isEqualTo(400);
+    assertThat(
+            queryUserItems("alice").stream()
+                .map(ImmersionTrackerItem::getSpotifyEpisodeId)
+                .filter(id -> id != null))
+        .containsExactly("target");
   }
 
   private List<ImmersionTrackerItem> queryUserItems(String user) {

@@ -91,12 +91,6 @@ lambdas = {
             "IMMERSION_TRACKER_TVDB_BASE_URL",
             "IMMERSION_TRACKER_TMDB_BASE_URL",
             "IMMERSION_TRACKER_YOUTUBE_BASE_URL",
-        ],
-    },
-    "sync_spotify_handler": {
-        "handler": "com.jordansimsmith.immersiontracker.SyncSpotifyHandler",
-        "zip_file": "sync-spotify-handler_deploy.jar",
-        "provider_env_names": [
             "IMMERSION_TRACKER_SPOTIFY_ACCOUNTS_BASE_URL",
             "IMMERSION_TRACKER_SPOTIFY_API_BASE_URL",
         ],
@@ -110,7 +104,7 @@ endpoints = {
     "sync": {"method": "POST", "function": "immersion_tracker_api"},
     "syncmovies": {"method": "POST", "function": "immersion_tracker_api"},
     "syncyoutube": {"method": "POST", "function": "immersion_tracker_api"},
-    "syncspotify": {"method": "POST", "function": "sync_spotify_handler"},
+    "syncspotify": {"method": "POST", "function": "immersion_tracker_api"},
 }
 
 provider_env_values = {

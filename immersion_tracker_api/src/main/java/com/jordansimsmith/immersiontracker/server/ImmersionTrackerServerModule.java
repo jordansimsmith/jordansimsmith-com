@@ -7,6 +7,8 @@ import com.jordansimsmith.immersiontracker.client.SyncEpisodesRequest;
 import com.jordansimsmith.immersiontracker.client.SyncEpisodesResponse;
 import com.jordansimsmith.immersiontracker.client.SyncMoviesRequest;
 import com.jordansimsmith.immersiontracker.client.SyncMoviesResponse;
+import com.jordansimsmith.immersiontracker.client.SyncSpotifyRequest;
+import com.jordansimsmith.immersiontracker.client.SyncSpotifyResponse;
 import com.jordansimsmith.immersiontracker.client.SyncYoutubeRequest;
 import com.jordansimsmith.immersiontracker.client.SyncYoutubeResponse;
 import com.jordansimsmith.immersiontracker.client.UpdateShowRequest;
@@ -28,11 +30,13 @@ public class ImmersionTrackerServerModule {
       Clock clock,
       TvdbClient tvdbClient,
       TmdbClient tmdbClient,
-      YoutubeClient youtubeClient) {
+      YoutubeClient youtubeClient,
+      SpotifyClient spotifyClient) {
     var findShows = new FindShowsService(table);
     var syncEpisodes = new SyncEpisodesService(table, clock);
     var syncMovies = new SyncMoviesService(table, clock, tmdbClient);
     var syncYoutube = new SyncYoutubeService(table, clock, youtubeClient);
+    var syncSpotify = new SyncSpotifyService(table, clock, spotifyClient);
     var updateShow = new UpdateShowService(table, tvdbClient);
     return new ImmersionTrackerService() {
       @Override
@@ -53,6 +57,11 @@ public class ImmersionTrackerServerModule {
       @Override
       public SyncYoutubeResponse syncYoutube(RequestContext ctx, SyncYoutubeRequest request) {
         return syncYoutube.syncYoutube(ctx, request);
+      }
+
+      @Override
+      public SyncSpotifyResponse syncSpotify(RequestContext ctx, SyncSpotifyRequest request) {
+        return syncSpotify.syncSpotify(ctx, request);
       }
 
       @Override
