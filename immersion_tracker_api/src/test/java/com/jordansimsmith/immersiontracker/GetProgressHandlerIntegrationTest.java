@@ -3,17 +3,21 @@ package com.jordansimsmith.immersiontracker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
+import com.jordansimsmith.immersiontracker.client.GetProgressRequest;
+import com.jordansimsmith.immersiontracker.client.GetProgressResponse;
+import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
 import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
+import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.time.FakeClock;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.Base64;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +33,8 @@ public class GetProgressHandlerIntegrationTest {
   private DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;
 
   private GetProgressHandler getProgressHandler;
+  private ImmersionTrackerApiHandler apiHandler;
+  private ImmersionTrackerService service;
 
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
 
@@ -50,6 +56,8 @@ public class GetProgressHandlerIntegrationTest {
     DynamoDbUtils.reset(factory.dynamoDbClient());
 
     getProgressHandler = new GetProgressHandler(factory);
+    apiHandler = new ImmersionTrackerApiHandler(factory);
+    service = factory.immersionTrackerService();
   }
 
   @Test
@@ -57,7 +65,7 @@ public class GetProgressHandlerIntegrationTest {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.ofEpochMilli(100_000_000));
-    var now = fakeClock.now().atZone(GetProgressHandler.ZONE_ID).toInstant();
+    var now = fakeClock.now().atZone(ZoneId.of("Pacific/Auckland")).toInstant();
     var episode1 = ImmersionTrackerItem.createEpisode(user, "show1", "episode1", Instant.EPOCH);
     var episode2 = ImmersionTrackerItem.createEpisode(user, "show2", "episode2", now);
     var episode3 = ImmersionTrackerItem.createEpisode(user, "show3", "episode1", now);
@@ -79,20 +87,10 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(show3);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-    assertThat(res.getHeaders()).containsEntry("Content-Type", "application/json; charset=utf-8");
 
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
     assertThat(progress).isNotNull();
     assertThat(progress.totalEpisodesWatched()).isEqualTo(3);
     assertThat(progress.totalHoursWatched()).isEqualTo(1);
@@ -128,17 +126,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(show);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
     assertThat(progress.totalEpisodesWatched()).isEqualTo(3);
     assertThat(progress.totalHoursWatched()).isEqualTo(2); // 3 * 45 minutes = 135 -> 2 hours
     var today =
@@ -153,7 +143,7 @@ public class GetProgressHandlerIntegrationTest {
   void handleRequestShouldReturnUnknownShow() throws Exception {
     // arrange
     var user = "alice";
-    var now = fakeClock.now().atZone(GetProgressHandler.ZONE_ID).toInstant();
+    var now = fakeClock.now().atZone(ZoneId.of("Pacific/Auckland")).toInstant();
     var episode1 = ImmersionTrackerItem.createEpisode(user, "show1", "episode1", now);
     var episode2 = ImmersionTrackerItem.createEpisode(user, "show1", "episode2", now);
     var episode3 = ImmersionTrackerItem.createEpisode(user, "show3", "episode1", now);
@@ -167,20 +157,10 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(show1);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-    assertThat(res.getHeaders()).containsEntry("Content-Type", "application/json; charset=utf-8");
 
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
     assertThat(progress).isNotNull();
     var shows = progress.shows();
     assertThat(shows).hasSize(2);
@@ -217,17 +197,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(episode4);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
     // 2 episodes in last 7 days vs 1 per week average = 100% increase
     assertThat(progress.weeklyTrendPercentage()).isEqualTo(100.0);
   }
@@ -257,17 +229,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(episode4);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
     // 0 episodes in last 7 days vs 2 per week average = -100% decrease
     assertThat(progress.weeklyTrendPercentage()).isEqualTo(-100.0);
   }
@@ -297,19 +261,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(youtubeVideo2);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     // Episodes: 2 * 20 minutes = 40 minutes
     // YouTube: 10 + 30 = 40 minutes
@@ -355,17 +309,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(recentYoutubeVideo);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     // Total minutes: 3 episodes * 20 + 1 YouTube * 30 = 90 minutes
     // Average per week over 28 days: 90 / 28 * 7 = 22.5 minutes/week
@@ -419,17 +365,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(recentVideo2);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     // Total minutes: 100 minutes YouTube
     // Average per week over 21 days: 100 / 21 * 7 = 33.33 minutes/week
@@ -481,19 +419,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(channel3);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     var channels = progress.youtubeChannels();
     assertThat(channels).hasSize(3);
@@ -532,19 +460,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(channel2);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     var channels = progress.youtubeChannels();
     assertThat(channels).hasSize(2);
@@ -561,7 +479,7 @@ public class GetProgressHandlerIntegrationTest {
     fakeClock.setTime(Instant.parse("2024-01-07T12:00:00Z"));
     var now = fakeClock.now();
     var todayStart =
-        now.atZone(GetProgressHandler.ZONE_ID).truncatedTo(ChronoUnit.DAYS).toInstant();
+        now.atZone(ZoneId.of("Pacific/Auckland")).truncatedTo(ChronoUnit.DAYS).toInstant();
 
     // 6 days ago: 1 episode (20 minutes)
     var sixDaysAgo = todayStart.minus(6, ChronoUnit.DAYS).plus(6, ChronoUnit.HOURS);
@@ -609,19 +527,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(video3);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     var dailyActivity = progress.dailyActivity();
     assertThat(dailyActivity).hasSize(7);
@@ -666,19 +574,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(spotifyEpisode2);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     // Episodes: 2 * 20 minutes = 40 minutes
     // Spotify: 15 + 45 = 60 minutes
@@ -724,17 +622,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(recentSpotifyEpisode);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     // Total minutes: 3 episodes * 20 + 1 Spotify * 30 = 90 minutes
     // Average per week over 28 days: 90 / 28 * 7 = 22.5 minutes/week
@@ -788,17 +678,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(recentEpisode2);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     // Total minutes: 100 minutes Spotify
     // Average per week over 21 days: 100 / 21 * 7 = 33.33 minutes/week
@@ -850,19 +732,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(show3);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     var shows = progress.spotifyShows();
     assertThat(shows).hasSize(3);
@@ -901,19 +773,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(show2);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     var shows = progress.spotifyShows();
     assertThat(shows).hasSize(2);
@@ -930,7 +792,7 @@ public class GetProgressHandlerIntegrationTest {
     fakeClock.setTime(Instant.parse("2024-01-07T12:00:00Z"));
     var now = fakeClock.now();
     var todayStart =
-        now.atZone(GetProgressHandler.ZONE_ID).truncatedTo(ChronoUnit.DAYS).toInstant();
+        now.atZone(ZoneId.of("Pacific/Auckland")).truncatedTo(ChronoUnit.DAYS).toInstant();
 
     // 3 days ago: 1 episode + 1 Spotify episode (20 + 30 = 50 minutes)
     var threeDaysAgo = todayStart.minus(3, ChronoUnit.DAYS).plus(18, ChronoUnit.HOURS);
@@ -969,19 +831,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(spotifyEpisode3);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     var dailyActivity = progress.dailyActivity();
     assertThat(dailyActivity).hasSize(7);
@@ -1011,19 +863,9 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(movie2);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
 
     // Movies: 120 + 30 minutes = 150 minutes = 2 hours (rounded down)
     assertThat(progress.totalHoursWatched()).isEqualTo(2);
@@ -1033,7 +875,7 @@ public class GetProgressHandlerIntegrationTest {
     var movies = progress.movies();
     assertThat(movies).hasSize(2);
     assertThat(movies)
-        .extracting(GetProgressHandler.Movie::name)
+        .extracting(GetProgressResponse.Movie::name)
         .containsExactly("Another Movie", "My Movie");
   }
 
@@ -1056,19 +898,55 @@ public class GetProgressHandlerIntegrationTest {
     immersionTrackerTable.putItem(movie);
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
-    var res = getProgressHandler.handleRequest(req, null);
+    var progress = service.getProgress(new RequestContext(user), new GetProgressRequest());
 
     // assert
-    assertThat(res.getStatusCode()).isEqualTo(200);
-    var progress =
-        objectMapper.readValue(res.getBody(), GetProgressHandler.GetProgressResponse.class);
     assertThat(progress.movies())
-        .containsExactly(new GetProgressHandler.Movie("legacy_movie", null, null));
+        .containsExactly(new GetProgressResponse.Movie("legacy_movie", null, null));
+  }
+
+  @Test
+  void handleRequestShouldReturnMatchingProgressWithNullableFields() throws Exception {
+    // arrange
+    immersionTrackerTable.putItem(
+        ImmersionTrackerItem.createEpisode("alice", "show", "episode", fakeClock.now()));
+    var headers = Map.of("Authorization", "Basic YWxpY2U6cGFzc3dvcmQ=");
+    var legacy = APIGatewayV2HTTPEvent.builder().withHeaders(headers).build();
+    var shared =
+        new APIGatewayProxyRequestEvent()
+            .withHeaders(headers)
+            .withHttpMethod("GET")
+            .withResource("/progress");
+
+    // act
+    var legacyResponse = getProgressHandler.handleRequest(legacy, null);
+    var sharedResponse = apiHandler.handleRequest(shared, null);
+
+    // assert
+    assertThat(legacyResponse.getStatusCode()).isEqualTo(200);
+    assertThat(sharedResponse.getStatusCode()).isEqualTo(200);
+    var json = objectMapper.readTree(sharedResponse.getBody());
+    assertThat(json).isEqualTo(objectMapper.readTree(legacyResponse.getBody()));
+    assertThat(json.get("weekly_trend_percentage").isNull()).isTrue();
+    assertThat(json.get("shows").get(0).get("show_id").isNull()).isTrue();
+  }
+
+  @Test
+  void getProgressShouldUseAucklandMidnightForToday() throws Exception {
+    // arrange
+    fakeClock.setTime(Instant.parse("2025-01-02T11:30:00Z"));
+    immersionTrackerTable.putItem(
+        ImmersionTrackerItem.createEpisode(
+            "alice", "show", "yesterday", Instant.parse("2025-01-02T10:59:59Z")));
+    immersionTrackerTable.putItem(
+        ImmersionTrackerItem.createEpisode(
+            "alice", "show", "today", Instant.parse("2025-01-02T11:00:01Z")));
+
+    // act
+    var progress = service.getProgress(new RequestContext("alice"), new GetProgressRequest());
+
+    // assert
+    assertThat(progress.totalEpisodesWatched()).isEqualTo(2);
+    assertThat(progress.episodesWatchedToday()).isEqualTo(1);
   }
 }

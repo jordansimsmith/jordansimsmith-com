@@ -79,11 +79,6 @@ iam_client.put_role_policy(
 )
 
 lambdas = {
-    "get_progress_handler": {
-        "handler": "com.jordansimsmith.immersiontracker.GetProgressHandler",
-        "zip_file": "get-progress-handler_deploy.jar",
-        "provider_env_names": [],
-    },
     "immersion_tracker_api": {
         "handler": "com.jordansimsmith.immersiontracker.ImmersionTrackerApiHandler",
         "zip_file": "immersion-tracker-api-handler_deploy.jar",
@@ -98,7 +93,7 @@ lambdas = {
 }
 
 endpoints = {
-    "progress": {"method": "GET", "function": "get_progress_handler"},
+    "progress": {"method": "GET", "function": "immersion_tracker_api"},
     "shows": {"method": "GET", "function": "immersion_tracker_api"},
     "show": {"method": "PUT", "function": "immersion_tracker_api"},
     "sync": {"method": "POST", "function": "immersion_tracker_api"},

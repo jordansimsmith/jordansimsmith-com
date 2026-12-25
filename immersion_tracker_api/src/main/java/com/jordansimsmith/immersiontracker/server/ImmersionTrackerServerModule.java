@@ -2,6 +2,8 @@ package com.jordansimsmith.immersiontracker.server;
 
 import com.jordansimsmith.immersiontracker.client.FindShowsRequest;
 import com.jordansimsmith.immersiontracker.client.FindShowsResponse;
+import com.jordansimsmith.immersiontracker.client.GetProgressRequest;
+import com.jordansimsmith.immersiontracker.client.GetProgressResponse;
 import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
 import com.jordansimsmith.immersiontracker.client.SyncEpisodesRequest;
 import com.jordansimsmith.immersiontracker.client.SyncEpisodesResponse;
@@ -32,6 +34,7 @@ public class ImmersionTrackerServerModule {
       TmdbClient tmdbClient,
       YoutubeClient youtubeClient,
       SpotifyClient spotifyClient) {
+    var getProgress = new GetProgressService(table, clock);
     var findShows = new FindShowsService(table);
     var syncEpisodes = new SyncEpisodesService(table, clock);
     var syncMovies = new SyncMoviesService(table, clock, tmdbClient);
@@ -39,6 +42,11 @@ public class ImmersionTrackerServerModule {
     var syncSpotify = new SyncSpotifyService(table, clock, spotifyClient);
     var updateShow = new UpdateShowService(table, tvdbClient);
     return new ImmersionTrackerService() {
+      @Override
+      public GetProgressResponse getProgress(RequestContext ctx, GetProgressRequest request) {
+        return getProgress.getProgress(ctx, request);
+      }
+
       @Override
       public FindShowsResponse findShows(RequestContext ctx, FindShowsRequest request) {
         return findShows.findShows(ctx, request);

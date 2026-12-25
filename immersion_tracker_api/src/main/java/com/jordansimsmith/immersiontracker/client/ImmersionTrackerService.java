@@ -20,4 +20,7 @@ public interface ImmersionTrackerService {
 
   SyncSpotifyResponse syncSpotify(RequestContext ctx, SyncSpotifyRequest request)
       throws ServiceException;
+
+  GetProgressResponse getProgress(RequestContext ctx, GetProgressRequest request)
+      throws ServiceException;
 }

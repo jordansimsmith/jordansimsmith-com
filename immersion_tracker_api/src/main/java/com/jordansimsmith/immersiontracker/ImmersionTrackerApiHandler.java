@@ -6,6 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.jordansimsmith.http.HttpHandler;
 import com.jordansimsmith.immersiontracker.client.FindShowsRequest;
+import com.jordansimsmith.immersiontracker.client.GetProgressRequest;
 import com.jordansimsmith.immersiontracker.client.SyncEpisodesRequest;
 import com.jordansimsmith.immersiontracker.client.SyncMoviesRequest;
 import com.jordansimsmith.immersiontracker.client.SyncSpotifyRequest;
@@ -26,6 +27,11 @@ public class ImmersionTrackerApiHandler
                 factory.objectMapper(),
                 factory.requestContextFactory(),
                 factory.httpResponseFactory())
+            .get(
+                "/progress",
+                GetProgressRequest.class,
+                factory.immersionTrackerService()::getProgress,
+                200)
             .get(
                 "/shows", FindShowsRequest.class, factory.immersionTrackerService()::findShows, 200)
             .post(
