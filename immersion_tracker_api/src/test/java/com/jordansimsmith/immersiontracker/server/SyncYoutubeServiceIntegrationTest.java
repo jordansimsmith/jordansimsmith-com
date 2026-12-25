@@ -1,24 +1,16 @@
-package com.jordansimsmith.immersiontracker;
+package com.jordansimsmith.immersiontracker.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
 import com.jordansimsmith.immersiontracker.client.SyncYoutubeRequest;
-import com.jordansimsmith.immersiontracker.client.SyncYoutubeResponse;
-import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.time.FakeClock;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,15 +22,12 @@ import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 
 @Testcontainers
-public class SyncYoutubeHandlerIntegrationTest {
+public class SyncYoutubeServiceIntegrationTest {
   private FakeClock clock;
-  private ObjectMapper objectMapper;
   private DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;
   private FakeYoutubeClient fakeYoutubeClient;
 
-  private SyncYoutubeHandler syncYoutubeHandler;
   private ImmersionTrackerService service;
-  private ImmersionTrackerApiHandler apiHandler;
 
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
 
@@ -54,19 +43,16 @@ public class SyncYoutubeHandlerIntegrationTest {
     var factory = ImmersionTrackerTestFactory.create(dynamoDbContainer.getEndpoint());
 
     clock = factory.fakeClock();
-    objectMapper = factory.objectMapper();
     immersionTrackerTable = factory.immersionTrackerTable();
     fakeYoutubeClient = factory.fakeYoutubeClient();
 
     DynamoDbUtils.reset(factory.dynamoDbClient());
 
-    syncYoutubeHandler = new SyncYoutubeHandler(factory);
     service = factory.immersionTrackerService();
-    apiHandler = new ImmersionTrackerApiHandler(factory);
   }
 
   @Test
-  void handleRequestShouldSyncYoutubeVideos() throws Exception {
+  void syncYoutubeShouldSyncYoutubeVideos() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochMilli(123_000));
     var user = "alice";
@@ -89,40 +75,13 @@ public class SyncYoutubeHandlerIntegrationTest {
         "UCTestChannel", "Test Channel", "https://yt3.ggpht.com/test-channel-thumbnail");
 
     var videoIds = List.of("dQw4w9WgXcQ", "jNhQd1gUEFo");
-    var body = objectMapper.writeValueAsString(new SyncYoutubeRequest(videoIds));
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withBody(body)
-            .build();
     var result = service.syncYoutube(new RequestContext(user), new SyncYoutubeRequest(videoIds));
-    var res = syncYoutubeHandler.handleRequest(req, null);
-
-    var sharedRes =
-        apiHandler.handleRequest(
-            new APIGatewayProxyRequestEvent()
-                .withHttpMethod("POST")
-                .withResource("/syncyoutube")
-                .withHeaders(Map.of("Authorization", authHeader))
-                .withBody(body),
-            null);
 
     // assert
-    assertThat(sharedRes.getStatusCode()).isEqualTo(200);
-    assertThat(objectMapper.readValue(sharedRes.getBody(), SyncYoutubeResponse.class).videosAdded())
-        .isZero();
-    assertThat(res.getStatusCode()).isEqualTo(200);
-    assertThat(res.getHeaders()).containsEntry("Content-Type", "application/json; charset=utf-8");
 
-    var videosAdded = objectMapper.readValue(res.getBody(), SyncYoutubeResponse.class);
     assertThat(result.videosAdded()).isEqualTo(2);
-    assertThat(videosAdded.videosAdded()).isZero();
 
     var items =
         immersionTrackerTable
@@ -175,7 +134,7 @@ public class SyncYoutubeHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldSkipDuplicateVideos() throws Exception {
+  void syncYoutubeShouldSkipDuplicateVideos() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochMilli(123_000));
     var user = "alice";
@@ -199,39 +158,13 @@ public class SyncYoutubeHandlerIntegrationTest {
     immersionTrackerTable.putItem(existingVideo);
 
     var videoIds = List.of("dQw4w9WgXcQ");
-    var body = objectMapper.writeValueAsString(new SyncYoutubeRequest(videoIds));
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withBody(body)
-            .build();
     var result = service.syncYoutube(new RequestContext(user), new SyncYoutubeRequest(videoIds));
-    var res = syncYoutubeHandler.handleRequest(req, null);
-
-    var sharedRes =
-        apiHandler.handleRequest(
-            new APIGatewayProxyRequestEvent()
-                .withHttpMethod("POST")
-                .withResource("/syncyoutube")
-                .withHeaders(Map.of("Authorization", authHeader))
-                .withBody(body),
-            null);
 
     // assert
-    assertThat(sharedRes.getStatusCode()).isEqualTo(200);
-    assertThat(objectMapper.readValue(sharedRes.getBody(), SyncYoutubeResponse.class).videosAdded())
-        .isZero();
-    assertThat(res.getStatusCode()).isEqualTo(200);
 
-    var videosAdded = objectMapper.readValue(res.getBody(), SyncYoutubeResponse.class);
     assertThat(result.videosAdded()).isZero();
-    assertThat(videosAdded.videosAdded()).isZero();
 
     var items =
         immersionTrackerTable
@@ -253,7 +186,7 @@ public class SyncYoutubeHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldNotDuplicateChannels() throws Exception {
+  void syncYoutubeShouldNotDuplicateChannels() throws Exception {
     // arrange
     clock.setTime(Instant.ofEpochMilli(123_000));
     var user = "alice";
@@ -274,39 +207,13 @@ public class SyncYoutubeHandlerIntegrationTest {
         "UCTestChannel", "Test Channel", "https://yt3.ggpht.com/test-channel-thumbnail");
 
     var videoIds = List.of("video1", "video2");
-    var body = objectMapper.writeValueAsString(new SyncYoutubeRequest(videoIds));
 
     // act
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var req =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withBody(body)
-            .build();
     var result = service.syncYoutube(new RequestContext(user), new SyncYoutubeRequest(videoIds));
-    var res = syncYoutubeHandler.handleRequest(req, null);
-
-    var sharedRes =
-        apiHandler.handleRequest(
-            new APIGatewayProxyRequestEvent()
-                .withHttpMethod("POST")
-                .withResource("/syncyoutube")
-                .withHeaders(Map.of("Authorization", authHeader))
-                .withBody(body),
-            null);
 
     // assert
-    assertThat(sharedRes.getStatusCode()).isEqualTo(200);
-    assertThat(objectMapper.readValue(sharedRes.getBody(), SyncYoutubeResponse.class).videosAdded())
-        .isZero();
-    assertThat(res.getStatusCode()).isEqualTo(200);
 
-    var videosAdded = objectMapper.readValue(res.getBody(), SyncYoutubeResponse.class);
     assertThat(result.videosAdded()).isEqualTo(2);
-    assertThat(videosAdded.videosAdded()).isZero();
 
     var items =
         immersionTrackerTable

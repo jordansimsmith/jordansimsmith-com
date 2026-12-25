@@ -57,14 +57,7 @@
     {
       "path": "immersion_tracker_api/infra",
       "artifacts": {
-        "api": "//immersion_tracker_api:immersion-tracker-api-handler_deploy.jar",
-        "get_progress": "//immersion_tracker_api:get-progress-handler_deploy.jar",
-        "get_shows": "//immersion_tracker_api:get-shows-handler_deploy.jar",
-        "sync_episodes": "//immersion_tracker_api:sync-episodes-handler_deploy.jar",
-        "update_shows": "//immersion_tracker_api:update-show-handler_deploy.jar",
-        "sync_youtube": "//immersion_tracker_api:sync-youtube-handler_deploy.jar",
-        "sync_spotify": "//immersion_tracker_api:sync-spotify-handler_deploy.jar",
-        "sync_movies": "//immersion_tracker_api:sync-movies-handler_deploy.jar"
+        "api": "//immersion_tracker_api:immersion-tracker-api-handler_deploy.jar"
       }
     },
     {

@@ -1,7 +1,6 @@
-package com.jordansimsmith.immersiontracker;
+package com.jordansimsmith.immersiontracker.server;
 
 import com.google.common.base.Preconditions;
-import com.jordansimsmith.immersiontracker.server.SpotifyClient;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.HashMap;

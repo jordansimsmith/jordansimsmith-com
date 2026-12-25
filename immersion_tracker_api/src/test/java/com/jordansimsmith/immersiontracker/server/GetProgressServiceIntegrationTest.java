@@ -1,24 +1,19 @@
-package com.jordansimsmith.immersiontracker;
+package com.jordansimsmith.immersiontracker.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import com.jordansimsmith.immersiontracker.client.GetProgressRequest;
 import com.jordansimsmith.immersiontracker.client.GetProgressResponse;
 import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
-import com.jordansimsmith.immersiontracker.server.ImmersionTrackerItem;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.time.FakeClock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,13 +22,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 
 @Testcontainers
-public class GetProgressHandlerIntegrationTest {
+public class GetProgressServiceIntegrationTest {
   private FakeClock fakeClock;
-  private ObjectMapper objectMapper;
   private DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;
 
-  private GetProgressHandler getProgressHandler;
-  private ImmersionTrackerApiHandler apiHandler;
   private ImmersionTrackerService service;
 
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
@@ -50,18 +42,15 @@ public class GetProgressHandlerIntegrationTest {
     var factory = ImmersionTrackerTestFactory.create(dynamoDbContainer.getEndpoint());
 
     fakeClock = factory.fakeClock();
-    objectMapper = factory.objectMapper();
     immersionTrackerTable = factory.immersionTrackerTable();
 
     DynamoDbUtils.reset(factory.dynamoDbClient());
 
-    getProgressHandler = new GetProgressHandler(factory);
-    apiHandler = new ImmersionTrackerApiHandler(factory);
     service = factory.immersionTrackerService();
   }
 
   @Test
-  void handleRequestShouldCalculateProgress() throws Exception {
+  void getProgressShouldCalculateProgress() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.ofEpochMilli(100_000_000));
@@ -107,7 +96,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldUseShowAverageRuntimeWhenAvailable() throws Exception {
+  void getProgressShouldUseShowAverageRuntimeWhenAvailable() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.ofEpochMilli(200_000));
@@ -140,7 +129,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldReturnUnknownShow() throws Exception {
+  void getProgressShouldReturnUnknownShow() throws Exception {
     // arrange
     var user = "alice";
     var now = fakeClock.now().atZone(ZoneId.of("Pacific/Auckland")).toInstant();
@@ -171,8 +160,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldReturnPositiveWeeklyTrendWhenRecentViewingAboveAverage()
-      throws Exception {
+  void getProgressShouldReturnPositiveWeeklyTrendWhenRecentViewingAboveAverage() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.EPOCH.plus(28, ChronoUnit.DAYS));
@@ -205,8 +193,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldReturnNegativeWeeklyTrendWhenRecentViewingBelowAverage()
-      throws Exception {
+  void getProgressShouldReturnNegativeWeeklyTrendWhenRecentViewingBelowAverage() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.EPOCH.plus(14, ChronoUnit.DAYS));
@@ -237,7 +224,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldIncludeYoutubeVideosInProgress() throws Exception {
+  void getProgressShouldIncludeYoutubeVideosInProgress() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.ofEpochMilli(123_000));
@@ -276,7 +263,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldIncludeYoutubeVideosInWeeklyTrend() throws Exception {
+  void getProgressShouldIncludeYoutubeVideosInWeeklyTrend() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.EPOCH.plus(28, ChronoUnit.DAYS));
@@ -321,7 +308,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldCalculateWeeklyTrendWithOnlyYoutubeVideos() throws Exception {
+  void getProgressShouldCalculateWeeklyTrendWithOnlyYoutubeVideos() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.EPOCH.plus(21, ChronoUnit.DAYS));
@@ -377,7 +364,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldGroupYoutubeVideosByChannel() throws Exception {
+  void getProgressShouldGroupYoutubeVideosByChannel() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.ofEpochMilli(123_000));
@@ -434,7 +421,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldReturnUnknownChannelWhenChannelItemMissing() throws Exception {
+  void getProgressShouldReturnUnknownChannelWhenChannelItemMissing() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.ofEpochMilli(123_000));
@@ -473,7 +460,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldCalculateDailyActivity() throws Exception {
+  void getProgressShouldCalculateDailyActivity() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.parse("2024-01-07T12:00:00Z"));
@@ -550,7 +537,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldIncludeSpotifyEpisodesInProgress() throws Exception {
+  void getProgressShouldIncludeSpotifyEpisodesInProgress() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.ofEpochMilli(123_000));
@@ -589,7 +576,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldIncludeSpotifyEpisodesInWeeklyTrend() throws Exception {
+  void getProgressShouldIncludeSpotifyEpisodesInWeeklyTrend() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.EPOCH.plus(28, ChronoUnit.DAYS));
@@ -634,7 +621,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldCalculateWeeklyTrendWithOnlySpotifyEpisodes() throws Exception {
+  void getProgressShouldCalculateWeeklyTrendWithOnlySpotifyEpisodes() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.EPOCH.plus(21, ChronoUnit.DAYS));
@@ -690,7 +677,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldGroupSpotifyEpisodesByShow() throws Exception {
+  void getProgressShouldGroupSpotifyEpisodesByShow() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.ofEpochMilli(123_000));
@@ -747,7 +734,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldHandleSpotifyShowsWithoutShowMetadata() throws Exception {
+  void getProgressShouldHandleSpotifyShowsWithoutShowMetadata() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.ofEpochMilli(123_000));
@@ -786,7 +773,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldIncludeSpotifyEpisodesInDailyActivity() throws Exception {
+  void getProgressShouldIncludeSpotifyEpisodesInDailyActivity() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.parse("2024-01-07T12:00:00Z"));
@@ -846,7 +833,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldIncludeMoviesInProgress() throws Exception {
+  void getProgressShouldIncludeMoviesInProgress() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.ofEpochMilli(123_000));
@@ -880,7 +867,7 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldIgnoreLegacyTvdbMovieMetadata() throws Exception {
+  void getProgressShouldIgnoreLegacyTvdbMovieMetadata() throws Exception {
     // arrange
     var user = "alice";
     fakeClock.setTime(Instant.ofEpochMilli(123_000));
@@ -906,29 +893,17 @@ public class GetProgressHandlerIntegrationTest {
   }
 
   @Test
-  void handleRequestShouldReturnMatchingProgressWithNullableFields() throws Exception {
+  void getProgressShouldReturnNullableFields() throws Exception {
     // arrange
     immersionTrackerTable.putItem(
         ImmersionTrackerItem.createEpisode("alice", "show", "episode", fakeClock.now()));
-    var headers = Map.of("Authorization", "Basic YWxpY2U6cGFzc3dvcmQ=");
-    var legacy = APIGatewayV2HTTPEvent.builder().withHeaders(headers).build();
-    var shared =
-        new APIGatewayProxyRequestEvent()
-            .withHeaders(headers)
-            .withHttpMethod("GET")
-            .withResource("/progress");
 
     // act
-    var legacyResponse = getProgressHandler.handleRequest(legacy, null);
-    var sharedResponse = apiHandler.handleRequest(shared, null);
+    var progress = service.getProgress(new RequestContext("alice"), new GetProgressRequest());
 
     // assert
-    assertThat(legacyResponse.getStatusCode()).isEqualTo(200);
-    assertThat(sharedResponse.getStatusCode()).isEqualTo(200);
-    var json = objectMapper.readTree(sharedResponse.getBody());
-    assertThat(json).isEqualTo(objectMapper.readTree(legacyResponse.getBody()));
-    assertThat(json.get("weekly_trend_percentage").isNull()).isTrue();
-    assertThat(json.get("shows").get(0).get("show_id").isNull()).isTrue();
+    assertThat(progress.weeklyTrendPercentage()).isNull();
+    assertThat(progress.shows().get(0).showId()).isNull();
   }
 
   @Test

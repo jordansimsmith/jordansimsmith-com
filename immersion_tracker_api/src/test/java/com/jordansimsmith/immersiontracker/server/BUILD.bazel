@@ -1,0 +1,77 @@
+load("@contrib_rules_jvm//java:defs.bzl", "JUNIT5_DEPS", "java_test_suite")
+load("@rules_java//java:defs.bzl", "java_library")
+
+java_library(
+    name = "test-lib",
+    testonly = True,
+    srcs = glob([
+        "Fake*.java",
+        "ImmersionTrackerTest*.java",
+    ]),
+    deps = [
+        "//immersion_tracker_api:lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
+        "//lib/dynamodb:test-lib",
+        "//lib/http:lib",
+        "//lib/json:lib",
+        "//lib/secrets:test-lib",
+        "//lib/service",
+        "//lib/time:test-lib",
+        "//third_party/dagger",
+        "@maven//:com_fasterxml_jackson_core_jackson_databind",
+        "@maven//:com_google_guava_guava",
+        "@maven//:software_amazon_awssdk_dynamodb",
+        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
+    ],
+)
+
+java_test_suite(
+    name = "unit-tests",
+    size = "small",
+    srcs = glob(
+        ["*Test.java"],
+        exclude = ["*IntegrationTest.java"],
+    ),
+    runner = "junit5",
+    test_suffixes = ["Test.java"],
+    runtime_deps = JUNIT5_DEPS,
+    deps = [
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
+        "//lib/secrets:lib",
+        "//lib/secrets:test-lib",
+        "@maven//:com_fasterxml_jackson_core_jackson_databind",
+        "@maven//:org_assertj_assertj_core",
+        "@maven//:org_junit_jupiter_junit_jupiter_api",
+        "@maven//:org_mockito_mockito_core",
+    ],
+)
+
+java_test_suite(
+    name = "integration-tests",
+    size = "medium",
+    srcs = glob(["*IntegrationTest.java"]),
+    env = {
+        "AWS_ACCESS_KEY_ID": "fake",
+        "AWS_SECRET_ACCESS_KEY": "fake",
+        "AWS_REGION": "ap-southeast-2",
+    },
+    runner = "junit5",
+    test_suffixes = ["IntegrationTest.java"],
+    runtime_deps = JUNIT5_DEPS,
+    deps = [
+        ":test-lib",
+        "//immersion_tracker_api:lib",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/client",
+        "//immersion_tracker_api/src/main/java/com/jordansimsmith/immersiontracker/server",
+        "//lib/dynamodb:test-lib",
+        "//lib/service",
+        "//lib/time:test-lib",
+        "@maven//:com_fasterxml_jackson_core_jackson_databind",
+        "@maven//:org_assertj_assertj_core",
+        "@maven//:org_junit_jupiter_junit_jupiter_api",
+        "@maven//:org_testcontainers_junit_jupiter",
+        "@maven//:software_amazon_awssdk_dynamodb",
+        "@maven//:software_amazon_awssdk_dynamodb_enhanced",
+    ],
+)

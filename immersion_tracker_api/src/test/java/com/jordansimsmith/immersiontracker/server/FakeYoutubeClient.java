@@ -1,7 +1,6 @@
-package com.jordansimsmith.immersiontracker;
+package com.jordansimsmith.immersiontracker.server;
 
 import com.google.common.base.Preconditions;
-import com.jordansimsmith.immersiontracker.server.YoutubeClient;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;

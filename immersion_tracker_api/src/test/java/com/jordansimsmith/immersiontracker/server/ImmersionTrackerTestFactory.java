@@ -1,8 +1,8 @@
-package com.jordansimsmith.immersiontracker;
+package com.jordansimsmith.immersiontracker.server;
 
 import com.jordansimsmith.dynamodb.DynamoDbTestModule;
 import com.jordansimsmith.http.RequestContextModule;
-import com.jordansimsmith.immersiontracker.server.ImmersionTrackerServerModule;
+import com.jordansimsmith.immersiontracker.ImmersionTrackerFactory;
 import com.jordansimsmith.json.ObjectMapperModule;
 import com.jordansimsmith.secrets.FakeSecrets;
 import com.jordansimsmith.secrets.SecretsTestModule;

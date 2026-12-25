@@ -56,37 +56,16 @@ module "java_api" {
     api = {
       handler = "com.jordansimsmith.immersiontracker.ImmersionTrackerApiHandler"
     }
-    get_progress = {
-      handler = "com.jordansimsmith.immersiontracker.GetProgressHandler"
-    }
-    get_shows = {
-      handler = "com.jordansimsmith.immersiontracker.GetShowsHandler"
-    }
-    sync_episodes = {
-      handler = "com.jordansimsmith.immersiontracker.SyncEpisodesHandler"
-    }
-    update_shows = {
-      handler = "com.jordansimsmith.immersiontracker.UpdateShowHandler"
-    }
-    sync_youtube = {
-      handler = "com.jordansimsmith.immersiontracker.SyncYoutubeHandler"
-    }
-    sync_spotify = {
-      handler = "com.jordansimsmith.immersiontracker.SyncSpotifyHandler"
-    }
-    sync_movies = {
-      handler = "com.jordansimsmith.immersiontracker.SyncMoviesHandler"
-    }
   }
 
   endpoints = {
-    get_progress  = { path = "progress", method = "GET", lambda = "get_progress" }
-    get_shows     = { path = "shows", method = "GET", lambda = "get_shows" }
-    sync_episodes = { path = "sync", method = "POST", lambda = "sync_episodes" }
-    update_shows  = { path = "show", method = "PUT", lambda = "update_shows" }
-    sync_youtube  = { path = "syncyoutube", method = "POST", lambda = "sync_youtube" }
-    sync_spotify  = { path = "syncspotify", method = "POST", lambda = "sync_spotify" }
-    sync_movies   = { path = "syncmovies", method = "POST", lambda = "sync_movies" }
+    get_progress  = { path = "progress", method = "GET", lambda = "api" }
+    get_shows     = { path = "shows", method = "GET", lambda = "api" }
+    sync_episodes = { path = "sync", method = "POST", lambda = "api" }
+    update_shows  = { path = "show", method = "PUT", lambda = "api" }
+    sync_youtube  = { path = "syncyoutube", method = "POST", lambda = "api" }
+    sync_spotify  = { path = "syncspotify", method = "POST", lambda = "api" }
+    sync_movies   = { path = "syncmovies", method = "POST", lambda = "api" }
   }
 
   role_policy_arns = {
