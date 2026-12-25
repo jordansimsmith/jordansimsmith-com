@@ -53,6 +53,9 @@ module "java_api" {
   cors_origin    = "https://immersion-tracker.jordansimsmith.com"
 
   lambdas = {
+    api = {
+      handler = "com.jordansimsmith.immersiontracker.ImmersionTrackerApiHandler"
+    }
     get_progress = {
       handler = "com.jordansimsmith.immersiontracker.GetProgressHandler"
     }
