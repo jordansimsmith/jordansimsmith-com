@@ -12,7 +12,7 @@
     "com.google.code.findbugs:jsr305": 495355163,
     "com.google.code.gson:gson": 597770368,
     "com.google.dagger:dagger": -481931483,
-    "com.google.dagger:dagger-compiler": -758321309,
+    "com.google.dagger:dagger-compiler": 1015722295,
     "com.google.errorprone:error_prone_annotations": -1035138750,
     "com.google.googlejavaformat:google-java-format": -1767345577,
     "com.google.guava:guava": -1528933390,
@@ -61,10 +61,10 @@
     "com.github.mangstadt:vinnie": -1376675450,
     "com.google.code.findbugs:jsr305": -1038659426,
     "com.google.code.gson:gson": 1618556651,
-    "com.google.dagger:dagger": 1752754967,
-    "com.google.dagger:dagger-compiler": 1269857969,
-    "com.google.dagger:dagger-spi": -608301948,
-    "com.google.devtools.ksp:symbol-processing-api": 182140783,
+    "com.google.dagger:dagger": 1745845317,
+    "com.google.dagger:dagger-compiler": -1484561733,
+    "com.google.dagger:dagger-spi": 141628634,
+    "com.google.devtools.ksp:symbol-processing-api": 828477738,
     "com.google.errorprone:error_prone_annotations": -288163987,
     "com.google.googlejavaformat:google-java-format": 835331035,
     "com.google.guava:failureaccess": -56291903,
@@ -72,7 +72,7 @@
     "com.google.guava:listenablefuture": 1588902908,
     "com.google.j2objc:j2objc-annotations": -2074422376,
     "com.squareup:javapoet": -453036143,
-    "com.squareup:kotlinpoet": 1627672446,
+    "com.squareup:kotlinpoet": 1094512449,
     "commons-codec:commons-codec": -835030550,
     "commons-io:commons-io": -1021273518,
     "jakarta.inject:jakarta.inject-api": -1569563684,
@@ -93,11 +93,11 @@
     "org.awaitility:awaitility": 405038793,
     "org.checkerframework:checker-compat-qual": 205736368,
     "org.hamcrest:hamcrest": 1473804130,
-    "org.jetbrains.kotlin:kotlin-metadata-jvm": 2084183153,
-    "org.jetbrains.kotlin:kotlin-reflect": 632291118,
-    "org.jetbrains.kotlin:kotlin-stdlib": -300612860,
-    "org.jetbrains.kotlin:kotlin-stdlib-jdk7": -640514934,
-    "org.jetbrains.kotlin:kotlin-stdlib-jdk8": -1464756421,
+    "org.jetbrains.kotlin:kotlin-metadata-jvm": -658173864,
+    "org.jetbrains.kotlin:kotlin-reflect": 672576931,
+    "org.jetbrains.kotlin:kotlin-stdlib": 190079813,
+    "org.jetbrains.kotlin:kotlin-stdlib-jdk7": 354424007,
+    "org.jetbrains.kotlin:kotlin-stdlib-jdk8": -974917948,
     "org.jetbrains:annotations": 643765179,
     "org.jsoup:jsoup": -1302569550,
     "org.jspecify:jspecify": -857182007,
@@ -159,6 +159,7 @@
     "software.amazon.awssdk:utils-lite": -1863189639
   },
   "conflict_resolution": {
+    "com.google.dagger:dagger:2.59.1": "com.google.dagger:dagger:2.61",
     "com.google.errorprone:error_prone_annotations:2.5.1": "com.google.errorprone:error_prone_annotations:2.52.0",
     "com.google.j2objc:j2objc-annotations:2.8": "com.google.j2objc:j2objc-annotations:3.1"
   },
@@ -249,27 +250,27 @@
     },
     "com.google.dagger:dagger": {
       "shasums": {
-        "jar": "5aca3b088f6b1368f1c7b7e3c77e0d6962bf7b46462573b9e0ea82b5fe7c7e07"
+        "jar": "d0267a9f157aa63c934a9591e5888a66e3e0979254eb48d7ef430a50d7feb02b"
       },
-      "version": "2.59.1"
+      "version": "2.61"
     },
     "com.google.dagger:dagger-compiler": {
       "shasums": {
-        "jar": "2e07485899b51b7713c8985bdbbe380e27415b47c7d4b6aa00b7c494cd33f80d"
+        "jar": "79d4676951f97d28356ac422b2f0c1dacb6da6283301ed18e40334935c5c1f76"
       },
-      "version": "2.59.1"
+      "version": "2.61"
     },
     "com.google.dagger:dagger-spi": {
       "shasums": {
-        "jar": "065c4eddbbd898220836f0883e8be27517f9d600f04a9c510f44ba40a02b0e93"
+        "jar": "4313a797d3625a2474917871540d4de1a6f0c34638c691572711cb30eb6b6fb3"
       },
-      "version": "2.59.1"
+      "version": "2.61"
     },
     "com.google.devtools.ksp:symbol-processing-api": {
       "shasums": {
-        "jar": "a20644569ecc01467d3efe4f8b9787a8719ce27ed12b6a3475ae1d82bfb16a0e"
+        "jar": "fc7d11cea3bcd873589c8914ad6320bdc877bce14cc7c2f717394646af56bd37"
       },
-      "version": "2.2.20-2.0.3"
+      "version": "2.3.12"
     },
     "com.google.errorprone:error_prone_annotations": {
       "shasums": {
@@ -441,9 +442,9 @@
     },
     "org.jetbrains.kotlin:kotlin-metadata-jvm": {
       "shasums": {
-        "jar": "8524eac90f7e8e0f1366883f2c6c820c93bfa61df3d76857c8d3e803cf67315d"
+        "jar": "00590f26a5a768777f04252c6cf93c016a3361a6bc93636df67375ad4d19557d"
       },
-      "version": "2.2.20"
+      "version": "2.3.21"
     },
     "org.jetbrains.kotlin:kotlin-reflect": {
       "shasums": {
@@ -453,9 +454,9 @@
     },
     "org.jetbrains.kotlin:kotlin-stdlib": {
       "shasums": {
-        "jar": "8836ccffd3585fadda9901244b20d42901d2f3cd581058d8434e2ffabcf3a3e7"
+        "jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
       },
-      "version": "2.2.20"
+      "version": "2.3.21"
     },
     "org.jetbrains.kotlin:kotlin-stdlib-jdk7": {
       "shasums": {
@@ -1569,7 +1570,8 @@
       "dagger",
       "dagger.assisted",
       "dagger.internal",
-      "dagger.multibindings"
+      "dagger.multibindings",
+      "dagger.pruning"
     ],
     "com.google.dagger:dagger-compiler": [
       "dagger.internal.codegen",
@@ -1578,7 +1580,6 @@
       "dagger.internal.codegen.bindinggraphvalidation",
       "dagger.internal.codegen.compileroption",
       "dagger.internal.codegen.componentgenerator",
-      "dagger.internal.codegen.kotlin",
       "dagger.internal.codegen.model",
       "dagger.internal.codegen.processingstep",
       "dagger.internal.codegen.validation",
@@ -1607,6 +1608,7 @@
     ],
     "com.google.devtools.ksp:symbol-processing-api": [
       "com.google.devtools.ksp",
+      "com.google.devtools.ksp.errors",
       "com.google.devtools.ksp.processing",
       "com.google.devtools.ksp.symbol",
       "com.google.devtools.ksp.visitor"
