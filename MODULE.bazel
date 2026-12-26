@@ -67,7 +67,7 @@ maven.install(
 )
 use_repo(maven, "maven")
 
-bazel_dep(name = "contrib_rules_jvm", version = "0.32.0")
+bazel_dep(name = "contrib_rules_jvm", version = "0.35.0")
 bazel_dep(name = "rules_oci", version = "2.3.5")
 
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
