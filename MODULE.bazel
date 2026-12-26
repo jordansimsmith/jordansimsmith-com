@@ -16,7 +16,7 @@ maven.install(
         "ch.qos.logback:logback-classic:1.5.38",
         "ch.qos.logback:logback-core:1.5.38",
         "com.amazonaws:aws-lambda-java-core:1.4.1",
-        "com.amazonaws:aws-lambda-java-events:3.16.1",
+        "com.amazonaws:aws-lambda-java-events:3.17.0",
         "com.fasterxml.jackson.core:jackson-annotations:2.21",
         "com.fasterxml.jackson.core:jackson-core:2.21.10",
         "com.fasterxml.jackson.core:jackson-databind:2.21.10",
