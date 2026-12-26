@@ -11,7 +11,7 @@ import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessage;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FakeFetchTcgService;
 import com.jordansimsmith.tcginventory.imports.server.ImportMessage;
 import com.jordansimsmith.tcginventory.inventory.client.FakeInventoryService;
-import com.jordansimsmith.tcginventory.orders.server.FulfillmentMessage;
+import com.jordansimsmith.tcginventory.orders.server.OrderMessage;
 import com.jordansimsmith.tcginventory.photos.client.FakePhotosService;
 import com.jordansimsmith.tcginventory.pricing.server.RepricingMessage;
 import com.jordansimsmith.tcginventory.publish.server.PublishMessage;
@@ -53,7 +53,7 @@ public interface TcgInventoryTestFactory extends TcgInventoryFactory {
 
   FakeQueueClient<PublishMessage> fakePublishQueue();
 
-  FakeQueueClient<FulfillmentMessage> fakeOrdersQueue();
+  FakeQueueClient<OrderMessage> fakeOrdersQueue();
 
   FakeQueueClient<ImportMessage> fakeImportsQueue();
 

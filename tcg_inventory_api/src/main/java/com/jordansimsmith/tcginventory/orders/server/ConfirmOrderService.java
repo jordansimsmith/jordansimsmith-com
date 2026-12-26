@@ -21,13 +21,13 @@ public class ConfirmOrderService {
   private final OrderReadRepository orderReadRepository;
   private final OrderMutationRepository orderMutationRepository;
   private final InventoryService inventoryService;
-  private final QueueClient<FulfillmentMessage> ordersQueue;
+  private final QueueClient<OrderMessage> ordersQueue;
 
   public ConfirmOrderService(
       OrderReadRepository orderReadRepository,
       OrderMutationRepository orderMutationRepository,
       InventoryService inventoryService,
-      QueueClient<FulfillmentMessage> ordersQueue) {
+      QueueClient<OrderMessage> ordersQueue) {
     this.orderReadRepository = orderReadRepository;
     this.orderMutationRepository = orderMutationRepository;
     this.inventoryService = inventoryService;
@@ -49,7 +49,8 @@ public class ConfirmOrderService {
     checkOwnership(ctx, orderId, allocations);
 
     orderMutationRepository.startFulfilling(ctx.user(), orderId);
-    ordersQueue.send(new FulfillmentMessage(ctx.user(), orderId), orderId, orderId);
+    ordersQueue.send(
+        new OrderMessage(ctx.user(), orderId, OrderMessageType.CONFIRM_PULL), orderId, orderId);
     return new ConfirmOrderResponse();
   }
 

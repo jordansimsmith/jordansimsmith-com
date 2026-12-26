@@ -8,14 +8,14 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
-public class FulfillmentMessageHandler {
+public class ConfirmPullMessageHandler {
   private record AllocatedUnit(String skuId, int sequenceNumber) {}
 
   private final OrderReadRepository orderReadRepository;
   private final OrderMutationRepository orderMutationRepository;
   private final InventoryService inventoryService;
 
-  public FulfillmentMessageHandler(
+  public ConfirmPullMessageHandler(
       OrderReadRepository orderReadRepository,
       OrderMutationRepository orderMutationRepository,
       InventoryService inventoryService) {
@@ -24,8 +24,7 @@ public class FulfillmentMessageHandler {
     this.inventoryService = inventoryService;
   }
 
-  public void handleMessage(RequestContext ctx, FulfillmentMessage message)
-      throws ServiceException {
+  public void handleMessage(RequestContext ctx, OrderMessage message) throws ServiceException {
     var order = loadOrder(ctx.user(), message.orderId());
     if ("fulfilled".equals(order.getStatus())) {
       return;

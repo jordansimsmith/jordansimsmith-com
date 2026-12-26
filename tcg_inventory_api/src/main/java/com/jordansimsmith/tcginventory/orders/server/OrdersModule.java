@@ -61,11 +61,11 @@ public class OrdersModule {
 
   @Provides
   @Singleton
-  FulfillmentMessageHandler fulfillmentMessageHandler(
+  ConfirmPullMessageHandler confirmPullMessageHandler(
       OrderReadRepository orderReadRepository,
       OrderMutationRepository orderMutationRepository,
       InventoryService inventoryService) {
-    return new FulfillmentMessageHandler(
+    return new ConfirmPullMessageHandler(
         orderReadRepository, orderMutationRepository, inventoryService);
   }
 
@@ -81,7 +81,7 @@ public class OrdersModule {
       ListingService listingService,
       OrderReadRepository orderReadRepository,
       OrderMutationRepository orderMutationRepository,
-      QueueClient<FulfillmentMessage> ordersQueue,
+      QueueClient<OrderMessage> ordersQueue,
       Clock clock) {
     DynamoDbTable<OrderSettingsItem> settingsTable =
         dynamoDbEnhancedClient.table(tableName, TableSchema.fromBean(OrderSettingsItem.class));

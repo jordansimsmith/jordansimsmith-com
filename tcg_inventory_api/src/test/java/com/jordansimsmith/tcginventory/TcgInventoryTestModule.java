@@ -15,7 +15,7 @@ import com.jordansimsmith.tcginventory.imports.server.ImportsModule;
 import com.jordansimsmith.tcginventory.inventory.client.FakeInventoryService;
 import com.jordansimsmith.tcginventory.inventory.client.InventoryService;
 import com.jordansimsmith.tcginventory.listings.server.ListingsModule;
-import com.jordansimsmith.tcginventory.orders.server.FulfillmentMessage;
+import com.jordansimsmith.tcginventory.orders.server.OrderMessage;
 import com.jordansimsmith.tcginventory.orders.server.OrdersModule;
 import com.jordansimsmith.tcginventory.photos.client.FakePhotosService;
 import com.jordansimsmith.tcginventory.photos.client.PhotosService;
@@ -154,13 +154,13 @@ public class TcgInventoryTestModule {
 
   @Provides
   @Singleton
-  FakeQueueClient<FulfillmentMessage> fakeOrdersQueue() {
+  FakeQueueClient<OrderMessage> fakeOrdersQueue() {
     return new FakeQueueClient<>();
   }
 
   @Provides
   @Singleton
-  QueueClient<FulfillmentMessage> ordersQueue(FakeQueueClient<FulfillmentMessage> fakeOrdersQueue) {
+  QueueClient<OrderMessage> ordersQueue(FakeQueueClient<OrderMessage> fakeOrdersQueue) {
     return fakeOrdersQueue;
   }
 

@@ -318,17 +318,6 @@ class OrderFulfillmentServiceIntegrationTest {
   }
 
   @Test
-  void fulfillmentMessageShouldUseSnakeCaseJson() throws Exception {
-    var mapper = new ObjectMapper();
-
-    var json = mapper.writeValueAsString(message());
-
-    assertThat(json)
-        .isEqualTo("{\"user\":\"orders-fulfillment-user\",\"order_id\":\"order-opaque-id\"}");
-    assertThat(mapper.readValue(json, FulfillmentMessage.class)).isEqualTo(message());
-  }
-
-  @Test
   void confirmOrderShouldAdmitAndDispatchBeforeFulfillment() throws Exception {
     // arrange
     seedReservedUnits(List.of(2, 1));
@@ -351,11 +340,13 @@ class OrderFulfillmentServiceIntegrationTest {
     assertThat(findUnits()).extracting(Unit::status).containsOnly(UnitStatus.RESERVED);
     assertThat(factory.fakeOrdersQueue().getSends())
         .containsExactly(new FakeQueueClient.SentMessage<>(message(), ORDER_ID, ORDER_ID));
+    var sentMessage = factory.fakeOrdersQueue().getMessages().getFirst();
+    var json = factory.objectMapper().writeValueAsString(sentMessage);
+    assertThat(json)
+        .isEqualTo(
+            "{\"user\":\"orders-fulfillment-user\",\"order_id\":\"order-opaque-id\",\"type\":\"confirm_pull\"}");
 
-    factory
-        .fulfillmentMessageHandler()
-        .handleMessage(
-            new RequestContext(USER), factory.fakeOrdersQueue().getMessages().getFirst());
+    factory.confirmPullMessageHandler().handleMessage(new RequestContext(USER), sentMessage);
     assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilled");
     assertThat(findUnits()).extracting(Unit::status).containsOnly(UnitStatus.SOLD);
   }
@@ -367,7 +358,7 @@ class OrderFulfillmentServiceIntegrationTest {
     var readRepository = spy(orderReadRepository);
     var mutationRepository = mock(OrderMutationRepository.class);
     var inventory = mock(InventoryService.class);
-    var queue = new FakeQueueClient<FulfillmentMessage>();
+    var queue = new FakeQueueClient<OrderMessage>();
     var service = new ConfirmOrderService(readRepository, mutationRepository, inventory, queue);
 
     // act
@@ -389,7 +380,7 @@ class OrderFulfillmentServiceIntegrationTest {
     var readRepository = mock(OrderReadRepository.class);
     var mutationRepository = mock(OrderMutationRepository.class);
     var inventory = mock(InventoryService.class);
-    var queue = new FakeQueueClient<FulfillmentMessage>();
+    var queue = new FakeQueueClient<OrderMessage>();
     var service = new ConfirmOrderService(readRepository, mutationRepository, inventory, queue);
 
     // act
@@ -539,7 +530,7 @@ class OrderFulfillmentServiceIntegrationTest {
     // arrange
     seedReservedUnits(List.of(1));
     createAllocatedOrder("to_pick", List.of(List.of(1)));
-    var queue = spy(new FakeQueueClient<FulfillmentMessage>());
+    var queue = spy(new FakeQueueClient<OrderMessage>());
     var failure = SdkClientException.create("sqs unavailable");
     doThrow(failure).when(queue).send(message(), ORDER_ID, ORDER_ID);
     var service =
@@ -711,18 +702,18 @@ class OrderFulfillmentServiceIntegrationTest {
     return units;
   }
 
-  private FulfillmentMessageHandler createHandler(InventoryService inventory) {
+  private ConfirmPullMessageHandler createHandler(InventoryService inventory) {
     return createHandler(orderReadRepository, orderMutationRepository, inventory);
   }
 
-  private FulfillmentMessageHandler createHandler(
+  private ConfirmPullMessageHandler createHandler(
       OrderReadRepository readRepository,
       OrderMutationRepository mutationRepository,
       InventoryService inventory) {
-    return new FulfillmentMessageHandler(readRepository, mutationRepository, inventory);
+    return new ConfirmPullMessageHandler(readRepository, mutationRepository, inventory);
   }
 
-  private static FulfillmentMessage message() {
-    return new FulfillmentMessage(USER, ORDER_ID);
+  private static OrderMessage message() {
+    return new OrderMessage(USER, ORDER_ID, OrderMessageType.CONFIRM_PULL);
   }
 }

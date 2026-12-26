@@ -8,8 +8,8 @@ import com.google.common.annotations.VisibleForTesting;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.TcgInventoryFactory;
-import com.jordansimsmith.tcginventory.orders.server.FulfillmentMessage;
-import com.jordansimsmith.tcginventory.orders.server.FulfillmentMessageHandler;
+import com.jordansimsmith.tcginventory.orders.server.ConfirmPullMessageHandler;
+import com.jordansimsmith.tcginventory.orders.server.OrderMessage;
 import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +18,7 @@ public class OrdersWorkerHandler implements RequestHandler<SQSEvent, Void> {
   private static final Logger LOGGER = LoggerFactory.getLogger(OrdersWorkerHandler.class);
 
   private final ObjectMapper objectMapper;
-  private final FulfillmentMessageHandler fulfillmentMessageHandler;
+  private final ConfirmPullMessageHandler confirmPullMessageHandler;
 
   public OrdersWorkerHandler() {
     this(TcgInventoryFactory.create());
@@ -27,7 +27,7 @@ public class OrdersWorkerHandler implements RequestHandler<SQSEvent, Void> {
   @VisibleForTesting
   public OrdersWorkerHandler(TcgInventoryFactory factory) {
     this.objectMapper = factory.objectMapper();
-    this.fulfillmentMessageHandler = factory.fulfillmentMessageHandler();
+    this.confirmPullMessageHandler = factory.confirmPullMessageHandler();
   }
 
   @Override
@@ -48,7 +48,14 @@ public class OrdersWorkerHandler implements RequestHandler<SQSEvent, Void> {
     }
 
     var message =
-        objectMapper.readValue(event.getRecords().getFirst().getBody(), FulfillmentMessage.class);
-    fulfillmentMessageHandler.handleMessage(new RequestContext(message.user()), message);
+        objectMapper.readValue(event.getRecords().getFirst().getBody(), OrderMessage.class);
+    if (message.type() == null) {
+      throw new IllegalArgumentException("order message type is required");
+    }
+
+    var requestContext = new RequestContext(message.user());
+    switch (message.type()) {
+      case CONFIRM_PULL -> confirmPullMessageHandler.handleMessage(requestContext, message);
+    }
   }
 }

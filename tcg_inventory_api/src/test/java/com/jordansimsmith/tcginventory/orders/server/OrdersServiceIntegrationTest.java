@@ -46,7 +46,7 @@ public class OrdersServiceIntegrationTest {
   private TcgInventoryTestFactory factory;
 
   private OrderService orderService;
-  private FakeQueueClient<FulfillmentMessage> fakeOrdersQueue;
+  private FakeQueueClient<OrderMessage> fakeOrdersQueue;
 
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
 
@@ -508,7 +508,7 @@ public class OrdersServiceIntegrationTest {
     assertThatThrownBy(
             () ->
                 factory
-                    .fulfillmentMessageHandler()
+                    .confirmPullMessageHandler()
                     .handleMessage(
                         new RequestContext("jordan"), fakeOrdersQueue.getMessages().getFirst()))
         .hasMessage("unit is not reserved for this reservation");

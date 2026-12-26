@@ -17,7 +17,7 @@ import com.jordansimsmith.tcginventory.imports.server.ImportMessage;
 import com.jordansimsmith.tcginventory.imports.server.ImportsModule;
 import com.jordansimsmith.tcginventory.inventory.server.InventoryModule;
 import com.jordansimsmith.tcginventory.listings.server.ListingsModule;
-import com.jordansimsmith.tcginventory.orders.server.FulfillmentMessage;
+import com.jordansimsmith.tcginventory.orders.server.OrderMessage;
 import com.jordansimsmith.tcginventory.orders.server.OrdersModule;
 import com.jordansimsmith.tcginventory.photos.server.PhotosModule;
 import com.jordansimsmith.tcginventory.pricing.server.PricingModule;
@@ -210,7 +210,7 @@ public class TcgInventoryModule {
 
   @Provides
   @Singleton
-  QueueClient<FulfillmentMessage> ordersQueue(
+  QueueClient<OrderMessage> ordersQueue(
       ObjectMapper objectMapper, SqsClient sqsClient, @Named("ordersQueueName") String queueName) {
     return SqsQueueClient.create(sqsClient, objectMapper, queueName);
   }

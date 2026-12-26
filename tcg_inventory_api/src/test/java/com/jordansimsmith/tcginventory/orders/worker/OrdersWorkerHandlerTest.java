@@ -15,34 +15,68 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.tcginventory.TcgInventoryFactory;
-import com.jordansimsmith.tcginventory.orders.server.FulfillmentMessage;
-import com.jordansimsmith.tcginventory.orders.server.FulfillmentMessageHandler;
+import com.jordansimsmith.tcginventory.orders.server.ConfirmPullMessageHandler;
+import com.jordansimsmith.tcginventory.orders.server.OrderMessage;
+import com.jordansimsmith.tcginventory.orders.server.OrderMessageType;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class OrdersWorkerHandlerTest {
+  private static final String CONFIRM_PULL_BODY =
+      "{\"user\":\"seller\",\"order_id\":\"order-123\",\"type\":\"confirm_pull\"}";
+
   private final ObjectMapper objectMapper = new ObjectMapper();
-  private final FulfillmentMessageHandler messageHandler = mock(FulfillmentMessageHandler.class);
+  private final ConfirmPullMessageHandler messageHandler = mock(ConfirmPullMessageHandler.class);
   private OrdersWorkerHandler handler;
 
   @BeforeEach
   void setUp() {
     var factory = mock(TcgInventoryFactory.class);
     when(factory.objectMapper()).thenReturn(objectMapper);
-    when(factory.fulfillmentMessageHandler()).thenReturn(messageHandler);
+    when(factory.confirmPullMessageHandler()).thenReturn(messageHandler);
     handler = new OrdersWorkerHandler(factory);
   }
 
   @Test
   void handleRequestShouldDeserializeMessageAndDelegateWithItsUser() throws Exception {
-    var event = event("{\"user\":\"seller\",\"order_id\":\"order-123\"}");
+    var event = event(CONFIRM_PULL_BODY);
 
     var result = handler.handleRequest(event, null);
 
     assertThat(result).isNull();
     verify(messageHandler)
-        .handleMessage(new RequestContext("seller"), new FulfillmentMessage("seller", "order-123"));
+        .handleMessage(
+            new RequestContext("seller"),
+            new OrderMessage("seller", "order-123", OrderMessageType.CONFIRM_PULL));
+  }
+
+  @Test
+  void handleRequestShouldFailWhenTypeIsMissingOrNull() {
+    // arrange
+    var missingType = event("{\"user\":\"seller\",\"order_id\":\"order-123\"}");
+    var nullType = event("{\"user\":\"seller\",\"order_id\":\"order-123\",\"type\":null}");
+
+    // act and assert
+    for (var event : List.of(missingType, nullType)) {
+      assertThatThrownBy(() -> handler.handleRequest(event, null))
+          .isInstanceOf(RuntimeException.class)
+          .hasCauseInstanceOf(IllegalArgumentException.class);
+    }
+    verifyNoInteractions(messageHandler);
+  }
+
+  @Test
+  void handleRequestShouldFailWhenTypeIsUnknown() {
+    // arrange
+    var unknownType =
+        event("{\"user\":\"seller\",\"order_id\":\"order-123\",\"type\":\"fulfill\"}");
+
+    // act and assert
+    assertThatThrownBy(() -> handler.handleRequest(unknownType, null))
+        .isInstanceOf(RuntimeException.class)
+        .hasCauseInstanceOf(JsonProcessingException.class);
+    verifyNoInteractions(messageHandler);
   }
 
   @Test
@@ -83,7 +117,7 @@ class OrdersWorkerHandlerTest {
 
   @Test
   void handleRequestShouldRetainCheckedServiceFailureAsCause() throws Exception {
-    var event = event("{\"user\":\"seller\",\"order_id\":\"order-123\"}");
+    var event = event(CONFIRM_PULL_BODY);
     var failure = new NotFoundException("missing order");
     doThrow(failure).when(messageHandler).handleMessage(any(), any());
 
@@ -94,7 +128,7 @@ class OrdersWorkerHandlerTest {
 
   @Test
   void handleRequestShouldRetainRuntimeFailureAsCause() throws Exception {
-    var event = event("{\"user\":\"seller\",\"order_id\":\"order-123\"}");
+    var event = event(CONFIRM_PULL_BODY);
     var failure = new IllegalStateException("storage failed");
     doThrow(failure).when(messageHandler).handleMessage(any(), any());
 
