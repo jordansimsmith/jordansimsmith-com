@@ -5,13 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.ServiceException;
+import com.jordansimsmith.service.ServiceUnavailableException;
 import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateListingRequest;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -141,16 +141,11 @@ public class HttpFetchTcgListingMutationTest {
   }
 
   @Test
-  void createListingImageShouldRetryServerFailuresAndPaceEachAttempt()
-      throws IOException, InterruptedException, ServiceException {
+  void createListingImageShouldFailOnFirstServerError() throws IOException, InterruptedException {
     // arrange
     var httpClient = mock(HttpClient.class);
     when(httpClient.send(any(HttpRequest.class), eq(HttpResponse.BodyHandlers.ofString())))
-        .thenReturn(
-            response(503, "private response"),
-            response(502, "private response"),
-            response(500, "private response"),
-            response(200, "{\"imageUrl\":\"url\"}"));
+        .thenReturn(response(503, "private response"));
     var pacerCalls = new AtomicInteger();
     var client =
         new HttpFetchTcgClient(
@@ -159,13 +154,13 @@ public class HttpFetchTcgListingMutationTest {
             new ObjectMapper(),
             pacerCalls::incrementAndGet);
 
-    // act
-    client.createListingImage("bearer", new byte[] {1}, "photo.jpg");
+    // act / assert
+    assertThatThrownBy(() -> client.createListingImage("bearer", new byte[] {1}, "photo.jpg"))
+        .isInstanceOf(ServiceUnavailableException.class)
+        .hasMessage("FetchTCG image upload is temporarily unavailable");
 
-    // assert
-    verify(httpClient, times(4))
-        .send(any(HttpRequest.class), eq(HttpResponse.BodyHandlers.ofString()));
-    assertThat(pacerCalls.get()).isEqualTo(4);
+    verify(httpClient).send(any(HttpRequest.class), eq(HttpResponse.BodyHandlers.ofString()));
+    assertThat(pacerCalls.get()).isEqualTo(1);
   }
 
   @Test
@@ -204,16 +199,11 @@ public class HttpFetchTcgListingMutationTest {
   }
 
   @Test
-  void updateListingShouldRetryServerFailuresAndPaceEveryAttempt()
-      throws IOException, InterruptedException, ServiceException {
+  void updateListingShouldFailOnFirstServerError() throws IOException, InterruptedException {
     // arrange
     var httpClient = mock(HttpClient.class);
     when(httpClient.send(any(HttpRequest.class), eq(HttpResponse.BodyHandlers.ofString())))
-        .thenReturn(
-            response(503, "internal"),
-            response(502, "internal"),
-            response(500, "internal"),
-            response(200, "{\"listingId\":1,\"remainingQuantity\":1}"));
+        .thenReturn(response(502, "internal"));
     var pacerCalls = new AtomicInteger();
     var client =
         new HttpFetchTcgClient(
@@ -222,14 +212,15 @@ public class HttpFetchTcgListingMutationTest {
             new ObjectMapper(),
             pacerCalls::incrementAndGet);
 
-    // act
-    client.updateListing(
-        "bearer", new UpdateListingRequest("card", "raw-nm", 1, BigDecimal.ONE, null, null));
+    var request = new UpdateListingRequest("card", "raw-nm", 1, BigDecimal.ONE, null, null);
 
-    // assert
-    verify(httpClient, times(4))
-        .send(any(HttpRequest.class), eq(HttpResponse.BodyHandlers.ofString()));
-    assertThat(pacerCalls.get()).isEqualTo(4);
+    // act / assert
+    assertThatThrownBy(() -> client.updateListing("bearer", request))
+        .isInstanceOf(ServiceUnavailableException.class)
+        .hasMessage("FetchTCG listing update is temporarily unavailable");
+
+    verify(httpClient).send(any(HttpRequest.class), eq(HttpResponse.BodyHandlers.ofString()));
+    assertThat(pacerCalls.get()).isEqualTo(1);
   }
 
   @Test
@@ -276,6 +267,24 @@ public class HttpFetchTcgListingMutationTest {
     assertThat(requestCaptor.getValue().method()).isEqualTo("DELETE");
     assertThat(requestCaptor.getValue().headers().firstValue("Authorization"))
         .hasValue("Bearer private-bearer");
+  }
+
+  @Test
+  void deleteListingShouldFailOnFirstServerError() throws IOException, InterruptedException {
+    // arrange
+    var httpClient = mock(HttpClient.class);
+    when(httpClient.send(any(HttpRequest.class), eq(HttpResponse.BodyHandlers.ofString())))
+        .thenReturn(response(500, "internal"));
+    var client =
+        new HttpFetchTcgClient(
+            URI.create("https://api.fetchtcg.example"), httpClient, new ObjectMapper(), () -> {});
+
+    // act / assert
+    assertThatThrownBy(() -> client.deleteListing("bearer", 975737))
+        .isInstanceOf(ServiceUnavailableException.class)
+        .hasMessage("FetchTCG listing deletion is temporarily unavailable");
+
+    verify(httpClient).send(any(HttpRequest.class), eq(HttpResponse.BodyHandlers.ofString()));
   }
 
   @Test

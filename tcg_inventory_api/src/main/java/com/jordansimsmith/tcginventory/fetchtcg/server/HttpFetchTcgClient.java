@@ -30,7 +30,7 @@ public class HttpFetchTcgClient {
   private static final String USER_AGENT =
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
           + " (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
-  private static final int MAX_RETRIES = 3;
+  private static final int MAX_READ_RETRIES = 3;
 
   private final URI baseUri;
   private final HttpClient httpClient;
@@ -55,7 +55,7 @@ public class HttpFetchTcgClient {
             .GET()
             .build();
 
-    var body = sendRequest(request, "profile lookup");
+    var body = sendRequest(request, "profile lookup", MAX_READ_RETRIES);
     GetProfileResponse response;
     try {
       response = objectMapper.readValue(body, GetProfileResponse.class);
@@ -79,7 +79,7 @@ public class HttpFetchTcgClient {
             .header("Accept", "application/json")
             .GET()
             .build();
-    var body = sendRequest(request, "card lookup");
+    var body = sendRequest(request, "card lookup", MAX_READ_RETRIES);
 
     ProviderCardResponse response;
     try {
@@ -124,7 +124,7 @@ public class HttpFetchTcgClient {
             .header("Accept", "application/json")
             .GET()
             .build();
-    var body = sendRequest(request, "card listings lookup");
+    var body = sendRequest(request, "card listings lookup", MAX_READ_RETRIES);
 
     ProviderListingsWrapper response;
     try {
@@ -162,7 +162,7 @@ public class HttpFetchTcgClient {
             .header("Authorization", "Bearer " + bearerToken)
             .GET()
             .build();
-    var body = sendRequest(request, "seller offers lookup");
+    var body = sendRequest(request, "seller offers lookup", MAX_READ_RETRIES);
 
     ProviderOffersPage response;
     try {
@@ -212,7 +212,7 @@ public class HttpFetchTcgClient {
             .header("Authorization", "Bearer " + bearerToken)
             .POST(HttpRequest.BodyPublishers.ofString(payload))
             .build();
-    var body = sendRequest(httpRequest, "listing update");
+    var body = sendRequest(httpRequest, "listing update", 0);
 
     ProviderUpdateListingResponse response;
     try {
@@ -235,7 +235,7 @@ public class HttpFetchTcgClient {
             .DELETE()
             .build();
     try {
-      sendRequest(request, "listing deletion");
+      sendRequest(request, "listing deletion", 0);
     } catch (NotFoundException e) {
       // deletion is complete when the listing is already absent
     }
@@ -255,7 +255,7 @@ public class HttpFetchTcgClient {
                 HttpRequest.BodyPublishers.ofByteArray(
                     encodeMultipart(imageBytes, filename, boundary)))
             .build();
-    var body = sendRequest(request, "image upload");
+    var body = sendRequest(request, "image upload", 0);
 
     ProviderImageUploadResponse response;
     try {
@@ -291,8 +291,9 @@ public class HttpFetchTcgClient {
     return body;
   }
 
-  private String sendRequest(HttpRequest request, String operation) throws ServiceException {
-    for (var attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+  private String sendRequest(HttpRequest request, String operation, int maxRetries)
+      throws ServiceException {
+    for (var attempt = 0; attempt <= maxRetries; attempt++) {
       pacer.run();
       if (Thread.currentThread().isInterrupted()) {
         throw new ServiceUnavailableException("FetchTCG " + operation + " was interrupted");
@@ -329,7 +330,7 @@ public class HttpFetchTcgClient {
           attempt + 1,
           statusCode,
           response.body());
-      if (statusCode >= 500 && attempt < MAX_RETRIES) {
+      if (statusCode >= 500 && attempt < maxRetries) {
         continue;
       }
       if (statusCode == 401 || statusCode == 403) {
@@ -348,7 +349,7 @@ public class HttpFetchTcgClient {
   private CatalogCardsPage doFindCatalogCards(String gameId, int limit, int pageOffset)
       throws IOException, ServiceException {
     var request = createCatalogRequest(gameId, limit, pageOffset);
-    var body = sendRequest(request, "catalog search");
+    var body = sendRequest(request, "catalog search", MAX_READ_RETRIES);
     return objectMapper.readValue(body, ProviderCatalogCardsWrapper.class).searchResults();
   }
 
