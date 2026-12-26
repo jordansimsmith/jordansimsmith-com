@@ -153,5 +153,5 @@ inside controls that need it, such as the scan card selector.
 For a quick smoke check at 390 px in dev mode, review a Starfall import, add a
 photo to a flagged row, and confirm through to placement. Then open the seeded
 order ready to pick. Check that the pull sheet fits the viewport,
-shows the current positions and neighboring cards, and reaches fulfilled
+shows the current positions and neighboring cards, and reaches picked
 status after confirming the pull.

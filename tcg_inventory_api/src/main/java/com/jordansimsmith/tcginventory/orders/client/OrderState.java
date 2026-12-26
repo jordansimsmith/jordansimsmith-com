@@ -9,6 +9,10 @@ public enum OrderState {
   AWAITING_PAYMENT,
   @JsonProperty("to_pick")
   TO_PICK,
+  @JsonProperty("confirming_pull")
+  CONFIRMING_PULL,
+  @JsonProperty("picked")
+  PICKED,
   @JsonProperty("fulfilling")
   FULFILLING,
   @JsonProperty("fulfilled")

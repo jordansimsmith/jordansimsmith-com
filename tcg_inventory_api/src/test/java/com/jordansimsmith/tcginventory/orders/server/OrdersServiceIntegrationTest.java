@@ -514,7 +514,7 @@ public class OrdersServiceIntegrationTest {
         .hasMessage("unit is not reserved for this reservation");
 
     // assert
-    assertThat(getOrderState("jordan", "83663")).isEqualTo(OrderState.FULFILLING);
+    assertThat(getOrderState("jordan", "83663")).isEqualTo(OrderState.CONFIRMING_PULL);
     assertThat(getUnits("jordan", skuId).stream().filter(u -> u.status() == UnitStatus.SOLD))
         .hasSize(1);
     assertThat(getSkuItem("jordan", skuId).version()).isEqualTo(2);

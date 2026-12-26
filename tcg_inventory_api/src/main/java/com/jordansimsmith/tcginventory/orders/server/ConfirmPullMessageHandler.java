@@ -26,16 +26,17 @@ public class ConfirmPullMessageHandler {
 
   public void handleMessage(RequestContext ctx, OrderMessage message) throws ServiceException {
     var order = loadOrder(ctx.user(), message.orderId());
-    if ("fulfilled".equals(order.getStatus())) {
+    var status = order.getStatus();
+    if ("picked".equals(status) || "fulfilled".equals(status)) {
       return;
     }
-    if (!"fulfilling".equals(order.getStatus())) {
-      throw new IllegalStateException("order is not fulfilling");
+    if (!"confirming_pull".equals(status)) {
+      throw new IllegalStateException("order is not confirming a pull");
     }
 
     var allocations = validateAllocations(orderReadRepository.findRows(ctx.user(), order));
     sellAllocations(ctx, message.orderId(), allocations);
-    orderMutationRepository.finishFulfilling(ctx.user(), message.orderId());
+    orderMutationRepository.finishConfirmingPull(ctx.user(), message.orderId());
   }
 
   private OrderItem loadOrder(String user, String orderId) {

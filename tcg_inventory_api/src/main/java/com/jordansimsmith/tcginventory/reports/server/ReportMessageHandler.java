@@ -14,7 +14,6 @@ import com.jordansimsmith.tcginventory.inventory.client.Sku;
 import com.jordansimsmith.tcginventory.inventory.client.Unit;
 import com.jordansimsmith.tcginventory.orders.client.FindOrdersRequest;
 import com.jordansimsmith.tcginventory.orders.client.OrderService;
-import com.jordansimsmith.tcginventory.orders.client.OrderState;
 import com.jordansimsmith.tcginventory.orders.client.OrderSummary;
 import com.jordansimsmith.tcginventory.reports.client.ReportPayload;
 import com.jordansimsmith.time.Clock;
@@ -169,10 +168,7 @@ public class ReportMessageHandler {
       List<OrderSummary> orders) {
     for (var order : orders) {
       accumulator.addOrder(order);
-      var paid =
-          order.state() == OrderState.TO_PICK
-              || order.state() == OrderState.FULFILLING
-              || order.state() == OrderState.FULFILLED;
+      var paid = ReportAccumulator.isPaidOrder(order.state());
       for (var row : order.rows()) {
         var game = skuGames.get(row.skuId());
         if (game == null) {

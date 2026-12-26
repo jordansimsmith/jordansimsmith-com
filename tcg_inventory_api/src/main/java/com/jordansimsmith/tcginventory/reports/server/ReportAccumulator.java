@@ -129,10 +129,15 @@ public class ReportAccumulator {
     }
   }
 
+  public static boolean isPaidOrder(OrderState state) {
+    return switch (state) {
+      case TO_PICK, CONFIRMING_PULL, PICKED, FULFILLING, FULFILLED -> true;
+      case RESERVING, AWAITING_PAYMENT, VOIDING, VOIDED -> false;
+    };
+  }
+
   public void addOrder(OrderSummary order) {
-    if (order.state() != OrderState.TO_PICK
-        && order.state() != OrderState.FULFILLING
-        && order.state() != OrderState.FULFILLED) {
+    if (!isPaidOrder(order.state())) {
       return;
     }
     var price =

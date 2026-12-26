@@ -493,7 +493,7 @@ public class TcgInventoryE2ETest {
     assertThat(confirmOrderResponse.statusCode()).isEqualTo(202);
     assertThat(confirmOrderResponse.body()).isEqualTo("{}");
 
-    // assert - wait for the Orders fulfillment worker to finish
+    // assert - wait for pull confirmation
     await()
         .atMost(Duration.ofSeconds(60))
         .pollInterval(Duration.ofSeconds(1))
@@ -502,14 +502,23 @@ public class TcgInventoryE2ETest {
               var pollResponse = get("/orders/99001");
               assertThat(pollResponse.statusCode()).isEqualTo(200);
               assertThat(objectMapper.readTree(pollResponse.body()).get("state").asText())
-                  .isEqualTo("fulfilled");
+                  .isEqualTo("picked");
             });
 
-    // assert - verify the order is fulfilled
+    // assert - verify the order is picked
     var finalOrdersResponse = get("/orders");
     assertThat(finalOrdersResponse.statusCode()).isEqualTo(200);
     var finalOrdersBody = objectMapper.readTree(finalOrdersResponse.body());
-    assertThat(finalOrdersBody.get("orders").get(0).get("state").asText()).isEqualTo("fulfilled");
+    assertThat(finalOrdersBody.get("orders").get(0).get("state").asText()).isEqualTo("picked");
+    var finalUnitsResponse =
+        get("/skus/" + URLEncoder.encode(HIT_SKU_ID, StandardCharsets.UTF_8) + "/units");
+    assertThat(finalUnitsResponse.statusCode()).isEqualTo(200);
+    assertThat(objectMapper.readTree(finalUnitsResponse.body()).get("units"))
+        .anySatisfy(
+            unit -> {
+              assertThat(unit.get("sequence_number").asInt()).isZero();
+              assertThat(unit.get("status").asText()).isEqualTo("sold");
+            });
 
     // act - trigger report generation and wait for completion
     triggerReportAndWait();

@@ -104,8 +104,10 @@ export function OrderDetailPage() {
     };
   }, [orderId]);
 
+  const isConfirmingPull = order?.state === 'confirming_pull';
+
   useEffect(() => {
-    if (!orderId || order?.state !== 'fulfilling') {
+    if (!orderId || !isConfirmingPull) {
       return;
     }
     let cancelled = false;
@@ -129,7 +131,7 @@ export function OrderDetailPage() {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [orderId, order?.state]);
+  }, [orderId, isConfirmingPull]);
 
   const showPullLocations = order?.state === 'to_pick';
   const unitsByGame = new Map<string, OrderUnit[]>();
@@ -149,16 +151,14 @@ export function OrderDetailPage() {
       const latestOrder = await apiClient.getOrder(orderId);
       setOrder(latestOrder);
       setConfirmOpen(false);
+      const pullCompleted =
+        latestOrder.state === 'picked' || latestOrder.state === 'fulfilled';
       notifications.show({
-        title:
-          latestOrder.state === 'fulfilled'
-            ? 'Order fulfilled'
-            : 'Pull confirmation started',
-        message:
-          latestOrder.state === 'fulfilled'
-            ? 'All cards are marked sold.'
-            : 'This order will show fulfilled after its cards are marked sold.',
-        color: latestOrder.state === 'fulfilled' ? 'green' : 'blue',
+        title: pullCompleted ? 'Pull confirmed' : 'Pull confirmation started',
+        message: pullCompleted
+          ? 'All cards are marked sold.'
+          : 'This order will show as picked after its cards are marked sold.',
+        color: pullCompleted ? 'green' : 'blue',
       });
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Failed to confirm pull';
@@ -291,7 +291,9 @@ export function OrderDetailPage() {
                       >
                         View in FetchTCG
                       </Button>
-                      {order.state === 'fulfilled' && (
+                      {(order.state === 'fulfilled' ||
+                        (order.state === 'picked' &&
+                          order.delivery_mode === 'DELIVERY')) && (
                         <Button
                           component="a"
                           href={TRADEME_COURIER_URL}
@@ -312,7 +314,7 @@ export function OrderDetailPage() {
               <Paper
                 component="section"
                 aria-label={
-                  order.state === 'to_pick' || order.state === 'fulfilling'
+                  order.state === 'to_pick' || isConfirmingPull
                     ? 'Pull sheet'
                     : 'Cards'
                 }
@@ -331,7 +333,7 @@ export function OrderDetailPage() {
                       {showPullLocations && ' · location order'}
                     </Text>
                   </Group>
-                  {order.state === 'fulfilling' && (
+                  {isConfirmingPull && (
                     <Text size="sm" c="dimmed">
                       Pull confirmation is processing. This page will update
                       when all cards are marked sold.

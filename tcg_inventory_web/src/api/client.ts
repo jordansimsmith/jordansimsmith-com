@@ -377,6 +377,8 @@ export type OrderState =
   | 'reserving'
   | 'voiding'
   | 'to_pick'
+  | 'confirming_pull'
+  | 'picked'
   | 'fulfilling'
   | 'fulfilled'
   | 'voided';

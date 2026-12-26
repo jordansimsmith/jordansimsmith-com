@@ -113,6 +113,7 @@ When performing the code review step, check for:
 
 ## Service consistency
 
+- Keep client DTOs data-only, including request and response types and their enums. Put validation, derived values, and business rules in the server code that owns them.
 - Check other services for corresponding boilerplate or similar functionality
 - Use existing implementations as examples for new code
 - Follow established style and structure precisely

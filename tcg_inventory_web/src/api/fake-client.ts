@@ -2500,22 +2500,22 @@ export function createFakeClient(): ApiClient {
 
     async confirmOrder(orderId: string): Promise<void> {
       const order = getOrderOrThrow(orderId);
-      if (order.state === 'fulfilled' || order.state === 'fulfilling') {
+      if (order.state !== 'to_pick') {
         return;
       }
 
-      order.state = 'fulfilling';
-      const finishFulfillment = () => {
+      order.state = 'confirming_pull';
+      const finishPullConfirmation = () => {
         for (const ref of order.units) {
           const sku = getSkuOrThrow(ref.sku_id);
           const unit = getUnitOrThrow(sku, ref.sequence_number);
           unit.status = 'sold';
           unit.updated_at = Math.floor(Date.now() / 1000);
         }
-        order.state = 'fulfilled';
+        order.state = 'picked';
         reportStale = true;
       };
-      window.setTimeout(finishFulfillment, 500);
+      window.setTimeout(finishPullConfirmation, 500);
     },
 
     async createPublish(): Promise<void> {

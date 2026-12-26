@@ -8,6 +8,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -56,6 +57,7 @@ class OrderFulfillmentServiceIntegrationTest {
   private static final String TABLE_NAME = "tcg_inventory";
   private static final String USER = "orders-fulfillment-user";
   private static final String ORDER_ID = "order-opaque-id";
+  private static final String CONFIRM_PULL_DEDUPLICATION_ID = ORDER_ID + ":confirm-pull";
   private static final String SKU_ID = "mtg#scryfall#card-1#normal#NM";
   private static final Instant NOW = Instant.ofEpochSecond(1_700_000_000);
 
@@ -102,24 +104,24 @@ class OrderFulfillmentServiceIntegrationTest {
     orderTable.putItem(order);
     clock.setTime(NOW.plusSeconds(10));
 
-    orderMutationRepository.startFulfilling(USER, ORDER_ID);
+    orderMutationRepository.startConfirmingPull(USER, ORDER_ID);
 
-    var fulfilling = orderReadRepository.getOrder(USER, ORDER_ID);
-    assertThat(fulfilling.getStatus()).isEqualTo("fulfilling");
-    assertThat(fulfilling.getUpdatedAt()).isEqualTo(NOW.plusSeconds(10));
-    assertThat(fulfilling.getBuyerName()).isEqualTo("Buyer");
-    assertThat(fulfilling.getPostageOption()).isEqualTo("Courier");
+    var confirmingPull = orderReadRepository.getOrder(USER, ORDER_ID);
+    assertThat(confirmingPull.getStatus()).isEqualTo("confirming_pull");
+    assertThat(confirmingPull.getUpdatedAt()).isEqualTo(NOW.plusSeconds(10));
+    assertThat(confirmingPull.getBuyerName()).isEqualTo("Buyer");
+    assertThat(confirmingPull.getPostageOption()).isEqualTo("Courier");
 
     clock.setTime(NOW.plusSeconds(20));
-    orderMutationRepository.finishFulfilling(USER, ORDER_ID);
+    orderMutationRepository.finishConfirmingPull(USER, ORDER_ID);
 
-    var fulfilled = orderReadRepository.getOrder(USER, ORDER_ID);
-    assertThat(fulfilled.getStatus()).isEqualTo("fulfilled");
-    assertThat(fulfilled.getUpdatedAt()).isEqualTo(NOW.plusSeconds(20));
-    assertThat(fulfilled.getBuyerName()).isEqualTo("Buyer");
-    assertThatThrownBy(() -> orderMutationRepository.startFulfilling(USER, ORDER_ID))
+    var picked = orderReadRepository.getOrder(USER, ORDER_ID);
+    assertThat(picked.getStatus()).isEqualTo("picked");
+    assertThat(picked.getUpdatedAt()).isEqualTo(NOW.plusSeconds(20));
+    assertThat(picked.getBuyerName()).isEqualTo("Buyer");
+    assertThatThrownBy(() -> orderMutationRepository.startConfirmingPull(USER, ORDER_ID))
         .isInstanceOf(ConditionalCheckFailedException.class);
-    assertThatThrownBy(() -> orderMutationRepository.finishFulfilling(USER, ORDER_ID))
+    assertThatThrownBy(() -> orderMutationRepository.finishConfirmingPull(USER, ORDER_ID))
         .isInstanceOf(ConditionalCheckFailedException.class);
   }
 
@@ -127,12 +129,12 @@ class OrderFulfillmentServiceIntegrationTest {
   void fulfillmentShouldSellAllSavedUnitsAndCompleteOrdersLargerThanOneHundred() throws Exception {
     var sequences = sequences(101);
     seedReservedUnits(sequences);
-    createFulfillingOrder(List.of(sequences));
+    createConfirmingPullOrder(List.of(sequences));
     var handler = createHandler(inventoryService);
 
     handler.handleMessage(new RequestContext(USER), message());
 
-    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilled");
+    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("picked");
     assertThat(findUnits())
         .hasSize(101)
         .allSatisfy(
@@ -157,24 +159,35 @@ class OrderFulfillmentServiceIntegrationTest {
   }
 
   @Test
-  void alreadyFulfilledReplayShouldNotReadRowsOrCallInventory() throws Exception {
-    orderTable.putItem(createOrder("fulfilled", List.of()));
-    var readRepository = mock(OrderReadRepository.class);
-    when(readRepository.getOrder(USER, ORDER_ID))
-        .thenReturn(orderReadRepository.getOrder(USER, ORDER_ID));
+  void completedPullReplayShouldReturnWithoutDownstreamWork() throws Exception {
+    // arrange
+    var readRepository = spy(orderReadRepository);
+    var mutationRepository = mock(OrderMutationRepository.class);
     var inventory = mock(InventoryService.class);
+    var queue = new FakeQueueClient<OrderMessage>();
+    var service = new ConfirmOrderService(readRepository, mutationRepository, inventory, queue);
+    var handler = createHandler(readRepository, mutationRepository, inventory);
+    var context = new RequestContext(USER);
+    var request = new ConfirmOrderRequest(ORDER_ID);
 
-    createHandler(readRepository, orderMutationRepository, inventory)
-        .handleMessage(new RequestContext(USER), message());
+    // act
+    for (var status : List.of("picked", "fulfilled")) {
+      orderTable.putItem(createOrder(status, List.of()));
+      assertThat(service.confirmOrder(context, request)).isEqualTo(new ConfirmOrderResponse());
+      handler.handleMessage(context, message());
+      assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo(status);
+    }
 
-    verify(readRepository, never()).findRows(USER, orderReadRepository.getOrder(USER, ORDER_ID));
-    verifyNoInteractions(inventory);
+    // assert
+    verify(readRepository, never()).findRows(any(), any());
+    verifyNoInteractions(mutationRepository, inventory);
+    assertThat(queue.getSends()).isEmpty();
   }
 
   @Test
   void retryAfterCommittedSaleShouldNotDuplicateEarlierInventoryEffects() throws Exception {
     seedReservedUnits(List.of(1, 2));
-    createFulfillingOrder(List.of(List.of(1, 2)));
+    createConfirmingPullOrder(List.of(List.of(1, 2)));
     var inventory = spy(factory.fakeInventoryService());
     doAnswer(
             invocation -> {
@@ -192,7 +205,8 @@ class OrderFulfillmentServiceIntegrationTest {
     assertThatThrownBy(() -> handler.handleMessage(new RequestContext(USER), message()))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("sale response lost");
-    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilling");
+    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus())
+        .isEqualTo("confirming_pull");
     assertThat(findUnits())
         .extracting(Unit::status)
         .containsExactly(UnitStatus.SOLD, UnitStatus.RESERVED);
@@ -206,7 +220,7 @@ class OrderFulfillmentServiceIntegrationTest {
 
     createHandler(factory.inventoryService()).handleMessage(new RequestContext(USER), message());
 
-    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilled");
+    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("picked");
     assertThat(findUnits()).extracting(Unit::status).containsOnly(UnitStatus.SOLD);
     assertThat(
             factory
@@ -220,12 +234,12 @@ class OrderFulfillmentServiceIntegrationTest {
   @Test
   void retryAfterOrderCompletionWriteFailureShouldNotRepeatSales() throws Exception {
     seedReservedUnits(List.of(1));
-    createFulfillingOrder(List.of(List.of(1)));
+    createConfirmingPullOrder(List.of(List.of(1)));
     var mutationRepository = spy(orderMutationRepository);
     doThrow(new IllegalStateException("order write unavailable"))
         .doCallRealMethod()
         .when(mutationRepository)
-        .finishFulfilling(USER, ORDER_ID);
+        .finishConfirmingPull(USER, ORDER_ID);
     var handler = createHandler(orderReadRepository, mutationRepository, inventoryService);
 
     assertThatThrownBy(() -> handler.handleMessage(new RequestContext(USER), message()))
@@ -237,11 +251,12 @@ class OrderFulfillmentServiceIntegrationTest {
             .getSku(new RequestContext(USER), new GetSkuRequest(SKU_ID))
             .sku()
             .version();
-    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilling");
+    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus())
+        .isEqualTo("confirming_pull");
 
     handler.handleMessage(new RequestContext(USER), message());
 
-    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilled");
+    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("picked");
     assertThat(
             factory
                 .inventoryService()
@@ -254,7 +269,7 @@ class OrderFulfillmentServiceIntegrationTest {
   @Test
   void invalidAllocationsShouldFailBeforeAnySale() {
     seedReservedUnits(List.of(1));
-    createFulfillingOrder(List.of(List.of(1, 1)));
+    createConfirmingPullOrder(List.of(List.of(1, 1)));
     var inventory = mock(InventoryService.class);
 
     assertThatThrownBy(
@@ -262,7 +277,8 @@ class OrderFulfillmentServiceIntegrationTest {
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("order allocation contains a duplicate unit");
     verifyNoInteractions(inventory);
-    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilling");
+    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus())
+        .isEqualTo("confirming_pull");
   }
 
   @Test
@@ -276,12 +292,12 @@ class OrderFulfillmentServiceIntegrationTest {
     orderTable.putItem(createOrder("to_pick", List.of()));
     assertThatThrownBy(() -> handler.handleMessage(new RequestContext(USER), message()))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessage("order is not fulfilling");
+        .hasMessage("order is not confirming a pull");
   }
 
   @Test
   void fulfillmentShouldNotReadAnotherUsersOrder() {
-    orderTable.putItem(createOrder("another-user", ORDER_ID, "fulfilling", List.of()));
+    orderTable.putItem(createOrder("another-user", ORDER_ID, "confirming_pull", List.of()));
 
     assertThatThrownBy(
             () ->
@@ -292,7 +308,7 @@ class OrderFulfillmentServiceIntegrationTest {
 
   @Test
   void emptyAllocationsShouldFailBeforeCallingInventory() {
-    orderTable.putItem(createOrder("fulfilling", List.of()));
+    orderTable.putItem(createOrder("confirming_pull", List.of()));
     var inventory = mock(InventoryService.class);
 
     assertThatThrownBy(
@@ -305,7 +321,7 @@ class OrderFulfillmentServiceIntegrationTest {
   @Test
   void fulfillmentShouldPropagateCheckedInventoryFailures() throws Exception {
     seedReservedUnits(List.of(1));
-    createFulfillingOrder(List.of(List.of(1)));
+    createConfirmingPullOrder(List.of(List.of(1)));
     var inventory = mock(InventoryService.class);
     var failure = new ServiceUnavailableException("inventory unavailable");
     when(inventory.sellUnit(new RequestContext(USER), new SellUnitRequest(SKU_ID, 1, ORDER_ID)))
@@ -314,7 +330,8 @@ class OrderFulfillmentServiceIntegrationTest {
     assertThatThrownBy(
             () -> createHandler(inventory).handleMessage(new RequestContext(USER), message()))
         .isSameAs(failure);
-    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilling");
+    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus())
+        .isEqualTo("confirming_pull");
   }
 
   @Test
@@ -333,13 +350,14 @@ class OrderFulfillmentServiceIntegrationTest {
     // assert
     assertThat(response).isEqualTo(new ConfirmOrderResponse());
     var order = orderReadRepository.getOrder(USER, ORDER_ID);
-    assertThat(order.getStatus()).isEqualTo("fulfilling");
+    assertThat(order.getStatus()).isEqualTo("confirming_pull");
     assertThat(order.getUpdatedAt()).isEqualTo(NOW.plusSeconds(10));
     assertThat(order.getBuyerName()).isEqualTo("Buyer");
     assertThat(order.getPostageOption()).isEqualTo("Courier");
     assertThat(findUnits()).extracting(Unit::status).containsOnly(UnitStatus.RESERVED);
     assertThat(factory.fakeOrdersQueue().getSends())
-        .containsExactly(new FakeQueueClient.SentMessage<>(message(), ORDER_ID, ORDER_ID));
+        .containsExactly(
+            new FakeQueueClient.SentMessage<>(message(), ORDER_ID, CONFIRM_PULL_DEDUPLICATION_ID));
     var sentMessage = factory.fakeOrdersQueue().getMessages().getFirst();
     var json = factory.objectMapper().writeValueAsString(sentMessage);
     assertThat(json)
@@ -347,31 +365,8 @@ class OrderFulfillmentServiceIntegrationTest {
             "{\"user\":\"orders-fulfillment-user\",\"order_id\":\"order-opaque-id\",\"type\":\"confirm_pull\"}");
 
     factory.confirmPullMessageHandler().handleMessage(new RequestContext(USER), sentMessage);
-    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilled");
+    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("picked");
     assertThat(findUnits()).extracting(Unit::status).containsOnly(UnitStatus.SOLD);
-  }
-
-  @Test
-  void confirmOrderShouldReturnWithoutDownstreamWorkForAdmittedOrCompletedOrders()
-      throws Exception {
-    // arrange
-    var readRepository = spy(orderReadRepository);
-    var mutationRepository = mock(OrderMutationRepository.class);
-    var inventory = mock(InventoryService.class);
-    var queue = new FakeQueueClient<OrderMessage>();
-    var service = new ConfirmOrderService(readRepository, mutationRepository, inventory, queue);
-
-    // act
-    for (var status : List.of("fulfilling", "fulfilled")) {
-      orderTable.putItem(createOrder(status, List.of()));
-      assertThat(service.confirmOrder(new RequestContext(USER), new ConfirmOrderRequest(ORDER_ID)))
-          .isEqualTo(new ConfirmOrderResponse());
-    }
-
-    // assert
-    verify(readRepository, never()).findRows(any(), any());
-    verifyNoInteractions(mutationRepository, inventory);
-    assertThat(queue.getSends()).isEmpty();
   }
 
   @Test
@@ -510,7 +505,7 @@ class OrderFulfillmentServiceIntegrationTest {
     createAllocatedOrder("to_pick", List.of(List.of(1)));
     var mutationRepository = spy(orderMutationRepository);
     var failure = ConditionalCheckFailedException.builder().message("admission lost").build();
-    doThrow(failure).when(mutationRepository).startFulfilling(USER, ORDER_ID);
+    doThrow(failure).when(mutationRepository).startConfirmingPull(USER, ORDER_ID);
     var service =
         new ConfirmOrderService(
             orderReadRepository, mutationRepository, inventoryService, factory.fakeOrdersQueue());
@@ -526,13 +521,16 @@ class OrderFulfillmentServiceIntegrationTest {
   }
 
   @Test
-  void confirmOrderShouldRetainAdmissionWithoutResendingAfterQueueFailure() throws Exception {
+  void confirmOrderShouldResendExistingAdmissionAfterQueueFailure() throws Exception {
     // arrange
     seedReservedUnits(List.of(1));
     createAllocatedOrder("to_pick", List.of(List.of(1)));
     var queue = spy(new FakeQueueClient<OrderMessage>());
     var failure = SdkClientException.create("sqs unavailable");
-    doThrow(failure).when(queue).send(message(), ORDER_ID, ORDER_ID);
+    doThrow(failure)
+        .doCallRealMethod()
+        .when(queue)
+        .send(message(), ORDER_ID, CONFIRM_PULL_DEDUPLICATION_ID);
     var service =
         new ConfirmOrderService(
             orderReadRepository, orderMutationRepository, inventoryService, queue);
@@ -545,8 +543,14 @@ class OrderFulfillmentServiceIntegrationTest {
         .isEqualTo(new ConfirmOrderResponse());
 
     // assert
-    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilling");
-    verify(queue).send(message(), ORDER_ID, ORDER_ID);
+    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus())
+        .isEqualTo("confirming_pull");
+    verify(queue, times(2)).send(message(), ORDER_ID, CONFIRM_PULL_DEDUPLICATION_ID);
+    assertThat(queue.getSends())
+        .containsExactly(
+            new FakeQueueClient.SentMessage<>(message(), ORDER_ID, CONFIRM_PULL_DEDUPLICATION_ID));
+    factory.confirmPullMessageHandler().handleMessage(new RequestContext(USER), message());
+    assertThat(orderReadRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("picked");
   }
 
   @Test
@@ -636,8 +640,8 @@ class OrderFulfillmentServiceIntegrationTest {
             .toList());
   }
 
-  private void createFulfillingOrder(List<List<Integer>> allocationByRow) {
-    createAllocatedOrder("fulfilling", allocationByRow);
+  private void createConfirmingPullOrder(List<List<Integer>> allocationByRow) {
+    createAllocatedOrder("confirming_pull", allocationByRow);
   }
 
   private void createAllocatedOrder(String status, List<List<Integer>> allocationByRow) {

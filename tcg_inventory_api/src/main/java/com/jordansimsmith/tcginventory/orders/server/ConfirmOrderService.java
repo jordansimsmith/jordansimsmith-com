@@ -38,19 +38,25 @@ public class ConfirmOrderService {
       throws ServiceException {
     var orderId = request.orderId();
     var order = loadOrder(ctx.user(), orderId);
-    if ("fulfilling".equals(order.getStatus()) || "fulfilled".equals(order.getStatus())) {
+    var status = order.getStatus();
+    if ("picked".equals(status) || "fulfilled".equals(status)) {
       return new ConfirmOrderResponse();
     }
-    if (!"to_pick".equals(order.getStatus())) {
-      throw new ConflictException("order is not ready to pick");
+
+    switch (status) {
+      case "to_pick" -> {
+        var allocations = validateAllocations(orderReadRepository.findRows(ctx.user(), order));
+        checkOwnership(ctx, orderId, allocations);
+        orderMutationRepository.startConfirmingPull(ctx.user(), orderId);
+      }
+      case "confirming_pull" -> {}
+      default -> throw new ConflictException("order is not ready to pick");
     }
 
-    var allocations = validateAllocations(orderReadRepository.findRows(ctx.user(), order));
-    checkOwnership(ctx, orderId, allocations);
-
-    orderMutationRepository.startFulfilling(ctx.user(), orderId);
     ordersQueue.send(
-        new OrderMessage(ctx.user(), orderId, OrderMessageType.CONFIRM_PULL), orderId, orderId);
+        new OrderMessage(ctx.user(), orderId, OrderMessageType.CONFIRM_PULL),
+        orderId,
+        orderId + ":confirm-pull");
     return new ConfirmOrderResponse();
   }
 

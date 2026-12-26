@@ -113,6 +113,8 @@ public class ReportAccumulatorTest {
 
     // act
     addOrder(accumulator, createOrder("to_pick", "10.50"));
+    addOrder(accumulator, createOrder("confirming_pull", "3.00"));
+    addOrder(accumulator, createOrder("picked", "4.00"));
     addOrder(accumulator, createOrder("fulfilling", "2.50"));
     addOrder(accumulator, createOrder("fulfilled", "5.25"));
     addOrder(accumulator, createOrder("awaiting_payment", "100.00"));
@@ -120,7 +122,7 @@ public class ReportAccumulatorTest {
 
     // assert
     var totals = accumulator.toTotals();
-    assertThat(totals.revenueToDate()).isEqualTo("18.25");
+    assertThat(totals.revenueToDate()).isEqualTo("25.25");
   }
 
   @Test

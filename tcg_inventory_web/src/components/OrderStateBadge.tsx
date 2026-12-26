@@ -6,6 +6,8 @@ const STATE_COLORS: Record<OrderState, string> = {
   reserving: 'blue',
   voiding: 'blue',
   to_pick: 'blue',
+  confirming_pull: 'blue',
+  picked: 'green',
   fulfilling: 'blue',
   fulfilled: 'green',
   voided: 'red',

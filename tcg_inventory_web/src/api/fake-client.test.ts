@@ -98,15 +98,18 @@ describe('createFakeClient', () => {
     }
   });
 
-  it('fulfills an order and updates its state', async () => {
+  it('confirms a pull and updates the order state', async () => {
     vi.useFakeTimers();
     try {
       const client = createFakeClient();
       const { orders } = await client.findOrders();
       const order = orders.find((candidate) => candidate.state === 'to_pick')!;
       await client.confirmOrder(order.order_id);
+      expect((await client.getOrder(order.order_id)).state).toBe(
+        'confirming_pull',
+      );
       await vi.advanceTimersByTimeAsync(500);
-      expect((await client.getOrder(order.order_id)).state).toBe('fulfilled');
+      expect((await client.getOrder(order.order_id)).state).toBe('picked');
     } finally {
       vi.useRealTimers();
     }

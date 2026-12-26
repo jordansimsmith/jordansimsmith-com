@@ -464,14 +464,14 @@ describe('OrderDetailPage', () => {
     expect(screen.queryByText('7315 Marble Comet Drive')).toBeNull();
   });
 
-  it('starts pull confirmation and polls until the order is fulfilled', async () => {
+  it('starts pull confirmation and polls until the order is picked', async () => {
     const user = userEvent.setup();
-    const fulfilled = orderDetail({ state: 'fulfilled' });
-    fulfilled.units[0].image_urls.small = 'https://images.test/refreshed';
+    const picked = orderDetail({ state: 'picked' });
+    picked.units[0].image_urls.small = 'https://images.test/refreshed';
     vi.spyOn(clientModule.apiClient, 'getOrder')
       .mockResolvedValueOnce(orderDetail())
-      .mockResolvedValueOnce(orderDetail({ state: 'fulfilling' }))
-      .mockResolvedValue(fulfilled);
+      .mockResolvedValueOnce(orderDetail({ state: 'confirming_pull' }))
+      .mockResolvedValue(picked);
     vi.spyOn(clientModule.apiClient, 'confirmOrder').mockResolvedValue();
 
     renderOrderDetailPage();
@@ -493,7 +493,7 @@ describe('OrderDetailPage', () => {
     expect(screen.getByText(/Pull confirmation is processing/)).toBeDefined();
 
     expect(
-      await screen.findByText('fulfilled', {}, { timeout: 4000 }),
+      await screen.findByText('picked', {}, { timeout: 4000 }),
     ).toBeDefined();
     expect(clientModule.apiClient.getOrder).toHaveBeenCalledTimes(3);
     expect(document.querySelector('img')?.getAttribute('src')).toBe(
@@ -504,67 +504,73 @@ describe('OrderDetailPage', () => {
     expect(screen.queryByText('Pull sheet')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Confirm pull' })).toBeNull();
 
-    // fulfilled orders retain cards without physical location information
+    // picked orders retain cards without physical location information
     expect(screen.getAllByText('Sol Ring').length).toBeGreaterThan(0);
     expect(screen.queryAllByText(/^A\d+-\d+$/)).toHaveLength(0);
     expect(screen.queryByText(/^Prev ·/)).toBeNull();
     expect(screen.queryByText(/^Next ·/)).toBeNull();
   });
 
-  it('shows allocated cards without locations while fulfilling', async () => {
+  it('shows allocated cards without locations during pull confirmation', async () => {
     vi.spyOn(clientModule.apiClient, 'getOrder').mockResolvedValue(
-      orderDetail({ state: 'fulfilling' }),
+      orderDetail({ state: 'confirming_pull' }),
     );
 
     renderOrderDetailPage();
 
-    expect(await screen.findByText('fulfilling')).toBeDefined();
+    expect(await screen.findByText('confirming pull')).toBeDefined();
     expect(screen.getByText(/Pull confirmation is processing/)).toBeDefined();
     expect(screen.queryByText(/^Prev ·/)).toBeNull();
     expect(screen.queryAllByText(/^A\d+-\d+$/)).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Confirm pull' })).toBeNull();
   });
 
-  it('renders neutral external actions in the right column for a fulfilled order', async () => {
-    vi.spyOn(clientModule.apiClient, 'getOrder').mockResolvedValue(
-      orderDetail({ state: 'fulfilled' }),
-    );
+  it.each(['picked', 'fulfilled'] as const)(
+    'renders external actions for courier orders in %s',
+    async (state) => {
+      vi.spyOn(clientModule.apiClient, 'getOrder').mockResolvedValue(
+        orderDetail({ state, delivery_mode: 'DELIVERY' }),
+      );
 
-    renderOrderDetailPage();
+      renderOrderDetailPage();
 
-    expect(await screen.findByText('Order 83647')).toBeDefined();
-    const actions = screen.getByRole('region', { name: 'Order actions' });
-    const fetchOrderLink = within(actions).getByRole('link', {
-      name: 'View in FetchTCG',
-    });
-    expect(fetchOrderLink.getAttribute('data-variant')).toBe('default');
-    const courierLink = within(actions).getByRole('link', {
-      name: 'Book a courier',
-    });
-    expect(courierLink.getAttribute('href')).toBe(
-      'https://www.trademe.co.nz/a/marketplace/book-courier/select',
-    );
-    expect(courierLink.getAttribute('target')).toBe('_blank');
-    expect(courierLink.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(courierLink.getAttribute('data-variant')).toBe('default');
-    expect(within(actions).getByText('Order actions')).toBeDefined();
-    expect(
-      screen
-        .getByRole('button', { name: 'Back to orders' })
-        .getAttribute('data-variant'),
-    ).toBe('subtle');
-  });
+      expect(await screen.findByText('Order 83647')).toBeDefined();
+      const actions = screen.getByRole('region', { name: 'Order actions' });
+      const fetchOrderLink = within(actions).getByRole('link', {
+        name: 'View in FetchTCG',
+      });
+      expect(fetchOrderLink.getAttribute('data-variant')).toBe('default');
+      const courierLink = within(actions).getByRole('link', {
+        name: 'Book a courier',
+      });
+      expect(courierLink.getAttribute('href')).toBe(
+        'https://www.trademe.co.nz/a/marketplace/book-courier/select',
+      );
+      expect(courierLink.getAttribute('target')).toBe('_blank');
+      expect(courierLink.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(courierLink.getAttribute('data-variant')).toBe('default');
+      expect(within(actions).getByText('Order actions')).toBeDefined();
+      expect(
+        screen
+          .getByRole('button', { name: 'Back to orders' })
+          .getAttribute('data-variant'),
+      ).toBe('subtle');
+    },
+  );
 
-  it('does not offer courier booking before an order is fulfilled', async () => {
-    vi.spyOn(clientModule.apiClient, 'getOrder').mockResolvedValue(
-      orderDetail({ state: 'to_pick' }),
-    );
+  it.each(['to_pick', 'picked'] as const)(
+    'hides courier booking for pickup in %s',
+    async (state) => {
+      vi.spyOn(clientModule.apiClient, 'getOrder').mockResolvedValue(
+        orderDetail({ state }),
+      );
 
-    renderOrderDetailPage();
+      renderOrderDetailPage();
 
-    expect(await screen.findByText('Order 83647')).toBeDefined();
-    expect(screen.queryByRole('link', { name: 'Book a courier' })).toBeNull();
-  });
+      expect(await screen.findByText('Order 83647')).toBeDefined();
+      expect(screen.queryByRole('link', { name: 'Book a courier' })).toBeNull();
+    },
+  );
 
   it('surfaces confirm failures and stays on the pull sheet', async () => {
     const user = userEvent.setup();

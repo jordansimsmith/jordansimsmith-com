@@ -297,14 +297,24 @@ class ReportRepositoryIntegrationTest {
                 List.of(
                     new OrderSummary(
                         "order-1",
-                        OrderState.FULFILLED,
+                        OrderState.PICKED,
                         1_700_000_000,
                         null,
                         "3.50",
                         "3.50",
                         null,
                         1,
-                        List.of(new OrderSummaryRow(sku.skuId(), "3.50")))),
+                        List.of(new OrderSummaryRow(sku.skuId(), "3.50"))),
+                    new OrderSummary(
+                        "order-2",
+                        OrderState.CONFIRMING_PULL,
+                        1_700_000_000,
+                        null,
+                        "1.50",
+                        "1.50",
+                        null,
+                        1,
+                        List.of(new OrderSummaryRow(pokemonSku.skuId(), "1.50")))),
                 null));
     var handler =
         new ReportMessageHandler(
@@ -321,11 +331,13 @@ class ReportRepositoryIntegrationTest {
     assertThat(completed.getGenerationFinishedAt()).isEqualTo(Instant.ofEpochSecond(1_700_000_020));
     var payload = new ObjectMapper().readTree(completed.getReport());
     assertThat(payload.at("/totals/inventory_value").asText()).isEqualTo("3.75");
-    assertThat(payload.at("/totals/revenue_to_date").asText()).isEqualTo("3.50");
+    assertThat(payload.at("/totals/revenue_to_date").asText()).isEqualTo("5.00");
     assertThat(payload.at("/games/0/game").asText()).isEqualTo("mtg");
     assertThat(payload.at("/games/0/totals/inventory_value").asText()).isEqualTo("2.50");
+    assertThat(payload.at("/games/0/totals/revenue_to_date").asText()).isEqualTo("3.50");
     assertThat(payload.at("/games/1/game").asText()).isEqualTo("pokemon");
     assertThat(payload.at("/games/1/totals/inventory_value").asText()).isEqualTo("1.25");
+    assertThat(payload.at("/games/1/totals/revenue_to_date").asText()).isEqualTo("1.50");
   }
 
   @Test

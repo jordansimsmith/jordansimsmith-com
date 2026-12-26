@@ -172,36 +172,36 @@ public class OrderMutationRepository {
             .build());
   }
 
-  public void startFulfilling(String user, String orderId) {
+  public void startConfirmingPull(String user, String orderId) {
     var now = now();
     dynamoDbClient.updateItem(
         UpdateItemRequest.builder()
             .tableName(tableName)
             .key(orderKey(user, orderId))
-            .updateExpression("SET #status = :fulfilling, updated_at = :now")
+            .updateExpression("SET #status = :confirmingPull, updated_at = :now")
             .conditionExpression("#status = :toPick")
             .expressionAttributeNames(Map.of("#status", "status"))
             .expressionAttributeValues(
                 Map.of(
-                    ":fulfilling", AttributeValue.fromS("fulfilling"),
+                    ":confirmingPull", AttributeValue.fromS("confirming_pull"),
                     ":toPick", AttributeValue.fromS("to_pick"),
                     ":now", now))
             .build());
   }
 
-  public void finishFulfilling(String user, String orderId) {
+  public void finishConfirmingPull(String user, String orderId) {
     var now = now();
     dynamoDbClient.updateItem(
         UpdateItemRequest.builder()
             .tableName(tableName)
             .key(orderKey(user, orderId))
-            .updateExpression("SET #status = :fulfilled, updated_at = :now")
-            .conditionExpression("#status = :fulfilling")
+            .updateExpression("SET #status = :picked, updated_at = :now")
+            .conditionExpression("#status = :confirmingPull")
             .expressionAttributeNames(Map.of("#status", "status"))
             .expressionAttributeValues(
                 Map.of(
-                    ":fulfilled", AttributeValue.fromS("fulfilled"),
-                    ":fulfilling", AttributeValue.fromS("fulfilling"),
+                    ":picked", AttributeValue.fromS("picked"),
+                    ":confirmingPull", AttributeValue.fromS("confirming_pull"),
                     ":now", now))
             .build());
   }
