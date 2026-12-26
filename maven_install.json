@@ -11,7 +11,7 @@
     "com.fasterxml.jackson.dataformat:jackson-dataformat-csv": 1371957543,
     "com.google.code.findbugs:jsr305": 495355163,
     "com.google.code.gson:gson": 597770368,
-    "com.google.dagger:dagger": -481931483,
+    "com.google.dagger:dagger": 1610422649,
     "com.google.dagger:dagger-compiler": 1015722295,
     "com.google.errorprone:error_prone_annotations": -1035138750,
     "com.google.googlejavaformat:google-java-format": -1767345577,
@@ -159,7 +159,6 @@
     "software.amazon.awssdk:utils-lite": -1863189639
   },
   "conflict_resolution": {
-    "com.google.dagger:dagger:2.59.1": "com.google.dagger:dagger:2.61",
     "com.google.errorprone:error_prone_annotations:2.5.1": "com.google.errorprone:error_prone_annotations:2.52.0",
     "com.google.j2objc:j2objc-annotations:2.8": "com.google.j2objc:j2objc-annotations:3.1"
   },
