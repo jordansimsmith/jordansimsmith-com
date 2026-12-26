@@ -113,6 +113,7 @@ to introduce RPC bindings if a vertical needs a separate deployment.
 
 ## Where to find the details
 
+- [FetchTCG OpenAPI specification](https://api.fetchtcg.com/v3/api-docs)
 - [Terraform routes and queues](infra/main.tf) and the
   [deployment artifact manifest](../tools/deploy/manifest.json)
 - [Java verticals and service contracts](src/main/java/com/jordansimsmith/tcginventory)
