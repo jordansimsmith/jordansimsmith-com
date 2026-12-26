@@ -304,7 +304,7 @@ public class HttpFetchTcgListingMutationTest {
                     "bearer",
                     new UpdateListingRequest("card", "raw-nm", 1, BigDecimal.ONE, null, null)))
         .isInstanceOf(NotFoundException.class)
-        .hasMessage("FetchTCG card was not found");
+        .hasMessage("FetchTCG listing update returned 404");
   }
 
   private static HttpResponse<String> response(int statusCode, String body) {

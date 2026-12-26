@@ -6,8 +6,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.service.ServiceUnavailableException;
+import com.jordansimsmith.tcginventory.fetchtcg.client.GetOfferResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateListingRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateListingResponse;
+import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateOfferReviewRequest;
+import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateOfferTrackingRequest;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -31,6 +34,7 @@ public class HttpFetchTcgClient {
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
           + " (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
   private static final int MAX_READ_RETRIES = 3;
+  private static final String SELLER_OFFER_PATH = "/v1/private/market/offers/seller/";
 
   private final URI baseUri;
   private final HttpClient httpClient;
@@ -174,6 +178,96 @@ public class HttpFetchTcgClient {
       throw new IllegalStateException("FetchTCG seller offers response did not include a page");
     }
     return new OffersPage(response.number(), response.size(), response.last(), response.content());
+  }
+
+  public GetOfferResponse getSellerOffer(String bearerToken, long offerId) throws ServiceException {
+    var request =
+        HttpRequest.newBuilder()
+            .uri(baseUri.resolve(SELLER_OFFER_PATH + offerId))
+            .header("User-Agent", USER_AGENT)
+            .header("Accept", "application/json")
+            .header("Authorization", "Bearer " + bearerToken)
+            .GET()
+            .build();
+    var body = sendRequest(request, "seller offer lookup", MAX_READ_RETRIES);
+    ProviderSellerOffer response;
+    try {
+      response = objectMapper.readValue(body, ProviderSellerOffer.class);
+    } catch (IOException e) {
+      throw new IllegalStateException("FetchTCG returned a malformed seller offer response");
+    }
+    if (response == null || response.id() == null || response.id() != offerId) {
+      throw new IllegalStateException(
+          "FetchTCG seller offer response did not match the requested offer");
+    }
+
+    var currentAction = response.currentAction();
+    var trackingEligible =
+        currentAction == null ? null : "SEND_TRACKING_CODE".equals(currentAction);
+    var fulfillments =
+        response.fulfillments() == null
+            ? null
+            : response.fulfillments().stream()
+                .map(fulfillment -> new GetOfferResponse.Fulfillment(fulfillment.trackingNumber()))
+                .toList();
+    return new GetOfferResponse(
+        response.id(),
+        trackingEligible,
+        response.trackingDetailsSent(),
+        response.shippingTrackingNumber(),
+        fulfillments,
+        response.reviewEligible(),
+        response.leftReview());
+  }
+
+  public void updateSellerOfferTracking(String bearerToken, UpdateOfferTrackingRequest request)
+      throws ServiceException {
+    var carrier =
+        switch (request.trackingCarrier()) {
+          case NZ_POST -> "NZ Post";
+          case OTHER -> "Other";
+        };
+    var requestBody =
+        Map.of("trackingCarrier", carrier, "trackingNumber", request.trackingNumber());
+    String payload;
+    try {
+      payload = objectMapper.writeValueAsString(requestBody);
+    } catch (IOException e) {
+      throw new IllegalStateException(
+          "FetchTCG seller offer tracking update request could not be serialized");
+    }
+    var httpRequest =
+        HttpRequest.newBuilder()
+            .uri(baseUri.resolve(SELLER_OFFER_PATH + request.offerId() + "/shipping"))
+            .header("User-Agent", USER_AGENT)
+            .header("Accept", "application/json")
+            .header("Content-Type", "application/json")
+            .header("Authorization", "Bearer " + bearerToken)
+            .POST(HttpRequest.BodyPublishers.ofString(payload))
+            .build();
+    sendRequest(httpRequest, "seller offer tracking update", 0);
+  }
+
+  public void createBuyerReview(String bearerToken, UpdateOfferReviewRequest request)
+      throws ServiceException {
+    var requestBody = Map.of("offerId", request.offerId(), "overallRating", request.rating());
+    String payload;
+    try {
+      payload = objectMapper.writeValueAsString(requestBody);
+    } catch (IOException e) {
+      throw new IllegalStateException(
+          "FetchTCG buyer review creation request could not be serialized");
+    }
+    var httpRequest =
+        HttpRequest.newBuilder()
+            .uri(baseUri.resolve(SELLER_OFFER_PATH + request.offerId() + "/leave-review"))
+            .header("User-Agent", USER_AGENT)
+            .header("Accept", "application/json")
+            .header("Content-Type", "application/json")
+            .header("Authorization", "Bearer " + bearerToken)
+            .POST(HttpRequest.BodyPublishers.ofString(payload))
+            .build();
+    sendRequest(httpRequest, "buyer review creation", 0);
   }
 
   public UpdateListingResponse updateListing(String bearerToken, UpdateListingRequest request)
@@ -337,7 +431,7 @@ public class HttpFetchTcgClient {
         throw new FetchTcgAuthenticationException(statusCode);
       }
       if (statusCode == 404) {
-        throw new NotFoundException("FetchTCG card was not found");
+        throw new NotFoundException("FetchTCG " + operation + " returned 404");
       }
       throw new ServiceUnavailableException(
           "FetchTCG " + operation + " is temporarily unavailable");
@@ -386,6 +480,20 @@ public class HttpFetchTcgClient {
 
   public record OffersPage(
       Integer number, Integer size, Boolean last, List<ProviderOffer> content) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  private record ProviderSellerOffer(
+      @JsonProperty("id") @Nullable Long id,
+      @JsonProperty("currentAction") @Nullable String currentAction,
+      @JsonProperty("trackingDetailsSent") @Nullable Boolean trackingDetailsSent,
+      @JsonProperty("shippingTrackingNumber") @Nullable String shippingTrackingNumber,
+      @JsonProperty("fulfillments") @Nullable List<ProviderFulfillment> fulfillments,
+      @JsonProperty("reviewEligible") @Nullable Boolean reviewEligible,
+      @JsonProperty("leftReview") @Nullable Boolean leftReview) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  private record ProviderFulfillment(
+      @JsonProperty("trackingNumber") @Nullable String trackingNumber) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record ProviderAdditionalImage(

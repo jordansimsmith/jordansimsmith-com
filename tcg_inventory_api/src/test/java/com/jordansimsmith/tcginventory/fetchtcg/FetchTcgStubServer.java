@@ -6,11 +6,17 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
 public final class FetchTcgStubServer {
+  private record SellerOffer(String trackingNumberJson, boolean leftReview) {}
+
+  private static final String SELLER_OFFER_PATH = "/v1/private/market/offers/seller/99001";
   private static final AtomicInteger sellerOfferCallCount = new AtomicInteger(0);
   private static final AtomicInteger imageUploadCount = new AtomicInteger(0);
+  private static final AtomicReference<SellerOffer> sellerOffer =
+      new AtomicReference<>(new SellerOffer(null, false));
 
   private static volatile boolean listingStored;
   private static volatile String lastFrontImageJson;
@@ -85,6 +91,7 @@ public final class FetchTcgStubServer {
                   : SELLER_OFFERS_WITH_ORDER;
           respond(exchange, 200, "application/json", response);
         });
+    server.createContext(SELLER_OFFER_PATH, FetchTcgStubServer::handleSellerOffer);
     server.createContext(
         "/v2/private/manage-listings/uploadListingImage",
         exchange -> handleUploadListingImage(exchange));
@@ -93,6 +100,60 @@ public final class FetchTcgStubServer {
 
     server.start();
     Thread.currentThread().join();
+  }
+
+  private static void handleSellerOffer(HttpExchange exchange) throws IOException {
+    if (exchange.getRequestHeaders().getFirst("Authorization") == null) {
+      respond(exchange, 401, "application/json", "{}");
+      return;
+    }
+    var path = exchange.getRequestURI().getPath();
+    var method = exchange.getRequestMethod();
+    if (path.equals(SELLER_OFFER_PATH) && method.equals("GET")) {
+      respond(exchange, 200, "application/json", sellerOfferJson(sellerOffer.get()));
+    } else if (path.equals(SELLER_OFFER_PATH + "/shipping") && method.equals("POST")) {
+      var body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+      var trackingNumber = extractJsonField(body, "trackingNumber");
+      var carrier = extractJsonField(body, "trackingCarrier");
+      if (trackingNumber == null
+          || !("\"NZ Post\"".equals(carrier) || "\"Other\"".equals(carrier))) {
+        respond(exchange, 400, "application/json", "{}");
+        return;
+      }
+      var updated =
+          sellerOffer.updateAndGet(offer -> new SellerOffer(trackingNumber, offer.leftReview()));
+      respond(exchange, 200, "application/json", sellerOfferJson(updated));
+    } else if (path.equals(SELLER_OFFER_PATH + "/leave-review") && method.equals("POST")) {
+      var body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+      var rating = extractJsonField(body, "overallRating");
+      if (!"99001".equals(extractJsonField(body, "offerId")) || rating == null) {
+        respond(exchange, 400, "application/json", "{}");
+        return;
+      }
+      sellerOffer.updateAndGet(offer -> new SellerOffer(offer.trackingNumberJson(), true));
+      respond(exchange, 200, "application/json", "{\"overallRating\":" + rating + "}");
+    } else {
+      respond(exchange, 404, "application/json", "{}");
+    }
+  }
+
+  private static String sellerOfferJson(SellerOffer offer) {
+    var trackingSent = offer.trackingNumberJson() != null;
+    var action =
+        offer.leftReview() ? "AWAIT_REVIEW" : trackingSent ? "SEND_REVIEW" : "SEND_TRACKING_CODE";
+    var fulfillments =
+        trackingSent ? "[{\"trackingNumber\":" + offer.trackingNumberJson() + "}]" : "[]";
+    return """
+    {"id":99001,"currentAction":"%s","trackingDetailsSent":%s,"shippingTrackingNumber":%s,
+     "fulfillments":%s,"reviewEligible":%s,"leftReview":%s}
+    """
+        .formatted(
+            action,
+            trackingSent,
+            offer.trackingNumberJson(),
+            fulfillments,
+            trackingSent && !offer.leftReview(),
+            offer.leftReview());
   }
 
   private static void handleCards(HttpExchange exchange) throws IOException {

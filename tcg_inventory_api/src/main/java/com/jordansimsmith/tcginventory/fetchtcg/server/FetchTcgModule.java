@@ -19,10 +19,16 @@ import com.jordansimsmith.tcginventory.fetchtcg.client.GetAccountRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetAccountResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetCardRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetCardResponse;
+import com.jordansimsmith.tcginventory.fetchtcg.client.GetOfferRequest;
+import com.jordansimsmith.tcginventory.fetchtcg.client.GetOfferResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateCredentialsRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateCredentialsResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateListingRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateListingResponse;
+import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateOfferReviewRequest;
+import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateOfferReviewResponse;
+import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateOfferTrackingRequest;
+import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateOfferTrackingResponse;
 import com.jordansimsmith.time.Clock;
 import dagger.Module;
 import dagger.Provides;
@@ -60,6 +66,9 @@ public class FetchTcgModule {
     var findCatalogCardsService = new FindCatalogCardsService(fetchTcgClient);
     var findCardListingsService = new FindCardListingsService(fetchTcgClient);
     var findOffersService = new FindOffersService(tokenProvider, fetchTcgClient);
+    var getOfferService = new GetOfferService(tokenProvider, fetchTcgClient);
+    var updateOfferTrackingService = new UpdateOfferTrackingService(tokenProvider, fetchTcgClient);
+    var updateOfferReviewService = new UpdateOfferReviewService(tokenProvider, fetchTcgClient);
     var updateListingService = new UpdateListingService(tokenProvider, fetchTcgClient);
     var deleteListingService = new DeleteListingService(tokenProvider, fetchTcgClient);
     var createListingImageService = new CreateListingImageService(tokenProvider, fetchTcgClient);
@@ -102,6 +111,24 @@ public class FetchTcgModule {
       public FindOffersResponse findOffers(RequestContext ctx, FindOffersRequest request)
           throws ServiceException {
         return findOffersService.findOffers(ctx, request);
+      }
+
+      @Override
+      public GetOfferResponse getOffer(RequestContext ctx, GetOfferRequest request)
+          throws ServiceException {
+        return getOfferService.getOffer(ctx, request);
+      }
+
+      @Override
+      public UpdateOfferTrackingResponse updateOfferTracking(
+          RequestContext ctx, UpdateOfferTrackingRequest request) throws ServiceException {
+        return updateOfferTrackingService.updateOfferTracking(ctx, request);
+      }
+
+      @Override
+      public UpdateOfferReviewResponse updateOfferReview(
+          RequestContext ctx, UpdateOfferReviewRequest request) throws ServiceException {
+        return updateOfferReviewService.updateOfferReview(ctx, request);
       }
 
       @Override

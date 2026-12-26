@@ -211,7 +211,7 @@ public class HttpFetchTcgPricingLookupTest {
     // assert
     assertThat(missing)
         .isInstanceOf(NotFoundException.class)
-        .hasMessage("FetchTCG card was not found");
+        .hasMessage("FetchTCG card listings lookup returned 404");
     verify(httpClient).send(any(HttpRequest.class), eq(HttpResponse.BodyHandlers.ofString()));
 
     var rateLimited = createResponse(429, "private body");

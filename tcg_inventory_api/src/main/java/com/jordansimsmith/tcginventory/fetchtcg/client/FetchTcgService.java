@@ -21,6 +21,14 @@ public interface FetchTcgService {
   FindOffersResponse findOffers(RequestContext ctx, FindOffersRequest request)
       throws ServiceException;
 
+  GetOfferResponse getOffer(RequestContext ctx, GetOfferRequest request) throws ServiceException;
+
+  UpdateOfferTrackingResponse updateOfferTracking(
+      RequestContext ctx, UpdateOfferTrackingRequest request) throws ServiceException;
+
+  UpdateOfferReviewResponse updateOfferReview(RequestContext ctx, UpdateOfferReviewRequest request)
+      throws ServiceException;
+
   UpdateListingResponse updateListing(RequestContext ctx, UpdateListingRequest request)
       throws ServiceException;
 

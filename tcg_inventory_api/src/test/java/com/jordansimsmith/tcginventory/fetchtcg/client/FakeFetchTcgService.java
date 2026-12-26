@@ -5,12 +5,16 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public final class FakeFetchTcgService implements FetchTcgService {
+  private record OfferKey(String user, long offerId) {}
+
   private final Map<String, String> sellerUsernames = new HashMap<>();
   private final Map<String, GetCardResponse> cards = new HashMap<>();
   private final Map<String, List<CardListing>> listings = new HashMap<>();
   private final Map<String, List<Offer>> offers = new HashMap<>();
+  private final Map<OfferKey, GetOfferResponse> offerDetails = new HashMap<>();
   private final Map<String, Integer> listingIds = new HashMap<>();
   private final Map<String, FindCatalogCardsResponse> catalogPages = new HashMap<>();
   private final List<FindCatalogCardsRequest> catalogRequests = new ArrayList<>();
@@ -77,6 +81,49 @@ public final class FakeFetchTcgService implements FetchTcgService {
     return new FindOffersResponse(pageOffers, nextContinuation);
   }
 
+  @Override
+  public GetOfferResponse getOffer(RequestContext ctx, GetOfferRequest request) {
+    return Objects.requireNonNull(offerDetails.get(new OfferKey(ctx.user(), request.offerId())));
+  }
+
+  @Override
+  public UpdateOfferTrackingResponse updateOfferTracking(
+      RequestContext ctx, UpdateOfferTrackingRequest request) {
+    var offer = getOffer(ctx, new GetOfferRequest(request.offerId()));
+    seedOfferDetails(
+        ctx.user(),
+        new GetOfferResponse(
+            offer.offerId(),
+            false,
+            true,
+            request.trackingNumber(),
+            List.of(new GetOfferResponse.Fulfillment(request.trackingNumber())),
+            true,
+            offer.reviewSubmitted()));
+    return new UpdateOfferTrackingResponse();
+  }
+
+  @Override
+  public UpdateOfferReviewResponse updateOfferReview(
+      RequestContext ctx, UpdateOfferReviewRequest request) {
+    var offer = getOffer(ctx, new GetOfferRequest(request.offerId()));
+    seedOfferDetails(
+        ctx.user(),
+        new GetOfferResponse(
+            offer.offerId(),
+            false,
+            offer.trackingSent(),
+            offer.trackingNumber(),
+            offer.fulfillments(),
+            false,
+            true));
+    return new UpdateOfferReviewResponse();
+  }
+
+  public void seedOfferDetails(String user, GetOfferResponse offer) {
+    offerDetails.put(new OfferKey(user, offer.offerId()), offer);
+  }
+
   public void seedListingId(String user, String cardId, String condition, int listingId) {
     listingIds.put(user + "#" + cardId + "#" + condition, listingId);
   }
@@ -129,6 +176,7 @@ public final class FakeFetchTcgService implements FetchTcgService {
     cards.clear();
     listings.clear();
     offers.clear();
+    offerDetails.clear();
     listingIds.clear();
     nextListingId = 900000;
     nextImageId = 1;
