@@ -21,7 +21,7 @@ maven.install(
         "com.fasterxml.jackson.core:jackson-core:2.21.10",
         "com.fasterxml.jackson.core:jackson-databind:2.21.10",
         "com.fasterxml.jackson.dataformat:jackson-dataformat-csv:2.21.10",
-        "com.google.dagger:dagger:2.59.1",
+        "com.google.dagger:dagger:2.61",
         "com.google.dagger:dagger-compiler:2.61",
         "com.google.googlejavaformat:google-java-format:1.34.1",
         "com.google.guava:guava:33.8.0-jre",
