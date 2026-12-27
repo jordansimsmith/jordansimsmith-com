@@ -7,6 +7,7 @@ import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetOfferRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetOfferResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.TrackingCarrier;
+import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateOfferReviewRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateOfferTrackingRequest;
 import java.util.List;
 import java.util.Objects;
@@ -31,13 +32,15 @@ public class FulfillOrderMessageHandler {
     if (order == null) {
       throw new IllegalStateException("fulfillment order not found");
     }
-    if ("fulfilled".equals(order.getStatus())) {
-      return;
+    switch (order.getStatus()) {
+      case "fulfilling" -> finishFulfillment(ctx, order);
+      case "fulfilled" -> {}
+      default -> throw new IllegalStateException("order is not fulfilling");
     }
-    if (!"fulfilling".equals(order.getStatus())) {
-      throw new IllegalStateException("order is not fulfilling");
-    }
+    reviewBuyer(ctx, order.getOrderId());
+  }
 
+  private void finishFulfillment(RequestContext ctx, OrderItem order) throws ServiceException {
     switch (order.getDeliveryMode()) {
       case "DELIVERY" -> sendTracking(ctx, order);
       case "PICKUP" -> {}
@@ -78,5 +81,14 @@ public class FulfillOrderMessageHandler {
 
     fetchTcgService.updateOfferTracking(
         ctx, new UpdateOfferTrackingRequest(offerId, TrackingCarrier.NZ_POST, trackingNumber));
+  }
+
+  private void reviewBuyer(RequestContext ctx, String orderId) throws ServiceException {
+    var offerId = Long.parseLong(orderId);
+    var offer = fetchTcgService.getOffer(ctx, new GetOfferRequest(offerId));
+    if (Boolean.TRUE.equals(offer.reviewEligible())
+        && Boolean.FALSE.equals(offer.reviewSubmitted())) {
+      fetchTcgService.updateOfferReview(ctx, new UpdateOfferReviewRequest(offerId, 5));
+    }
   }
 }

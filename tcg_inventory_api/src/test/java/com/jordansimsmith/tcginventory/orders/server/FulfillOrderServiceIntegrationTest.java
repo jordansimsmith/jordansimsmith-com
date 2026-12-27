@@ -8,8 +8,8 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
@@ -25,6 +25,7 @@ import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetOfferRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetOfferResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.client.TrackingCarrier;
+import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateOfferReviewRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateOfferTrackingRequest;
 import com.jordansimsmith.tcginventory.orders.client.ConfirmOrderRequest;
 import com.jordansimsmith.tcginventory.orders.client.FulfillOrderRequest;
@@ -91,8 +92,17 @@ class FulfillOrderServiceIntegrationTest {
     factory
         .fakeFetchTcgService()
         .seedOfferDetails(
-            USER, new GetOfferResponse(OFFER_ID, true, false, null, null, null, null));
+            USER, new GetOfferResponse(OFFER_ID, true, false, null, null, false, false));
     var fetchTcgService = spy(factory.fakeFetchTcgService());
+    var review = new UpdateOfferReviewRequest(OFFER_ID, 5);
+    doAnswer(
+            invocation -> {
+              assertThat(readRepository.getOrder(USER, ORDER_ID).getStatus())
+                  .isEqualTo("fulfilled");
+              return invocation.callRealMethod();
+            })
+        .when(fetchTcgService)
+        .updateOfferReview(CONTEXT, review);
     var handler =
         new FulfillOrderMessageHandler(readRepository, mutationRepository, fetchTcgService);
 
@@ -124,6 +134,7 @@ class FulfillOrderServiceIntegrationTest {
         .updateOfferTracking(
             CONTEXT,
             new UpdateOfferTrackingRequest(OFFER_ID, TrackingCarrier.NZ_POST, TRACKING_NUMBER));
+    verify(fetchTcgService).updateOfferReview(CONTEXT, review);
 
     assertThatThrownBy(
             () ->
@@ -135,11 +146,23 @@ class FulfillOrderServiceIntegrationTest {
   }
 
   @Test
-  void fulfillOrderShouldCompletePickupLocallyAndRejectCompletedRepeats() throws Exception {
+  void fulfillOrderShouldReviewPickupWithoutTrackingAndRejectCompletedRepeats() throws Exception {
     // arrange
     seedOrder("fulfilled", "PICKUP");
     var request = new FulfillOrderRequest(ORDER_ID, null);
-    var fetchTcgService = mock(FetchTcgService.class);
+    factory
+        .fakeFetchTcgService()
+        .seedOfferDetails(
+            USER, new GetOfferResponse(OFFER_ID, false, false, null, null, true, false));
+    var fetchTcgService = spy(factory.fakeFetchTcgService());
+    doAnswer(
+            invocation -> {
+              assertThat(readRepository.getOrder(USER, ORDER_ID).getStatus())
+                  .isEqualTo("fulfilled");
+              return invocation.callRealMethod();
+            })
+        .when(fetchTcgService)
+        .getOffer(CONTEXT, new GetOfferRequest(OFFER_ID));
     var handler =
         new FulfillOrderMessageHandler(readRepository, mutationRepository, fetchTcgService);
 
@@ -161,7 +184,8 @@ class FulfillOrderServiceIntegrationTest {
         .isInstanceOf(ConflictException.class);
     assertThat(factory.fakeOrdersQueue().getSends())
         .containsExactly(new FakeQueueClient.SentMessage<>(MESSAGE, ORDER_ID, DEDUPLICATION_ID));
-    verifyNoInteractions(fetchTcgService);
+    verify(fetchTcgService, never()).updateOfferTracking(any(), any());
+    verify(fetchTcgService).updateOfferReview(CONTEXT, new UpdateOfferReviewRequest(OFFER_ID, 5));
   }
 
   @Test
@@ -311,6 +335,68 @@ class FulfillOrderServiceIntegrationTest {
     handler.handleMessage(CONTEXT, MESSAGE);
     assertThat(readRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilled");
     verify(fetchTcgService, never()).updateOfferTracking(any(), any());
+  }
+
+  @Test
+  void handleMessageShouldSkipReviewWhenFetchDoesNotConfirmItCanBeSubmitted() throws Exception {
+    // arrange
+    seedOrder("fulfilled", "PICKUP");
+    var fetchTcgService = spy(factory.fakeFetchTcgService());
+    var handler =
+        new FulfillOrderMessageHandler(readRepository, mutationRepository, fetchTcgService);
+
+    // act
+    for (var offer :
+        List.of(
+            new GetOfferResponse(OFFER_ID, false, false, null, null, false, false),
+            new GetOfferResponse(OFFER_ID, false, false, null, null, true, true),
+            new GetOfferResponse(OFFER_ID, false, false, null, null, null, false),
+            new GetOfferResponse(OFFER_ID, false, false, null, null, true, null))) {
+      fetchTcgService.seedOfferDetails(USER, offer);
+      handler.handleMessage(CONTEXT, MESSAGE);
+    }
+
+    // assert
+    verify(fetchTcgService, times(4)).getOffer(CONTEXT, new GetOfferRequest(OFFER_ID));
+    verify(fetchTcgService, never()).updateOfferReview(any(), any());
+  }
+
+  @Test
+  void handleMessageShouldRetryFailedReviewAndSkipReviewWhenFetchRecordedIt() throws Exception {
+    // arrange
+    seedOrder("picked", "DELIVERY");
+    mutationRepository.startFulfilling(USER, ORDER_ID, TRACKING_NUMBER);
+    factory
+        .fakeFetchTcgService()
+        .seedOfferDetails(
+            USER, new GetOfferResponse(OFFER_ID, true, false, null, null, false, false));
+    var fetchTcgService = spy(factory.fakeFetchTcgService());
+    var review = new UpdateOfferReviewRequest(OFFER_ID, 5);
+    var failedReview = new ServiceUnavailableException("review unavailable");
+    var lostResponse = new ServiceUnavailableException("review response lost");
+    doThrow(failedReview)
+        .doAnswer(
+            invocation -> {
+              invocation.callRealMethod();
+              throw lostResponse;
+            })
+        .when(fetchTcgService)
+        .updateOfferReview(CONTEXT, review);
+    var handler =
+        new FulfillOrderMessageHandler(readRepository, mutationRepository, fetchTcgService);
+
+    // act and assert
+    assertThatThrownBy(() -> handler.handleMessage(CONTEXT, MESSAGE)).isSameAs(failedReview);
+    assertThat(readRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilled");
+    assertThatThrownBy(() -> handler.handleMessage(CONTEXT, MESSAGE)).isSameAs(lostResponse);
+    assertThat(readRepository.getOrder(USER, ORDER_ID).getStatus()).isEqualTo("fulfilled");
+    handler.handleMessage(CONTEXT, MESSAGE);
+
+    verify(fetchTcgService)
+        .updateOfferTracking(
+            CONTEXT,
+            new UpdateOfferTrackingRequest(OFFER_ID, TrackingCarrier.NZ_POST, TRACKING_NUMBER));
+    verify(fetchTcgService, times(2)).updateOfferReview(CONTEXT, review);
   }
 
   private void seedOrder(String status, String deliveryMode) {
