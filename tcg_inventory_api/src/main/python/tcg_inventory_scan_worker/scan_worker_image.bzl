@@ -39,14 +39,10 @@ def _python_dependencies(name):
         "onnxruntime",
         "packaging",
         "flatbuffers",
-        "coloredlogs",
-        "humanfriendly",
         "protobuf",
         "python_dateutil",
         "s3transfer",
         "six",
-        "sympy",
-        "mpmath",
         "urllib3",
     ]:
         package_name = name + "-" + package.replace("_", "-")
