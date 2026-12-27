@@ -6,6 +6,7 @@ import javax.annotation.Nullable;
 
 public record OrderSummary(
     @JsonProperty("order_id") String orderId,
+    @JsonProperty("buyer_name") @Nullable String buyerName,
     @JsonProperty("state") OrderState state,
     @JsonProperty("accepted_at") long acceptedAt,
     @JsonProperty("delivery_mode") @Nullable DeliveryMode deliveryMode,

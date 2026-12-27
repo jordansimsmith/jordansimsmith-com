@@ -21,6 +21,7 @@ export function OrderTable({ orders, onOpen }: OrderTableProps) {
       <Table.Thead>
         <Table.Tr>
           <Table.Th>Order</Table.Th>
+          <Table.Th>Buyer</Table.Th>
           <Table.Th>State</Table.Th>
           <Table.Th ta="right">Units</Table.Th>
           <Table.Th ta="right">Cards</Table.Th>
@@ -37,6 +38,9 @@ export function OrderTable({ orders, onOpen }: OrderTableProps) {
           >
             <Table.Td fw={500} data-field="order">
               {order.order_id}
+            </Table.Td>
+            <Table.Td data-field="buyer" data-label="Buyer">
+              {order.buyer_name ?? '—'}
             </Table.Td>
             <Table.Td data-field="state" data-label="State">
               <OrderStateBadge state={order.state} />

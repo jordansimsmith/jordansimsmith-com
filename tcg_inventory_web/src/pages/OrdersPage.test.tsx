@@ -17,6 +17,7 @@ import type { OrderSummary } from '../api/client';
 const orderFixtures: OrderSummary[] = [
   {
     order_id: '83663',
+    buyer_name: null,
     state: 'awaiting_payment',
     accepted_at: 1765420932,
     delivery_mode: 'DELIVERY',
@@ -28,6 +29,7 @@ const orderFixtures: OrderSummary[] = [
   },
   {
     order_id: '83647',
+    buyer_name: 'Mira (velvet-otter)',
     state: 'to_pick',
     accepted_at: 1765334532,
     delivery_mode: 'PICKUP',
@@ -38,6 +40,7 @@ const orderFixtures: OrderSummary[] = [
   },
   {
     order_id: '83611',
+    buyer_name: null,
     state: 'fulfilled',
     accepted_at: 1765161732,
     delivery_mode: 'DELIVERY',
@@ -48,6 +51,7 @@ const orderFixtures: OrderSummary[] = [
   },
   {
     order_id: '83598',
+    buyer_name: null,
     state: 'voided',
     accepted_at: 1764988932,
     delivery_mode: 'PICKUP',
@@ -58,6 +62,7 @@ const orderFixtures: OrderSummary[] = [
   },
   {
     order_id: '83550',
+    buyer_name: null,
     state: 'voiding',
     accepted_at: 1764902532,
     delivery_mode: 'PICKUP',
@@ -68,6 +73,7 @@ const orderFixtures: OrderSummary[] = [
   },
   {
     order_id: '83540',
+    buyer_name: null,
     state: 'reserving',
     accepted_at: 1764816132,
     delivery_mode: 'PICKUP',
@@ -116,6 +122,7 @@ describe('OrdersPage', () => {
     const row = (await screen.findByText('83647')).closest(
       'tr',
     ) as HTMLTableRowElement;
+    expect(within(row).getByText('Mira (velvet-otter)')).toBeDefined();
     expect(within(row).getByText('to pick')).toBeDefined();
     expect(within(row).getByText('3')).toBeDefined();
     expect(within(row).getByText('$10.90')).toBeDefined();
@@ -138,7 +145,7 @@ describe('OrdersPage', () => {
       .getByText('83598')
       .closest('tr') as HTMLTableRowElement;
     expect(within(voidedRow).getByText('voided')).toBeDefined();
-    expect(within(voidedRow).getByText('—')).toBeDefined();
+    expect(within(voidedRow).getAllByText('—')).toHaveLength(2);
     const voidingRow = screen
       .getByText('83550')
       .closest('tr') as HTMLTableRowElement;
@@ -186,6 +193,7 @@ describe('OrdersPage', () => {
   it('appends the next page when load more is clicked', async () => {
     const nextPage: OrderSummary = {
       order_id: '83500',
+      buyer_name: null,
       state: 'fulfilled',
       accepted_at: 1764802532,
       delivery_mode: 'DELIVERY',

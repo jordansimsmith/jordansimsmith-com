@@ -297,6 +297,7 @@ class ReportRepositoryIntegrationTest {
                 List.of(
                     new OrderSummary(
                         "order-1",
+                        null,
                         OrderState.PICKED,
                         1_700_000_000,
                         null,
@@ -307,6 +308,7 @@ class ReportRepositoryIntegrationTest {
                         List.of(new OrderSummaryRow(sku.skuId(), "3.50"))),
                     new OrderSummary(
                         "order-2",
+                        null,
                         OrderState.CONFIRMING_PULL,
                         1_700_000_000,
                         null,

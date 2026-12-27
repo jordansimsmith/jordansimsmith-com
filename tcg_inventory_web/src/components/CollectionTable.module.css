@@ -254,6 +254,7 @@
   .orders tbody tr {
     grid-template-areas:
       'order state'
+      'buyer buyer'
       'units cards'
       'delivery delivery'
       'accepted accepted';
@@ -262,6 +263,10 @@
 
   .orders [data-field='order'] {
     grid-area: order;
+  }
+
+  .orders [data-field='buyer'] {
+    grid-area: buyer;
   }
 
   .orders [data-field='state'] {

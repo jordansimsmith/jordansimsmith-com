@@ -385,6 +385,7 @@ export type OrderState =
 
 export interface OrderSummary {
   order_id: string;
+  buyer_name: string | null;
   state: OrderState;
   accepted_at: number;
   delivery_mode: string;
@@ -444,7 +445,6 @@ export interface OrderLine {
 }
 
 export interface OrderDetail extends OrderSummary {
-  buyer_name: string | null;
   buyer_address: string | null;
   postage_option: string | null;
   tracking_number: string | null;

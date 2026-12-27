@@ -1467,6 +1467,7 @@ function listedTotalPrice(lines: FakeOrderLine[]): string | null {
 function toOrderSummary(order: FakeOrder): OrderSummary {
   return {
     order_id: order.order_id,
+    buyer_name: order.buyer_name,
     state: order.state,
     accepted_at: order.accepted_at,
     delivery_mode: order.delivery_mode,
@@ -1655,7 +1656,6 @@ function toOrderDetail(order: FakeOrder, skus: FakeSku[]): OrderDetail {
   });
   return {
     ...toOrderSummary(order),
-    buyer_name: order.buyer_name,
     buyer_address: order.buyer_address,
     postage_option: order.postage_option,
     tracking_number: order.tracking_number,

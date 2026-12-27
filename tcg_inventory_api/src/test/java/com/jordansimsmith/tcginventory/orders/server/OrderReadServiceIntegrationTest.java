@@ -92,7 +92,9 @@ class OrderReadServiceIntegrationTest {
   void findOrdersShouldReturnNewestFirstWithRowTotalsAndUserIsolation() throws Exception {
     // arrange
     orderTable.putItem(order("alice", "1", "fulfilled", "DELIVERY", "19.00", 2, 1700000000));
-    orderTable.putItem(order("alice", "2", "to_pick", "PICKUP", "8.00", 1, 1700000100));
+    var orderWithBuyer = order("alice", "2", "to_pick", "PICKUP", "8.00", 1, 1700000100);
+    orderWithBuyer.setBuyerName("Mira (velvet-otter)");
+    orderTable.putItem(orderWithBuyer);
     orderTable.putItem(order("bob", "3", "fulfilled", "DELIVERY", "100.00", 0, 1700000200));
     rowTable.putItem(row("alice", "1", 0, "sku-a", 2, "10.00", "12.00"));
     rowTable.putItem(row("alice", "1", 1, "sku-b", 1, "4.50", null));
@@ -107,6 +109,7 @@ class OrderReadServiceIntegrationTest {
         .containsExactly(
             new OrderSummary(
                 "2",
+                "Mira (velvet-otter)",
                 OrderState.TO_PICK,
                 1700000100,
                 DeliveryMode.PICKUP,
@@ -117,6 +120,7 @@ class OrderReadServiceIntegrationTest {
                 List.of(new OrderSummaryRow("sku-c", "8.00"))),
             new OrderSummary(
                 "1",
+                null,
                 OrderState.FULFILLED,
                 1700000000,
                 DeliveryMode.DELIVERY,
@@ -212,6 +216,7 @@ class OrderReadServiceIntegrationTest {
             List.of(
                 new OrderSummary(
                     "42",
+                    null,
                     OrderState.AWAITING_PAYMENT,
                     1700000000,
                     DeliveryMode.PICKUP,
@@ -228,7 +233,7 @@ class OrderReadServiceIntegrationTest {
     assertThat(requestJson).isEqualTo("{\"limit\":10,\"continuation\":\"opaque\"}");
     assertThat(responseJson)
         .isEqualTo(
-            "{\"orders\":[{\"order_id\":\"42\",\"state\":\"awaiting_payment\","
+            "{\"orders\":[{\"order_id\":\"42\",\"buyer_name\":null,\"state\":\"awaiting_payment\","
                 + "\"accepted_at\":1700000000,\"delivery_mode\":\"PICKUP\","
                 + "\"total_price\":null,\"items_total_price\":null,\"listed_total_price\":null,"
                 + "\"unit_count\":0,\"rows\":[]}],\"next_continuation\":null}");

@@ -69,6 +69,7 @@ public class FindOrdersService {
     var unitCount = rows.stream().mapToInt(OrderRowItem::getQuantity).sum();
     return new OrderSummary(
         order.getOrderId(),
+        order.getBuyerName(),
         OrderState.valueOf(order.getStatus().toUpperCase(Locale.ROOT)),
         order.getCreatedAt() == null ? 0 : order.getCreatedAt().getEpochSecond(),
         toDeliveryMode(order.getDeliveryMode()),

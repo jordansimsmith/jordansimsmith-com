@@ -816,6 +816,7 @@ public class ReportAccumulatorTest {
       String status, String totalPrice, String itemsTotal, Instant createdAt) {
     return new OrderSummary(
         "order",
+        null,
         OrderState.valueOf(status.toUpperCase(Locale.ROOT)),
         createdAt.getEpochSecond(),
         null,
