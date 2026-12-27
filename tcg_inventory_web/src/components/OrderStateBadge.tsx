@@ -7,7 +7,7 @@ const STATE_COLORS: Record<OrderState, string> = {
   voiding: 'blue',
   to_pick: 'blue',
   confirming_pull: 'blue',
-  picked: 'green',
+  picked: 'violet',
   fulfilling: 'blue',
   fulfilled: 'green',
   voided: 'red',
