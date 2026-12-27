@@ -3,6 +3,7 @@ load("@contrib_rules_jvm//java:defs.bzl", "JUNIT5_DEPS", "java_test_suite")
 java_test_suite(
     name = "server-integration-tests",
     srcs = [
+        "FulfillOrderServiceIntegrationTest.java",
         "OrderFulfillmentServiceIntegrationTest.java",
         "OrderReadServiceIntegrationTest.java",
         "OrderReservationIntegrationTest.java",

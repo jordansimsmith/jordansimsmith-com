@@ -206,6 +206,43 @@ public class OrderMutationRepository {
             .build());
   }
 
+  public void startFulfilling(String user, String orderId, @Nullable String trackingNumber) {
+    var updateExpression = "SET #status = :fulfilling, updated_at = :now";
+    var values = new HashMap<String, AttributeValue>();
+    values.put(":picked", AttributeValue.fromS("picked"));
+    values.put(":fulfilling", AttributeValue.fromS("fulfilling"));
+    values.put(":now", now());
+    if (trackingNumber != null) {
+      updateExpression += ", tracking_number = :trackingNumber";
+      values.put(":trackingNumber", AttributeValue.fromS(trackingNumber));
+    }
+    dynamoDbClient.updateItem(
+        UpdateItemRequest.builder()
+            .tableName(tableName)
+            .key(orderKey(user, orderId))
+            .updateExpression(updateExpression)
+            .conditionExpression("#status = :picked")
+            .expressionAttributeNames(Map.of("#status", OrderItem.STATUS))
+            .expressionAttributeValues(values)
+            .build());
+  }
+
+  public void finishFulfilling(String user, String orderId) {
+    dynamoDbClient.updateItem(
+        UpdateItemRequest.builder()
+            .tableName(tableName)
+            .key(orderKey(user, orderId))
+            .updateExpression("SET #status = :fulfilled, updated_at = :now")
+            .conditionExpression("#status = :fulfilling")
+            .expressionAttributeNames(Map.of("#status", OrderItem.STATUS))
+            .expressionAttributeValues(
+                Map.of(
+                    ":fulfilled", AttributeValue.fromS("fulfilled"),
+                    ":fulfilling", AttributeValue.fromS("fulfilling"),
+                    ":now", now()))
+            .build());
+  }
+
   private Map<String, AttributeValue> orderKey(String user, String orderId) {
     return Map.of(
         OrderItem.PK, AttributeValue.fromS(OrderItem.formatPk(user)),

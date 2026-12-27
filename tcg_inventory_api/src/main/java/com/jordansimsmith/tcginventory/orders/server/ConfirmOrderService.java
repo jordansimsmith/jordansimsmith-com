@@ -39,7 +39,7 @@ public class ConfirmOrderService {
     var orderId = request.orderId();
     var order = loadOrder(ctx.user(), orderId);
     var status = order.getStatus();
-    if ("picked".equals(status) || "fulfilled".equals(status)) {
+    if ("picked".equals(status) || "fulfilling".equals(status) || "fulfilled".equals(status)) {
       return new ConfirmOrderResponse();
     }
 

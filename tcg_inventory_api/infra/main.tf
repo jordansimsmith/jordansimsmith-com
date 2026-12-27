@@ -210,6 +210,7 @@ module "java_api" {
     find_orders                 = { path = "orders", method = "GET", lambda = "api" }
     get_order                   = { path = "orders/{order_id}", method = "GET", lambda = "api" }
     confirm_order               = { path = "orders/{order_id}/confirm", method = "POST", lambda = "api" }
+    fulfill_order               = { path = "orders/{order_id}/fulfill", method = "POST", lambda = "api" }
   }
 
   role_policy_arns = {

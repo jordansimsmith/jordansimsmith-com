@@ -493,17 +493,7 @@ public class TcgInventoryE2ETest {
     assertThat(confirmOrderResponse.statusCode()).isEqualTo(202);
     assertThat(confirmOrderResponse.body()).isEqualTo("{}");
 
-    // assert - wait for pull confirmation
-    await()
-        .atMost(Duration.ofSeconds(60))
-        .pollInterval(Duration.ofSeconds(1))
-        .untilAsserted(
-            () -> {
-              var pollResponse = get("/orders/99001");
-              assertThat(pollResponse.statusCode()).isEqualTo(200);
-              assertThat(objectMapper.readTree(pollResponse.body()).get("state").asText())
-                  .isEqualTo("picked");
-            });
+    awaitOrderState("99001", "picked");
 
     // assert - verify the order is picked
     var finalOrdersResponse = get("/orders");
@@ -519,6 +509,14 @@ public class TcgInventoryE2ETest {
               assertThat(unit.get("sequence_number").asInt()).isZero();
               assertThat(unit.get("status").asText()).isEqualTo("sold");
             });
+
+    // act - submit courier tracking
+    var fulfillOrderResponse =
+        sendAsUser(
+            "POST", "/orders/99001/fulfill", "{\"tracking_number\":\"000NzTrack\"}", "jordan");
+    assertThat(fulfillOrderResponse.statusCode()).isEqualTo(202);
+    assertThat(fulfillOrderResponse.body()).isEqualTo("{}");
+    awaitOrderState("99001", "fulfilled");
 
     // act - trigger report generation and wait for completion
     triggerReportAndWait();
@@ -796,6 +794,19 @@ public class TcgInventoryE2ETest {
             .DELETE()
             .build(),
         HttpResponse.BodyHandlers.ofString());
+  }
+
+  private void awaitOrderState(String orderId, String state) {
+    await()
+        .atMost(Duration.ofSeconds(60))
+        .pollInterval(Duration.ofSeconds(1))
+        .untilAsserted(
+            () -> {
+              var response = get("/orders/" + orderId);
+              assertThat(response.statusCode()).isEqualTo(200);
+              assertThat(objectMapper.readTree(response.body()).get("state").asText())
+                  .isEqualTo(state);
+            });
   }
 
   @SuppressWarnings("HttpUrlsUsage")

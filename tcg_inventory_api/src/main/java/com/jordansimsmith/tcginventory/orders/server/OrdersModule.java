@@ -12,6 +12,8 @@ import com.jordansimsmith.tcginventory.orders.client.ConfirmOrderRequest;
 import com.jordansimsmith.tcginventory.orders.client.ConfirmOrderResponse;
 import com.jordansimsmith.tcginventory.orders.client.FindOrdersRequest;
 import com.jordansimsmith.tcginventory.orders.client.FindOrdersResponse;
+import com.jordansimsmith.tcginventory.orders.client.FulfillOrderRequest;
+import com.jordansimsmith.tcginventory.orders.client.FulfillOrderResponse;
 import com.jordansimsmith.tcginventory.orders.client.GetOrderRequest;
 import com.jordansimsmith.tcginventory.orders.client.GetOrderResponse;
 import com.jordansimsmith.tcginventory.orders.client.GetOrderSettingsRequest;
@@ -71,6 +73,16 @@ public class OrdersModule {
 
   @Provides
   @Singleton
+  FulfillOrderMessageHandler fulfillOrderMessageHandler(
+      OrderReadRepository orderReadRepository,
+      OrderMutationRepository orderMutationRepository,
+      FetchTcgService fetchTcgService) {
+    return new FulfillOrderMessageHandler(
+        orderReadRepository, orderMutationRepository, fetchTcgService);
+  }
+
+  @Provides
+  @Singleton
   OrderService orderService(
       DynamoDbEnhancedClient dynamoDbEnhancedClient,
       @Named("tcgInventoryTableName") String tableName,
@@ -103,11 +115,19 @@ public class OrdersModule {
     var confirmOrderService =
         new ConfirmOrderService(
             orderReadRepository, orderMutationRepository, inventoryService, ordersQueue);
+    var fulfillOrderService =
+        new FulfillOrderService(orderReadRepository, orderMutationRepository, ordersQueue);
     return new OrderService() {
       @Override
       public ConfirmOrderResponse confirmOrder(RequestContext ctx, ConfirmOrderRequest request)
           throws ServiceException {
         return confirmOrderService.confirmOrder(ctx, request);
+      }
+
+      @Override
+      public FulfillOrderResponse fulfillOrder(RequestContext ctx, FulfillOrderRequest request)
+          throws ServiceException {
+        return fulfillOrderService.fulfillOrder(ctx, request);
       }
 
       @Override

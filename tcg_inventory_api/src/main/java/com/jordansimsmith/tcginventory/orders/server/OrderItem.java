@@ -26,6 +26,7 @@ public class OrderItem {
   public static final String DELIVERY_INSTRUCTIONS = "delivery_instructions";
   public static final String POSTAGE_OPTION = "postage_option";
   public static final String TOTAL_PRICE = "total_price";
+  public static final String TRACKING_NUMBER = "tracking_number";
   public static final String ROW_COUNT = "row_count";
   public static final String CREATED_AT = "created_at";
   public static final String UPDATED_AT = "updated_at";
@@ -41,6 +42,7 @@ public class OrderItem {
   private String deliveryInstructions;
   private String postageOption;
   private String totalPrice;
+  private String trackingNumber;
   private Integer rowCount;
   private Instant createdAt;
   private Instant updatedAt;
@@ -152,6 +154,16 @@ public class OrderItem {
 
   public void setTotalPrice(@Nullable String totalPrice) {
     this.totalPrice = totalPrice;
+  }
+
+  @Nullable
+  @DynamoDbAttribute(TRACKING_NUMBER)
+  public String getTrackingNumber() {
+    return trackingNumber;
+  }
+
+  public void setTrackingNumber(@Nullable String trackingNumber) {
+    this.trackingNumber = trackingNumber;
   }
 
   @DynamoDbAttribute(ROW_COUNT)

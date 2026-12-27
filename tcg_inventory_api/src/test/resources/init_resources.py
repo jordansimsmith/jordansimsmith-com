@@ -335,6 +335,7 @@ child_resources = {
     "order_settings": {"parent": "orders", "path": "settings"},
     "order_detail": {"parent": "orders", "path": "{order_id}"},
     "order_confirm": {"parent": "order_detail", "path": "confirm"},
+    "order_fulfill": {"parent": "order_detail", "path": "fulfill"},
 }
 
 endpoints = {
@@ -496,6 +497,10 @@ endpoints = {
     },
     "confirm_order": {
         "resource": "order_confirm",
+        "method": "POST",
+    },
+    "fulfill_order": {
+        "resource": "order_fulfill",
         "method": "POST",
     },
     "update_import_row": {

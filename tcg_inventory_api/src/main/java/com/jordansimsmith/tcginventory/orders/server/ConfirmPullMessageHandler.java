@@ -27,7 +27,7 @@ public class ConfirmPullMessageHandler {
   public void handleMessage(RequestContext ctx, OrderMessage message) throws ServiceException {
     var order = loadOrder(ctx.user(), message.orderId());
     var status = order.getStatus();
-    if ("picked".equals(status) || "fulfilled".equals(status)) {
+    if ("picked".equals(status) || "fulfilling".equals(status) || "fulfilled".equals(status)) {
       return;
     }
     if (!"confirming_pull".equals(status)) {

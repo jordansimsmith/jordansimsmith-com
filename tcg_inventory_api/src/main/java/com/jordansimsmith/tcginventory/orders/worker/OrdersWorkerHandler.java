@@ -9,6 +9,7 @@ import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.TcgInventoryFactory;
 import com.jordansimsmith.tcginventory.orders.server.ConfirmPullMessageHandler;
+import com.jordansimsmith.tcginventory.orders.server.FulfillOrderMessageHandler;
 import com.jordansimsmith.tcginventory.orders.server.OrderMessage;
 import java.io.IOException;
 import org.slf4j.Logger;
@@ -19,6 +20,7 @@ public class OrdersWorkerHandler implements RequestHandler<SQSEvent, Void> {
 
   private final ObjectMapper objectMapper;
   private final ConfirmPullMessageHandler confirmPullMessageHandler;
+  private final FulfillOrderMessageHandler fulfillOrderMessageHandler;
 
   public OrdersWorkerHandler() {
     this(TcgInventoryFactory.create());
@@ -28,6 +30,7 @@ public class OrdersWorkerHandler implements RequestHandler<SQSEvent, Void> {
   public OrdersWorkerHandler(TcgInventoryFactory factory) {
     this.objectMapper = factory.objectMapper();
     this.confirmPullMessageHandler = factory.confirmPullMessageHandler();
+    this.fulfillOrderMessageHandler = factory.fulfillOrderMessageHandler();
   }
 
   @Override
@@ -56,6 +59,7 @@ public class OrdersWorkerHandler implements RequestHandler<SQSEvent, Void> {
     var requestContext = new RequestContext(message.user());
     switch (message.type()) {
       case CONFIRM_PULL -> confirmPullMessageHandler.handleMessage(requestContext, message);
+      case FULFILL -> fulfillOrderMessageHandler.handleMessage(requestContext, message);
     }
   }
 }

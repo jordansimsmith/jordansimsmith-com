@@ -16,6 +16,7 @@ import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.tcginventory.TcgInventoryFactory;
 import com.jordansimsmith.tcginventory.orders.server.ConfirmPullMessageHandler;
+import com.jordansimsmith.tcginventory.orders.server.FulfillOrderMessageHandler;
 import com.jordansimsmith.tcginventory.orders.server.OrderMessage;
 import com.jordansimsmith.tcginventory.orders.server.OrderMessageType;
 import java.util.List;
@@ -28,6 +29,8 @@ class OrdersWorkerHandlerTest {
 
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final ConfirmPullMessageHandler messageHandler = mock(ConfirmPullMessageHandler.class);
+  private final FulfillOrderMessageHandler fulfillOrderMessageHandler =
+      mock(FulfillOrderMessageHandler.class);
   private OrdersWorkerHandler handler;
 
   @BeforeEach
@@ -35,6 +38,7 @@ class OrdersWorkerHandlerTest {
     var factory = mock(TcgInventoryFactory.class);
     when(factory.objectMapper()).thenReturn(objectMapper);
     when(factory.confirmPullMessageHandler()).thenReturn(messageHandler);
+    when(factory.fulfillOrderMessageHandler()).thenReturn(fulfillOrderMessageHandler);
     handler = new OrdersWorkerHandler(factory);
   }
 
@@ -49,6 +53,22 @@ class OrdersWorkerHandlerTest {
         .handleMessage(
             new RequestContext("seller"),
             new OrderMessage("seller", "order-123", OrderMessageType.CONFIRM_PULL));
+  }
+
+  @Test
+  void handleRequestShouldDispatchFulfillmentToItsHandler() throws Exception {
+    // arrange
+    var event = event("{\"user\":\"seller\",\"order_id\":\"order-123\",\"type\":\"fulfill\"}");
+
+    // act
+    handler.handleRequest(event, null);
+
+    // assert
+    verify(fulfillOrderMessageHandler)
+        .handleMessage(
+            new RequestContext("seller"),
+            new OrderMessage("seller", "order-123", OrderMessageType.FULFILL));
+    verifyNoInteractions(messageHandler);
   }
 
   @Test
@@ -70,7 +90,7 @@ class OrdersWorkerHandlerTest {
   void handleRequestShouldFailWhenTypeIsUnknown() {
     // arrange
     var unknownType =
-        event("{\"user\":\"seller\",\"order_id\":\"order-123\",\"type\":\"fulfill\"}");
+        event("{\"user\":\"seller\",\"order_id\":\"order-123\",\"type\":\"unknown\"}");
 
     // act and assert
     assertThatThrownBy(() -> handler.handleRequest(unknownType, null))

@@ -7,6 +7,9 @@ public interface OrderService {
   ConfirmOrderResponse confirmOrder(RequestContext ctx, ConfirmOrderRequest request)
       throws ServiceException;
 
+  FulfillOrderResponse fulfillOrder(RequestContext ctx, FulfillOrderRequest request)
+      throws ServiceException;
+
   FindOrdersResponse findOrders(RequestContext ctx, FindOrdersRequest request)
       throws ServiceException;
 

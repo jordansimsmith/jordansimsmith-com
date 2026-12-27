@@ -28,6 +28,7 @@ import com.jordansimsmith.tcginventory.inventory.client.GetSkuRequest;
 import com.jordansimsmith.tcginventory.inventory.client.UpdateUnitRequest;
 import com.jordansimsmith.tcginventory.orders.client.ConfirmOrderRequest;
 import com.jordansimsmith.tcginventory.orders.client.FindOrdersRequest;
+import com.jordansimsmith.tcginventory.orders.client.FulfillOrderRequest;
 import com.jordansimsmith.tcginventory.orders.client.GetOrderRequest;
 import com.jordansimsmith.tcginventory.orders.client.GetOrderSettingsRequest;
 import com.jordansimsmith.tcginventory.orders.client.UpdateOrderSettingsRequest;
@@ -150,6 +151,11 @@ public class TcgInventoryApiHandler
                 "/orders/{order_id}/confirm",
                 ConfirmOrderRequest.class,
                 factory.orderService()::confirmOrder,
+                202)
+            .post(
+                "/orders/{order_id}/fulfill",
+                FulfillOrderRequest.class,
+                factory.orderService()::fulfillOrder,
                 202)
             .get("/orders", FindOrdersRequest.class, factory.orderService()::findOrders, 200)
             .get("/orders/{order_id}", GetOrderRequest.class, factory.orderService()::getOrder, 200)
