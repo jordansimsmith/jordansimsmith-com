@@ -48,7 +48,7 @@ describe('http client settings', () => {
   });
 });
 
-describe('http client order confirmation', () => {
+describe('http client order actions', () => {
   beforeEach(() => {
     fetchSpy.mockReset();
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
@@ -75,6 +75,31 @@ describe('http client order confirmation', () => {
     expect(init.headers.Authorization).toBe(`Basic ${btoa('alice:pw')}`);
     expect(init.body).toBeUndefined();
   });
+
+  it.each([
+    ['000NzTrack', { tracking_number: '000NzTrack' }],
+    [undefined, {}],
+  ] as const)(
+    'sends fulfillment with tracking number %s',
+    async (trackingNumber, body) => {
+      fetchSpy.mockResolvedValue({ ok: true, status: 202 });
+      const client = createHttpClient();
+
+      await expect(
+        client.fulfillOrder('83647 /#', trackingNumber),
+      ).resolves.toBeUndefined();
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchSpy.mock.calls[0];
+      expect(url).toBe(
+        'https://api.tcg-inventory.jordansimsmith.com/orders/83647%20%2F%23/fulfill',
+      );
+      expect(init.method).toBe('POST');
+      expect(init.headers['Content-Type']).toBe('application/json');
+      expect(init.headers.Authorization).toBe(`Basic ${btoa('alice:pw')}`);
+      expect(JSON.parse(init.body)).toEqual(body);
+    },
+  );
 });
 
 describe('http client FetchTCG account', () => {

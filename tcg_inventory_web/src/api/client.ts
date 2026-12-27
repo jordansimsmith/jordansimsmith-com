@@ -447,6 +447,7 @@ export interface OrderDetail extends OrderSummary {
   buyer_name: string | null;
   buyer_address: string | null;
   postage_option: string | null;
+  tracking_number: string | null;
   lines: OrderLine[];
   units: OrderUnit[];
 }
@@ -621,6 +622,7 @@ export interface ApiClient {
   findOrders(params?: FindOrdersParams): Promise<FindOrdersResponse>;
   getOrder(orderId: string): Promise<OrderDetail>;
   confirmOrder(orderId: string): Promise<void>;
+  fulfillOrder(orderId: string, trackingNumber?: string): Promise<void>;
   createPublish(): Promise<void>;
   getPublish(): Promise<PublishResponse>;
   createRepricing(): Promise<void>;

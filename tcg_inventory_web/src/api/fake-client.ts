@@ -1305,6 +1305,7 @@ interface FakeOrder {
   buyer_name: string | null;
   buyer_address: string | null;
   postage_option: string | null;
+  tracking_number: string | null;
   total_price: string;
   units: FakeOrderUnitRef[];
   lines: FakeOrderLine[];
@@ -1367,12 +1368,13 @@ function createSeedOrders(skus: FakeSku[]): FakeOrder[] {
   return [
     {
       order_id: '83663',
-      state: 'awaiting_payment',
+      state: 'to_pick',
       accepted_at: now - 2 * 60 * 60,
       delivery_mode: 'DELIVERY',
       buyer_name: 'Mira Quasar (velvet-otter)',
-      buyer_address: null,
+      buyer_address: '42 Lantern Lane\nPixelhollow, Fableton 0001',
       postage_option: 'Economy Tracked',
+      tracking_number: null,
       total_price: '479.90',
       units: [
         ...aboveListUnits.signet,
@@ -1399,6 +1401,7 @@ function createSeedOrders(skus: FakeSku[]): FakeOrder[] {
       buyer_name: 'Rook Nimbus (copper-fox)',
       buyer_address: null,
       postage_option: null,
+      tracking_number: null,
       total_price: '10.90',
       units: [...discountedUnits.solRing, ...discountedUnits.aberration],
       lines: [
@@ -1415,6 +1418,7 @@ function createSeedOrders(skus: FakeSku[]): FakeOrder[] {
       buyer_address:
         '18 Paper Moon Circuit\nUnit 7\nPixelhollow, Fableton 0001\nZZ',
       postage_option: 'Courier',
+      tracking_number: null,
       total_price: '8.50',
       units: atListUnits,
       lines: [lineOf(atListUnits, '8.50', '8.50')],
@@ -1428,6 +1432,7 @@ function createSeedOrders(skus: FakeSku[]): FakeOrder[] {
       buyer_name: null,
       buyer_address: null,
       postage_option: null,
+      tracking_number: null,
       total_price: '4.20',
       // the void released this unit back to stock; ingested before listed_price
       units: legacyUnits,
@@ -1653,6 +1658,7 @@ function toOrderDetail(order: FakeOrder, skus: FakeSku[]): OrderDetail {
     buyer_name: order.buyer_name,
     buyer_address: order.buyer_address,
     postage_option: order.postage_option,
+    tracking_number: order.tracking_number,
     lines,
     units,
   };
@@ -2516,6 +2522,32 @@ export function createFakeClient(): ApiClient {
         reportStale = true;
       };
       window.setTimeout(finishPullConfirmation, 500);
+    },
+
+    async fulfillOrder(
+      orderId: string,
+      trackingNumber?: string,
+    ): Promise<void> {
+      const order = getOrderOrThrow(orderId);
+      if (order.state !== 'picked') {
+        throw new Error('order is not ready to fulfill');
+      }
+
+      const reference = trackingNumber?.trim();
+      if (order.delivery_mode === 'DELIVERY') {
+        if (!reference || reference.length > 255) {
+          throw new Error('tracking number must contain 1 to 255 characters');
+        }
+      } else if (trackingNumber !== undefined) {
+        throw new Error('tracking number is only allowed for delivery');
+      }
+
+      order.tracking_number = reference ?? null;
+      order.state = 'fulfilling';
+      const finishFulfillment = () => {
+        order.state = 'fulfilled';
+      };
+      window.setTimeout(finishFulfillment, 500);
     },
 
     async createPublish(): Promise<void> {

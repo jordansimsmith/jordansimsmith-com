@@ -517,6 +517,8 @@ public class TcgInventoryE2ETest {
     assertThat(fulfillOrderResponse.statusCode()).isEqualTo(202);
     assertThat(fulfillOrderResponse.body()).isEqualTo("{}");
     awaitOrderState("99001", "fulfilled");
+    assertThat(objectMapper.readTree(get("/orders/99001").body()).get("tracking_number").asText())
+        .isEqualTo("000NzTrack");
 
     // act - trigger report generation and wait for completion
     triggerReportAndWait();
@@ -620,6 +622,18 @@ public class TcgInventoryE2ETest {
       assertThat(entry.get("added_units").asInt()).isGreaterThanOrEqualTo(0);
       assertThat(entry.get("sold_units").asInt()).isGreaterThanOrEqualTo(0);
     }
+
+    // act - sync the pickup order and collect it without tracking
+    triggerPublishAndWait();
+    awaitOrderState("99002", "to_pick");
+    assertThat(post("/orders/99002/confirm").statusCode()).isEqualTo(202);
+    awaitOrderState("99002", "picked");
+    var pickupResponse = sendAsUser("POST", "/orders/99002/fulfill", "{}", "jordan");
+    assertThat(pickupResponse.statusCode()).isEqualTo(202);
+    awaitOrderState("99002", "fulfilled");
+    var pickupOrder = objectMapper.readTree(get("/orders/99002").body());
+    assertThat(pickupOrder.get("delivery_mode").asText()).isEqualTo("PICKUP");
+    assertThat(pickupOrder.get("tracking_number").isNull()).isTrue();
 
     // act - upload a cheap csv to create a new audit entry via confirm
     assertThat(patch("/pricing", "{\"price_floor\":0.25}").statusCode()).isEqualTo(200);

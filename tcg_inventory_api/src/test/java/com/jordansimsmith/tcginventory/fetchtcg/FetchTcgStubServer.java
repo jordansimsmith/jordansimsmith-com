@@ -12,10 +12,12 @@ import java.util.regex.Pattern;
 public final class FetchTcgStubServer {
   private record SellerOffer(String trackingNumberJson, boolean leftReview) {}
 
-  private static final String SELLER_OFFER_PATH = "/v1/private/market/offers/seller/99001";
+  private static final String SELLER_OFFER_PATH = "/v1/private/market/offers/seller/";
   private static final AtomicInteger sellerOfferCallCount = new AtomicInteger(0);
   private static final AtomicInteger imageUploadCount = new AtomicInteger(0);
-  private static final AtomicReference<SellerOffer> sellerOffer =
+  private static final AtomicReference<SellerOffer> courierOffer =
+      new AtomicReference<>(new SellerOffer(null, false));
+  private static final AtomicReference<SellerOffer> pickupOffer =
       new AtomicReference<>(new SellerOffer(null, false));
 
   private static volatile boolean listingStored;
@@ -45,24 +47,25 @@ public final class FetchTcgStubServer {
       {"searchResults":{"number":0,"size":100,"last":true,"content":[{"id":900010,"condition":"raw-nm","listedPriceInRequestedCurrency":40.00,"sellerProfileName":"jordan"},{"id":900011,"condition":"raw-nm","listedPriceInRequestedCurrency":50.00,"sellerProfileName":"rival"}]}}\
       """;
 
-  private static final String SELLER_OFFERS_EMPTY =
-      """
-      {"content":[],"number":0,"size":100,"last":true,"totalPages":1}\
-      """;
-
   private static final String PROFILE_RESPONSE = "{\"username\":\"jordan\"}";
 
-  private static final String SELLER_OFFERS_WITH_ORDER =
+  private static final String COURIER_OFFER =
       """
-      {"content":[{"id":99001,"status":"ACCEPTED","confirmedPaymentReceived":true,\
+      {"id":99001,"status":"ACCEPTED","confirmedPaymentReceived":true,\
       "deliveryMode":"DELIVERY","totalOfferPrice":1.50,\
       "buyerName":"Chris Andrew (generic)",\
       "deliveryInstructions":"32 Abercrombie Street\\nHowick, Auckland 2014",\
       "buyerRegionAddress":{"line1":"17 Profile Street","line2":null,"suburb":"Howick",\
       "city":"Auckland","postCode":"2014","country":"NZ","latitude":-36.892998},\
       "shippingOption":{"id":18271,"title":"Economy Tracked","total":7.50},\
-      "items":[{"listing":{"id":900001,"condition":"raw-lp","listedPrice":2.00},"quantity":1,"price":1.50}]}],\
-      "number":0,"size":100,"last":true,"totalPages":1}\
+      "items":[{"listing":{"id":900001,"condition":"raw-lp","listedPrice":2.00},"quantity":1,"price":1.50}]}\
+      """;
+
+  private static final String PICKUP_OFFER =
+      """
+      {"id":99002,"status":"ACCEPTED","confirmedPaymentReceived":true,\
+      "deliveryMode":"PICKUP","totalOfferPrice":2.00,"buyerName":"Pickup buyer",\
+      "items":[{"listing":{"id":900001,"condition":"raw-lp","listedPrice":2.00},"quantity":1,"price":2.00}]}\
       """;
 
   private FetchTcgStubServer() {}
@@ -85,13 +88,23 @@ public final class FetchTcgStubServer {
     server.createContext(
         "/v2/private/market/offers/seller",
         exchange -> {
+          var offers =
+              switch (sellerOfferCallCount.incrementAndGet()) {
+                case 1 -> "";
+                case 2 -> COURIER_OFFER;
+                default -> COURIER_OFFER + "," + PICKUP_OFFER;
+              };
           var response =
-              sellerOfferCallCount.incrementAndGet() <= 1
-                  ? SELLER_OFFERS_EMPTY
-                  : SELLER_OFFERS_WITH_ORDER;
+              "{\"content\":[%s],\"number\":0,\"size\":100,\"last\":true,\"totalPages\":1}"
+                  .formatted(offers);
           respond(exchange, 200, "application/json", response);
         });
-    server.createContext(SELLER_OFFER_PATH, FetchTcgStubServer::handleSellerOffer);
+    server.createContext(
+        SELLER_OFFER_PATH + "99001",
+        exchange -> handleSellerOffer(exchange, "99001", false, courierOffer));
+    server.createContext(
+        SELLER_OFFER_PATH + "99002",
+        exchange -> handleSellerOffer(exchange, "99002", true, pickupOffer));
     server.createContext(
         "/v2/private/manage-listings/uploadListingImage",
         exchange -> handleUploadListingImage(exchange));
@@ -102,31 +115,37 @@ public final class FetchTcgStubServer {
     Thread.currentThread().join();
   }
 
-  private static void handleSellerOffer(HttpExchange exchange) throws IOException {
+  private static void handleSellerOffer(
+      HttpExchange exchange,
+      String offerId,
+      boolean isPickup,
+      AtomicReference<SellerOffer> sellerOffer)
+      throws IOException {
     if (exchange.getRequestHeaders().getFirst("Authorization") == null) {
       respond(exchange, 401, "application/json", "{}");
       return;
     }
     var path = exchange.getRequestURI().getPath();
     var method = exchange.getRequestMethod();
-    if (path.equals(SELLER_OFFER_PATH) && method.equals("GET")) {
-      respond(exchange, 200, "application/json", sellerOfferJson(sellerOffer.get()));
-    } else if (path.equals(SELLER_OFFER_PATH + "/shipping") && method.equals("POST")) {
+    var offerPath = SELLER_OFFER_PATH + offerId;
+    if (path.equals(offerPath) && method.equals("GET")) {
+      respond(
+          exchange, 200, "application/json", sellerOfferJson(offerId, isPickup, sellerOffer.get()));
+    } else if (!isPickup && path.equals(offerPath + "/shipping") && method.equals("POST")) {
       var body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
       var trackingNumber = extractJsonField(body, "trackingNumber");
       var carrier = extractJsonField(body, "trackingCarrier");
-      if (trackingNumber == null
-          || !("\"NZ Post\"".equals(carrier) || "\"Other\"".equals(carrier))) {
+      if (trackingNumber == null || !"\"NZ Post\"".equals(carrier)) {
         respond(exchange, 400, "application/json", "{}");
         return;
       }
       var updated =
           sellerOffer.updateAndGet(offer -> new SellerOffer(trackingNumber, offer.leftReview()));
-      respond(exchange, 200, "application/json", sellerOfferJson(updated));
-    } else if (path.equals(SELLER_OFFER_PATH + "/leave-review") && method.equals("POST")) {
+      respond(exchange, 200, "application/json", sellerOfferJson(offerId, false, updated));
+    } else if (path.equals(offerPath + "/leave-review") && method.equals("POST")) {
       var body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
       var rating = extractJsonField(body, "overallRating");
-      if (!"99001".equals(extractJsonField(body, "offerId")) || rating == null) {
+      if (!offerId.equals(extractJsonField(body, "offerId")) || !"5".equals(rating)) {
         respond(exchange, 400, "application/json", "{}");
         return;
       }
@@ -137,22 +156,24 @@ public final class FetchTcgStubServer {
     }
   }
 
-  private static String sellerOfferJson(SellerOffer offer) {
+  private static String sellerOfferJson(String offerId, boolean isPickup, SellerOffer offer) {
     var trackingSent = offer.trackingNumberJson() != null;
+    var reviewEligible = (isPickup || trackingSent) && !offer.leftReview();
     var action =
-        offer.leftReview() ? "AWAIT_REVIEW" : trackingSent ? "SEND_REVIEW" : "SEND_TRACKING_CODE";
+        offer.leftReview() ? "AWAIT_REVIEW" : reviewEligible ? "SEND_REVIEW" : "SEND_TRACKING_CODE";
     var fulfillments =
         trackingSent ? "[{\"trackingNumber\":" + offer.trackingNumberJson() + "}]" : "[]";
     return """
-    {"id":99001,"currentAction":"%s","trackingDetailsSent":%s,"shippingTrackingNumber":%s,
+    {"id":%s,"currentAction":"%s","trackingDetailsSent":%s,"shippingTrackingNumber":%s,
      "fulfillments":%s,"reviewEligible":%s,"leftReview":%s}
     """
         .formatted(
+            offerId,
             action,
             trackingSent,
             offer.trackingNumberJson(),
             fulfillments,
-            trackingSent && !offer.leftReview(),
+            reviewEligible,
             offer.leftReview());
   }
 

@@ -9,7 +9,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import { Notifications } from '@mantine/notifications';
+import { Notifications, notifications } from '@mantine/notifications';
 import { Link, MemoryRouter, Routes, Route } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { OrderDetailPage } from './OrderDetailPage';
@@ -63,6 +63,7 @@ function orderDetail(overrides: Partial<OrderDetail> = {}): OrderDetail {
     buyer_name: null,
     buyer_address: null,
     postage_option: null,
+    tracking_number: null,
     total_price: '10.90',
     items_total_price: '10.90',
     listed_total_price: '13.00',
@@ -237,6 +238,7 @@ describe('OrderDetailPage', () => {
 
   afterEach(() => {
     cleanup();
+    notifications.clean();
     vi.useRealTimers();
   });
 
@@ -571,6 +573,189 @@ describe('OrderDetailPage', () => {
       expect(screen.queryByRole('link', { name: 'Book a courier' })).toBeNull();
     },
   );
+
+  it('sends the courier reference and polls until fulfillment completes', async () => {
+    vi.useFakeTimers();
+    const picked = orderDetail({ state: 'picked', delivery_mode: 'DELIVERY' });
+    const pending = {
+      ...picked,
+      state: 'fulfilling',
+      tracking_number: '000NzTrack',
+    } as const;
+    const getOrder = vi
+      .spyOn(clientModule.apiClient, 'getOrder')
+      .mockResolvedValueOnce(picked)
+      .mockResolvedValueOnce(pending)
+      .mockResolvedValue({ ...pending, state: 'fulfilled' });
+    const fulfillOrder = vi
+      .spyOn(clientModule.apiClient, 'fulfillOrder')
+      .mockResolvedValue();
+    renderOrderDetailPage();
+    await act(async () => {});
+
+    expect(
+      screen.queryByRole('textbox', { name: 'Tracking number' }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add tracking' }));
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    const dialog = screen.getByRole('dialog', { name: 'Send tracking' });
+    const submit = within(dialog).getByRole('button', {
+      name: 'Send tracking',
+    });
+    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: 'Tracking number' }),
+      {
+        target: { value: '  000NzTrack  ' },
+      },
+    );
+    await act(async () => {
+      fireEvent.click(submit);
+    });
+    expect(fulfillOrder).toHaveBeenCalledExactlyOnceWith('83647', '000NzTrack');
+    expect(screen.getByText('fulfilling')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Add tracking' })).toBeNull();
+
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(screen.queryByRole('dialog', { name: 'Send tracking' })).toBeNull();
+    expect(screen.getByText('Tracking number: 000NzTrack')).toBeDefined();
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(screen.getByText('fulfilled')).toBeDefined();
+    expect(screen.getByText('Tracking number: 000NzTrack')).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Book a courier' })).toBeNull();
+
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+    expect(getOrder).toHaveBeenCalledTimes(3);
+  });
+
+  it('closes the courier dialog without submitting when cancelled', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(clientModule.apiClient, 'getOrder').mockResolvedValue(
+      orderDetail({ state: 'picked', delivery_mode: 'DELIVERY' }),
+    );
+    const fulfillOrder = vi
+      .spyOn(clientModule.apiClient, 'fulfillOrder')
+      .mockResolvedValue();
+    renderOrderDetailPage();
+
+    const addTracking = await screen.findByRole('button', {
+      name: 'Add tracking',
+    });
+    await user.click(addTracking);
+    const dialog = await screen.findByRole('dialog', { name: 'Send tracking' });
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Tracking number' }),
+      '000NzTrack',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: 'Send tracking' }),
+      ).toBeNull();
+    });
+    expect(fulfillOrder).not.toHaveBeenCalled();
+    await user.click(addTracking);
+    const tracking = await screen.findByRole('textbox', {
+      name: 'Tracking number',
+    });
+    expect((tracking as HTMLInputElement).value).toBe('');
+  });
+
+  it('marks a picked pickup collected without offering courier controls', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(clientModule.apiClient, 'getOrder').mockResolvedValue(
+      orderDetail({ state: 'picked' }),
+    );
+    const fulfillOrder = vi
+      .spyOn(clientModule.apiClient, 'fulfillOrder')
+      .mockResolvedValue();
+    renderOrderDetailPage();
+
+    const collected = await screen.findByRole('button', {
+      name: 'Mark collected',
+    });
+    expect(
+      screen.queryByRole('textbox', { name: 'Tracking number' }),
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add tracking' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Book a courier' })).toBeNull();
+    await user.click(collected);
+    expect(fulfillOrder).toHaveBeenCalledExactlyOnceWith('83647', undefined);
+    expect(screen.getByText('fulfilling')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Mark collected' })).toBeNull();
+  });
+
+  it.each(['picked', 'fulfilling'] as const)(
+    'refreshes after a failed courier submission and follows the %s state',
+    async (state) => {
+      const user = userEvent.setup();
+      const picked = orderDetail({
+        state: 'picked',
+        delivery_mode: 'DELIVERY',
+      });
+      vi.spyOn(clientModule.apiClient, 'getOrder')
+        .mockResolvedValueOnce(picked)
+        .mockResolvedValue({ ...picked, state });
+      vi.spyOn(clientModule.apiClient, 'fulfillOrder').mockRejectedValue(
+        new Error('Fulfillment request failed'),
+      );
+      renderOrderDetailPage();
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Add tracking' }),
+      );
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Send tracking',
+      });
+      const tracking = within(dialog).getByRole('textbox', {
+        name: 'Tracking number',
+      });
+      await user.type(tracking, '000NzTrack');
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Send tracking' }),
+      );
+
+      expect(
+        await screen.findByText('Fulfillment request failed'),
+      ).toBeDefined();
+      expect(await screen.findByText(state)).toBeDefined();
+      if (state === 'picked') {
+        expect(within(dialog).getByDisplayValue('000NzTrack')).toBeDefined();
+      } else {
+        expect(
+          screen.queryByRole('button', { name: 'Add tracking' }),
+        ).toBeNull();
+        await waitFor(() => {
+          expect(
+            screen.queryByRole('dialog', { name: 'Send tracking' }),
+          ).toBeNull();
+        });
+      }
+    },
+  );
+
+  it('stops polling when leaving an order opened during fulfillment', async () => {
+    vi.useFakeTimers();
+    const getOrder = vi
+      .spyOn(clientModule.apiClient, 'getOrder')
+      .mockResolvedValue(
+        orderDetail({
+          state: 'fulfilling',
+          delivery_mode: 'DELIVERY',
+          tracking_number: '000NzTrack',
+        }),
+      );
+    const page = renderOrderDetailPage();
+    await act(async () => {});
+    expect(screen.getByText('Tracking number: 000NzTrack')).toBeDefined();
+
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(getOrder).toHaveBeenCalledTimes(2);
+    page.unmount();
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+    expect(getOrder).toHaveBeenCalledTimes(2);
+  });
 
   it('surfaces confirm failures and stays on the pull sheet', async () => {
     const user = userEvent.setup();

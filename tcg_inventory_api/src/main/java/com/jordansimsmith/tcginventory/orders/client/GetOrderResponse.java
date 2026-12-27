@@ -12,6 +12,7 @@ public record GetOrderResponse(
     @JsonProperty("buyer_name") @Nullable String buyerName,
     @JsonProperty("buyer_address") @Nullable String buyerAddress,
     @JsonProperty("postage_option") @Nullable String postageOption,
+    @JsonProperty("tracking_number") @Nullable String trackingNumber,
     @JsonProperty("total_price") @Nullable String totalPrice,
     @JsonProperty("items_total_price") @Nullable String itemsTotalPrice,
     @JsonProperty("listed_total_price") @Nullable String listedTotalPrice,

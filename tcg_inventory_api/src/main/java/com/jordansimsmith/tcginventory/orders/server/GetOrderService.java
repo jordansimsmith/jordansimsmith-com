@@ -72,6 +72,7 @@ public class GetOrderService {
         order.getBuyerName(),
         order.getDeliveryInstructions(),
         order.getPostageOption(),
+        order.getTrackingNumber(),
         order.getTotalPrice(),
         OrderRows.itemsTotalPrice(rows),
         OrderRows.listedTotalPrice(rows),

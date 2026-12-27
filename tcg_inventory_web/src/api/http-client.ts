@@ -496,6 +496,20 @@ export function createHttpClient(): ApiClient {
       );
     },
 
+    async fulfillOrder(
+      orderId: string,
+      trackingNumber?: string,
+    ): Promise<void> {
+      await authenticatedFetch(
+        `/orders/${encodeURIComponent(orderId)}/fulfill`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tracking_number: trackingNumber }),
+        },
+      );
+    },
+
     async createPublish(): Promise<void> {
       await authenticatedFetch('/publish', { method: 'POST' });
     },

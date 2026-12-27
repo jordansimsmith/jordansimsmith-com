@@ -114,4 +114,41 @@ describe('createFakeClient', () => {
       vi.useRealTimers();
     }
   });
+
+  it.each([
+    ['DELIVERY', ' 000NzTrack ', '000NzTrack'],
+    ['PICKUP', undefined, null],
+  ] as const)(
+    'fulfills a picked %s order and retains its tracking number',
+    async (deliveryMode, input, reference) => {
+      vi.useFakeTimers();
+      try {
+        const client = createFakeClient();
+        const { orders } = await client.findOrders();
+        const order = orders.find(
+          (candidate) =>
+            candidate.state === 'to_pick' &&
+            candidate.delivery_mode === deliveryMode,
+        )!;
+        await client.confirmOrder(order.order_id);
+        await vi.advanceTimersByTimeAsync(500);
+
+        await client.fulfillOrder(order.order_id, input);
+        expect(await client.getOrder(order.order_id)).toMatchObject({
+          state: 'fulfilling',
+          tracking_number: reference,
+        });
+        await vi.advanceTimersByTimeAsync(500);
+        expect(await client.getOrder(order.order_id)).toMatchObject({
+          state: 'fulfilled',
+          tracking_number: reference,
+        });
+        await expect(
+          client.fulfillOrder(order.order_id, input),
+        ).rejects.toThrow('order is not ready to fulfill');
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 });

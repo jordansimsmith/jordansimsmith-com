@@ -5,10 +5,12 @@ import {
   Button,
   Group,
   Image,
+  Modal,
   Paper,
   Skeleton,
   Stack,
   Text,
+  TextInput,
   Title,
 } from '@mantine/core';
 import { IconExternalLink } from '@tabler/icons-react';
@@ -64,8 +66,12 @@ function neighborDescription(
 }
 
 export function OrderDetailPage() {
-  const { getFinish, getGame } = useGames();
   const { orderId } = useParams<{ orderId: string }>();
+  return <OrderDetailContent key={orderId} orderId={orderId} />;
+}
+
+function OrderDetailContent({ orderId }: { orderId: string | undefined }) {
+  const { getFinish, getGame } = useGames();
   const navigate = useNavigate();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,10 +79,10 @@ export function OrderDetailPage() {
   const [pollError, setPollError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [trackingOpen, setTrackingOpen] = useState(false);
+  const [trackingNumber, setTrackingNumber] = useState('');
+  const [submittingFulfillment, setSubmittingFulfillment] = useState(false);
   useEffect(() => {
-    setOrder(null);
-    setError(null);
-    setLoading(true);
     if (!orderId) {
       return;
     }
@@ -105,12 +111,14 @@ export function OrderDetailPage() {
   }, [orderId]);
 
   const isConfirmingPull = order?.state === 'confirming_pull';
+  const isProcessing = isConfirmingPull || order?.state === 'fulfilling';
 
   useEffect(() => {
-    if (!orderId || !isConfirmingPull) {
+    if (!orderId || !isProcessing) {
       return;
     }
     let cancelled = false;
+    let timeout: number;
     const pollOrder = async () => {
       try {
         const latest = await apiClient.getOrder(orderId);
@@ -123,15 +131,16 @@ export function OrderDetailPage() {
           setPollError(e instanceof Error ? e.message : 'Failed to load order');
         }
       }
+      if (!cancelled) {
+        timeout = window.setTimeout(pollOrder, 2000);
+      }
     };
-    const interval = window.setInterval(() => {
-      void pollOrder();
-    }, 2000);
+    timeout = window.setTimeout(pollOrder, 2000);
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
+      window.clearTimeout(timeout);
     };
-  }, [orderId, isConfirmingPull]);
+  }, [orderId, isProcessing]);
 
   const showPullLocations = order?.state === 'to_pick';
   const unitsByGame = new Map<string, OrderUnit[]>();
@@ -167,6 +176,44 @@ export function OrderDetailPage() {
       setConfirming(false);
     }
   };
+
+  const handleFulfill = async (reference?: string) => {
+    if (!orderId || order?.state !== 'picked' || submittingFulfillment) {
+      return;
+    }
+    setSubmittingFulfillment(true);
+    setPollError(null);
+    try {
+      await apiClient.fulfillOrder(orderId, reference);
+      setTrackingOpen(false);
+      setOrder({ ...order, state: 'fulfilling' });
+    } catch (e) {
+      notifications.show({
+        title: 'Error',
+        message:
+          e instanceof Error ? e.message : 'Failed to submit fulfillment',
+        color: 'red',
+      });
+      try {
+        const latestOrder = await apiClient.getOrder(orderId);
+        setOrder(latestOrder);
+        if (latestOrder.state !== 'picked') {
+          setTrackingOpen(false);
+        }
+      } catch (refreshError) {
+        setPollError(
+          refreshError instanceof Error
+            ? refreshError.message
+            : 'Failed to load order',
+        );
+      }
+    } finally {
+      setSubmittingFulfillment(false);
+    }
+  };
+
+  const reference = trackingNumber.trim();
+  const trackingTooLong = reference.length > 255;
 
   return (
     <AppShellLayout>
@@ -264,6 +311,11 @@ export function OrderDetailPage() {
                         {order.postage_option ??
                           formatDeliveryMode(order.delivery_mode)}
                       </Text>
+                      {order.tracking_number != null && (
+                        <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
+                          Tracking number: {order.tracking_number}
+                        </Text>
+                      )}
                     </Stack>
                   </Stack>
                 </Paper>
@@ -291,22 +343,45 @@ export function OrderDetailPage() {
                       >
                         View in FetchTCG
                       </Button>
-                      {(order.state === 'fulfilled' ||
-                        (order.state === 'picked' &&
-                          order.delivery_mode === 'DELIVERY')) && (
-                        <Button
-                          component="a"
-                          href={TRADEME_COURIER_URL}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          variant="default"
-                          fullWidth
-                          justify="space-between"
-                          rightSection={<IconExternalLink size={16} />}
-                        >
-                          Book a courier
-                        </Button>
-                      )}
+                      {order.delivery_mode === 'DELIVERY' &&
+                        (order.state === 'picked' ||
+                          (order.state === 'fulfilled' &&
+                            order.tracking_number == null)) && (
+                          <Button
+                            component="a"
+                            href={TRADEME_COURIER_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            variant="default"
+                            fullWidth
+                            justify="space-between"
+                            rightSection={<IconExternalLink size={16} />}
+                          >
+                            Book a courier
+                          </Button>
+                        )}
+                      {order.state === 'picked' &&
+                        order.delivery_mode === 'DELIVERY' && (
+                          <Button
+                            fullWidth
+                            onClick={() => {
+                              setTrackingNumber('');
+                              setTrackingOpen(true);
+                            }}
+                          >
+                            Add tracking
+                          </Button>
+                        )}
+                      {order.state === 'picked' &&
+                        order.delivery_mode === 'PICKUP' && (
+                          <Button
+                            fullWidth
+                            loading={submittingFulfillment}
+                            onClick={() => void handleFulfill()}
+                          >
+                            Mark collected
+                          </Button>
+                        )}
                     </Stack>
                   </Stack>
                 </Paper>
@@ -452,6 +527,54 @@ export function OrderDetailPage() {
                 )}
               </Paper>
             </Box>
+            <Modal
+              opened={trackingOpen}
+              onClose={() => {
+                if (!submittingFulfillment) {
+                  setTrackingOpen(false);
+                }
+              }}
+              closeButtonProps={{ disabled: submittingFulfillment }}
+              title="Send tracking"
+              centered
+            >
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (reference && !trackingTooLong) {
+                    void handleFulfill(reference);
+                  }
+                }}
+              >
+                <TextInput
+                  label="Tracking number"
+                  value={trackingNumber}
+                  onChange={(event) =>
+                    setTrackingNumber(event.currentTarget.value)
+                  }
+                  disabled={submittingFulfillment}
+                  error={trackingTooLong && 'Use at most 255 characters'}
+                  mb="lg"
+                  data-autofocus
+                />
+                <Group justify="flex-end">
+                  <Button
+                    variant="default"
+                    onClick={() => setTrackingOpen(false)}
+                    disabled={submittingFulfillment}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    loading={submittingFulfillment}
+                    disabled={!reference || trackingTooLong}
+                  >
+                    Send tracking
+                  </Button>
+                </Group>
+              </form>
+            </Modal>
             <ConfirmPullModal
               opened={confirmOpen}
               unitCount={order.unit_count}
