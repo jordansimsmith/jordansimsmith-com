@@ -3,7 +3,7 @@ pytest
 requests
 boto3
 collectorvision @ https://codeload.github.com/HanClinto/CollectorVision/zip/2a122d00d25c8d112a90e47bf235a021e0c53b0c
-numpy==1.26.4
+numpy==2.5.5
 opencv-python-headless==4.14.0.94
 pillow==13.0.0
 onnxruntime==1.32.0
