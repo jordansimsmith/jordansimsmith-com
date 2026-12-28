@@ -5,8 +5,13 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.jordansimsmith.http.HttpHandler;
+import com.jordansimsmith.http.RequestBinding;
 import com.jordansimsmith.tcgaccounting.accounts.client.FindFinancialYearsRequest;
 import com.jordansimsmith.tcgaccounting.accounts.client.GetFinancialYearRequest;
+import com.jordansimsmith.tcgaccounting.imports.client.CreateImportRequest;
+import com.jordansimsmith.tcgaccounting.imports.client.FindImportRowsRequest;
+import com.jordansimsmith.tcgaccounting.imports.client.FindImportsRequest;
+import com.jordansimsmith.tcgaccounting.imports.client.GetImportRequest;
 
 public class TcgAccountingApiHandler
     implements RequestHandler<APIGatewayProxyRequestEvent, APIGatewayV2HTTPResponse> {
@@ -31,6 +36,22 @@ public class TcgAccountingApiHandler
                 "/financial-years/{financial_year}",
                 GetFinancialYearRequest.class,
                 factory.accountsService()::getFinancialYear,
+                200)
+            .post(
+                "/imports",
+                RequestBinding.forType(CreateImportRequest.class).textBody("csv"),
+                factory.importsService()::createImport,
+                202)
+            .get("/imports", FindImportsRequest.class, factory.importsService()::findImports, 200)
+            .get(
+                "/imports/{import_id}",
+                GetImportRequest.class,
+                factory.importsService()::getImport,
+                200)
+            .get(
+                "/imports/{import_id}/rows",
+                FindImportRowsRequest.class,
+                factory.importsService()::findImportRows,
                 200)
             .build();
   }

@@ -9,4 +9,7 @@ public interface AccountsService {
 
   FinancialYear getFinancialYear(RequestContext ctx, GetFinancialYearRequest request)
       throws ServiceException;
+
+  FindTransactionsResponse findTransactions(RequestContext ctx, FindTransactionsRequest request)
+      throws ServiceException;
 }

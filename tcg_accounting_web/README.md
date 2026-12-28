@@ -2,12 +2,19 @@
 
 The accounting workspace for the [TCG accounting API](../tcg_accounting_api/README.md).
 Sign in to see Accounts, the current New Zealand financial year and its reporting
-dates. The empty state shows a disabled **Import bank CSV** entry point; upload
-and the subsequent accounting journey are planned slices.
+dates. The **Import bank CSV** entry point opens `/imports`. Choose or drop a CSV,
+upload it, and follow its status to the read-only `/imports/:importId` review.
+Counts and rows come from the API; polling runs every two seconds until review.
+An active import links back to its detail and prevents another upload. Drafts
+remain outside Accounts. Classification, cancellation and confirmation are later
+slices.
 
 ## Local development
 
-Development uses a fake client containing only the current empty year. Any
+Development uses an in-memory fake client with the current empty year and a
+synthetic import workflow. Uploaded file contents are not parsed in the fake;
+it returns a sample transaction and advances from processing to review. Fake
+imports reset on a full browser reload. Any
 credentials work in development. Production uses the HTTP client and the shared
 Basic auth authorizer. Browser sessions use the accounting-specific
 `tcg_accounting_auth` storage key and clear on logout or rejected credentials.
@@ -34,5 +41,6 @@ return to login. Other failures show an actionable error without an empty-state
 success message.
 
 Check the login and Accounts screens at 1440 px and 390 px, keyboard year
-selection, phone navigation, refresh and logout. Imports, totals, year-end review
-and finalisation are not exposed in this slice.
+selection, phone navigation, refresh and logout. Also check CSV selection/drop, upload conflicts and reopening active imports, import
+links, processing polling, paginated read-only rows and zero-new-row imports.
+Totals, year-end review and finalisation are not exposed in this slice.

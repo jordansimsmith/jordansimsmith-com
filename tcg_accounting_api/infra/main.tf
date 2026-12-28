@@ -53,18 +53,26 @@ module "java_api" {
   cors_origin    = "https://tcg-accounting.jordansimsmith.com"
 
   lambdas = {
+    imports_worker = {
+      handler = "com.jordansimsmith.tcgaccounting.imports.worker.ImportsWorkerHandler"
+      timeout = 900
+    }
     api = {
       handler = "com.jordansimsmith.tcgaccounting.TcgAccountingApiHandler"
     }
   }
 
   endpoints = {
+    create_import        = { path = "imports", method = "POST", lambda = "api" }
+    find_imports         = { path = "imports", method = "GET", lambda = "api" }
+    get_import           = { path = "imports/{import_id}", method = "GET", lambda = "api" }
+    find_import_rows     = { path = "imports/{import_id}/rows", method = "GET", lambda = "api" }
     find_financial_years = { path = "financial-years", method = "GET", lambda = "api" }
     get_financial_year   = { path = "financial-years/{financial_year}", method = "GET", lambda = "api" }
   }
 
   role_policy_arns = {
-    dynamodb = aws_iam_policy.lambda_dynamodb.arn
+    lambda = aws_iam_policy.lambda.arn
   }
 
   providers = {
@@ -95,14 +103,61 @@ resource "aws_dynamodb_table" "tcg_accounting" {
   }
 }
 
-data "aws_iam_policy_document" "lambda_dynamodb" {
-  statement {
-    resources = [aws_dynamodb_table.tcg_accounting.arn]
-    actions   = ["dynamodb:GetItem", "dynamodb:Query"]
+resource "aws_s3_bucket" "import_sources" {
+  bucket = "tcg-accounting-import-sources"
+}
+
+resource "aws_s3_bucket_public_access_block" "import_sources" {
+  bucket                  = aws_s3_bucket.import_sources.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "import_sources" {
+  bucket = aws_s3_bucket.import_sources.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
   }
 }
 
-resource "aws_iam_policy" "lambda_dynamodb" {
-  name   = "${local.application_id}_lambda_dynamodb"
-  policy = data.aws_iam_policy_document.lambda_dynamodb.json
+resource "aws_s3_bucket_versioning" "import_sources" {
+  bucket = aws_s3_bucket.import_sources.id
+  versioning_configuration { status = "Enabled" }
+}
+
+module "imports_queue" {
+  source                      = "../../infra/modules/sqs_queue"
+  name                        = "tcg_accounting_imports"
+  fifo                        = true
+  dlq                         = true
+  content_based_deduplication = false
+  max_receive_count           = 5
+  visibility_timeout_seconds  = 960
+  lambda_trigger              = { function_arn = module.java_api.lambda_aliases["imports_worker"].arn, batch_size = 1 }
+}
+
+data "aws_iam_policy_document" "lambda" {
+  statement {
+    resources = [aws_dynamodb_table.tcg_accounting.arn]
+    actions   = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:TransactWriteItems", "dynamodb:BatchGetItem"]
+  }
+
+  statement {
+    resources = ["${aws_s3_bucket.import_sources.arn}/*"]
+    actions   = ["s3:PutObject", "s3:GetObject"]
+  }
+
+  statement {
+    resources = [module.imports_queue.queue_arn]
+    actions   = ["sqs:GetQueueUrl", "sqs:GetQueueAttributes", "sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility"]
+  }
+}
+
+resource "aws_iam_policy" "lambda" {
+  name   = "${local.application_id}_lambda"
+  policy = data.aws_iam_policy_document.lambda.json
 }
