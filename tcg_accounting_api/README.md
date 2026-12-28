@@ -8,16 +8,85 @@ add further tax handling when it becomes necessary.
 
 ## Implementation status
 
-The HTTP API currently exposes financial-year reads only. Imports has a tested,
-stateless bank-statement CSV parser. The planned Import workflow will own source
-retention, processing, draft rows and review/confirmation status, including
-deduplication, commencement filtering and financial-year assignment. Upload,
-background processing and the review UI remain planned.
+The API supports financial-year reads and bank statement imports through a
+read-only review screen. Imports owns retained sources, admission, processing
+and draft rows. Accounts remains empty until a later confirmation slice publishes
+transactions. Classification, cancellation and confirmation are not available yet.
 
 The parser accepts the supported bank export's metadata and seven-column header,
-with `yyyy/MM/dd` dates and ten-digit transaction IDs. Defaults limit a source to
-1 MiB of UTF-8 text and 5,000 transaction records, including duplicates and
-excluded rows. Parser tests run with `bazel test //tcg_accounting_api/...`.
+with `yyyy/MM/dd` dates and ten-digit transaction IDs. Limits are 1 MiB of UTF-8
+text and 5,000 source transactions, including duplicates and excluded rows.
+
+### Import API
+
+| Method and route                | Request                                                        | Response                                                     |
+| ------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------ |
+| `POST /imports`                 | `filename` query parameter; raw `text/csv; charset=utf-8` body | `202` with `import_id`                                       |
+| `GET /imports`                  | Optional `limit` and `continuation`                            | `imports` summaries, `active_import_id`, `next_continuation` |
+| `GET /imports/{import_id}`      | Import ID                                                      | Metadata, status and processing counts                       |
+| `GET /imports/{import_id}/rows` | Import ID; optional `limit` and `continuation`                 | Review rows, `next_continuation`; `409` before review        |
+
+Pages default to 20 items, with a maximum of 100. Continuations encode DynamoDB start keys. Metadata includes filename, source byte count, bank account,
+status, source/duplicate/excluded/new counts, written row count and epoch-second
+creation/update timestamps. Counts and bank account are null until preparation
+has completed its first checkpoint. Rows retain original bank fields and source
+line numbers, ISO dates, financial years, string decimal amounts, an unclassified
+category and version 1. Source keys are private.
+
+Before the first upload, provision the user's `SETTINGS` item under
+`USER#{user}#IMPORTS`, with standalone `user` and `cutoff_transaction_id`
+attributes. For the current business, use cutoff `2026080302` (inclusive).
+Settings also retain the bound bank account and active import ID. Processing
+excludes transaction IDs below the configured cutoff. There is no settings UI
+or hardcoded cutoff fallback.
+
+Admission atomically creates the import and one active reservation per user.
+Any new upload while a reservation is held fails the DynamoDB transaction, including
+an identical retry after a lost HTTP response. Repository exceptions propagate
+without translation. Upload requests have no operation ID or replay mapping. HTTP validates only the envelope and byte bound. The worker
+validates CSV contents, binds the single bank account, coalesces identical IDs,
+and rejects conflicting
+original fields, excludes transactions before the initial float ID `2026080302`
+on 3 August 2026, and assigns April–March years. Partial statements need not
+contain the float. Duplicate counts include repeated source rows and identical
+existing Accounts transactions; excluded counts cover unique precommencement
+transactions. These counts plus new rows reconcile to the source count.
+
+The lifecycle is `uploading → queued → processing → review`. Private FIFO messages
+contain `user`, `import_id` and `type: PROCESS`. The worker creates draft rows individually and saves a separate metadata
+checkpoint after every 50 rows. Row writes are not atomic as a group. A retry
+resumes from the last checkpoint and safely rewrites deterministic draft rows
+that were saved before an interrupted checkpoint. The import reaches review
+only after every row has been saved. Partial rows cannot be read through the
+API, and replays do nothing once review is reached.
+
+DynamoDB uses `USER#{user}#IMPORTS` with `IMPORT#{import_id}` and `SETTINGS`
+sort keys; rows use `USER#{user}#IMPORT#{import_id}` and
+`ROW#{date}#{bank_transaction_id}`. Domain identifiers are also stored as
+standalone attributes. Accounts' internal read-only lookup accepts at most 100
+transaction IDs per request and returns at most 100 matches, without continuations
+or internal pagination. Imports partitions its lookups with Guava `Lists.partition`.
+Accounts reads canonical
+`TRANSACTION#{transaction_id}` records under `USER#{user}#ACCOUNTS` directly.
+Transaction IDs hash the length-prefixed account plus bank transaction ID.
+A later Accounts confirmation flow will own transaction writes and any
+publication visibility mechanism.
+
+Sources are immutable private S3 objects with encryption and versioning and no
+expiry lifecycle. The FIFO queue retries worker exceptions up to five receives
+before its DLQ; timeout is 900 seconds, visibility 960 seconds and batch size one.
+Platform monitoring alerts on the DLQ. Logs contain import IDs, stages and counts.
+There is no persisted error state, retry API, automatic repair or cancellation.
+All worker exceptions propagate, leaving the import processing and admission held.
+Investigate the Lambda logs and retained source, correct the cause and manually
+redrive queued/DLQ work as appropriate. Invalid source data may require manual
+operator intervention until cancellation is supported. The DB/S3/queue admission
+gap is accepted: a storage or dispatch failure can leave uploading/queued state
+without a message; repeating POST does not repair it. Review also keeps the active
+reservation until later cancellation or confirmation support is implemented.
+
+Run API checks with `bazel test //tcg_accounting_api/...`; integration tests use
+local DynamoDB and S3 containers. Never commit original bank exports.
 
 ## Business and reporting period
 

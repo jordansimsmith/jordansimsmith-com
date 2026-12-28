@@ -32,4 +32,27 @@ describe('fake client', () => {
     expect(afterYears.current_financial_year).toBe(2028);
     expect(detail.reporting_start_date).toBe('2027-04-01');
   });
+  it('advances a synthetic import into read-only review', async () => {
+    // arrange
+    const client = createFakeClient(new Date('2026-12-09T00:00:00Z'));
+    const request = {
+      filename: 'bank.csv',
+      csv: 'demo',
+    };
+    // act
+    const created = await client.createImport(request);
+    const processing = await client.getImport(created.import_id);
+    const review = await client.getImport(created.import_id);
+    const directory = await client.findImports();
+    const rows = await client.findImportRows(created.import_id);
+    // assert
+    expect(processing.status).toBe('processing');
+    expect(processing.source_row_count).toBeNull();
+    expect(review.status).toBe('review');
+    expect(review.new_row_count).toBe(rows.rows.length);
+    expect(directory.active_import_id).toBe(created.import_id);
+    expect(directory.imports).toHaveLength(1);
+    expect(rows.rows[0].category).toBe('unclassified');
+    expect(rows.rows[0].version).toBe(1);
+  });
 });

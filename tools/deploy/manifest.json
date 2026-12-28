@@ -135,7 +135,8 @@
     {
       "path": "tcg_accounting_api/infra",
       "artifacts": {
-        "api": "//tcg_accounting_api:tcg-accounting-api-handler_deploy.jar"
+        "api": "//tcg_accounting_api:tcg-accounting-api-handler_deploy.jar",
+        "imports_worker": "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/imports/worker:imports-worker-handler_deploy.jar"
       }
     },
     {

@@ -50,8 +50,7 @@ describe('accounting workspace', () => {
       screen
         .getByRole('button', { name: 'Import bank CSV' })
         .hasAttribute('disabled'),
-    ).toBe(true);
-    expect(screen.getByText('Coming next: bank CSV imports.')).toBeDefined();
+    ).toBe(false);
     expect(screen.queryByText('Finalise year')).toBeNull();
     expect(screen.queryByText('$0.00')).toBeNull();
     view.unmount();

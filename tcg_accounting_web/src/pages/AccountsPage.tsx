@@ -171,12 +171,9 @@ export function AccountsPage() {
                   Import a statement and review its transactions to start
                   building your accounts.
                 </Text>
-                <Button disabled aria-describedby="import-availability">
+                <Button onClick={() => navigate('/imports')}>
                   Import bank CSV
                 </Button>
-                <Text id="import-availability" size="sm" c="dimmed">
-                  Coming next: bank CSV imports.
-                </Text>
               </Stack>
             </Paper>
           </>

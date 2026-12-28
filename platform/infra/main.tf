@@ -27,6 +27,7 @@ locals {
   ]
 
   dead_letter_queues = [
+    "tcg_accounting_imports_dlq.fifo",
     "tcg_inventory_scan_identification_dlq.fifo",
     "tcg_inventory_reports_dlq.fifo",
     "tcg_inventory_pricing_dlq.fifo",

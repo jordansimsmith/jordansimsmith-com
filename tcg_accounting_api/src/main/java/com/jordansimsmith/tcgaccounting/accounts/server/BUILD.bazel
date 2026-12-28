@@ -4,7 +4,7 @@ java_library(
     name = "server",
     srcs = glob(["*.java"]),
     visibility = [
-        "//tcg_accounting_api:__pkg__",
+        "//tcg_accounting_api:__subpackages__",
         "//tcg_accounting_api/src/test/java/com/jordansimsmith/tcgaccounting/accounts/server:__pkg__",
     ],
     deps = [
