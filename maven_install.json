@@ -20,7 +20,7 @@
     "net.sf.biweekly:biweekly": -637597406,
     "org.apache.httpcomponents.core5:httpcore5": -143305063,
     "org.assertj:assertj-core": -1145412507,
-    "org.awaitility:awaitility": 2074909829,
+    "org.awaitility:awaitility": -1529495993,
     "org.jsoup:jsoup": -1612062818,
     "org.junit.jupiter:junit-jupiter-api": 378698123,
     "org.junit.jupiter:junit-jupiter-engine": -1948477529,
@@ -90,7 +90,7 @@
     "org.apache.httpcomponents.core5:httpcore5-h2": -718769277,
     "org.apiguardian:apiguardian-api": -1579303244,
     "org.assertj:assertj-core": -1692391089,
-    "org.awaitility:awaitility": 405038793,
+    "org.awaitility:awaitility": 977572681,
     "org.checkerframework:checker-compat-qual": 205736368,
     "org.commonmark:commonmark": 127068869,
     "org.commonmark:commonmark-ext-gfm-tables": -2040303003,
@@ -425,9 +425,9 @@
     },
     "org.awaitility:awaitility": {
       "shasums": {
-        "jar": "ee58568ea5945dcf988551501655183dc184e23e45a8e013fdfd9036194e6f7b"
+        "jar": "bc1ebbad1db7a15931c5db8a385de7a678f8a15273b39e3504f5449a1e915fcb"
       },
-      "version": "4.3.0"
+      "version": "4.4.1"
     },
     "org.checkerframework:checker-compat-qual": {
       "shasums": {
