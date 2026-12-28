@@ -137,7 +137,7 @@ module "imports_queue" {
   content_based_deduplication = false
   max_receive_count           = 5
   visibility_timeout_seconds  = 960
-  lambda_trigger              = { function_arn = module.java_api.lambda_aliases["imports_worker"], batch_size = 1 }
+  lambda_trigger              = { function_arn = module.java_api.lambda_aliases["imports_worker"].arn, batch_size = 1 }
 }
 
 data "aws_iam_policy_document" "lambda" {
