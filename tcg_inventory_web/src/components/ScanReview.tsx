@@ -195,6 +195,7 @@ export function ScanReview({
   }>({ cards: [], loading: false, error: null });
   const loadedRows = useRef(new Set<number>());
   const searchRef = useRef<HTMLInputElement>(null);
+  const queueListRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const currentRow = rows[selectedIndex];
   const selectedRow = currentRow?.source;
@@ -332,7 +333,13 @@ export function ScanReview({
   useEffect(() => {
     setSearch('');
     setSearchState({ cards: [], loading: false, error: null });
-    rowRefs.current[selectedIndex]?.scrollIntoView({ block: 'nearest' });
+    const queueList = queueListRef.current;
+    const selectedItem = rowRefs.current[selectedIndex];
+    if (!queueList || !selectedItem) {
+      return;
+    }
+    queueList.scrollTop = selectedItem.offsetTop;
+    queueList.scrollLeft = selectedItem.offsetLeft;
   }, [selectedPosition, selectedIndex]);
 
   useEffect(() => {
@@ -674,7 +681,7 @@ export function ScanReview({
               Cards
             </Text>
           </Box>
-          <Box className={classes.queueList}>
+          <Box ref={queueListRef} className={classes.queueList}>
             {rows.map((reviewRow, index) => {
               const row = reviewRow.source;
               const rowSelection = reviewRow.selection;

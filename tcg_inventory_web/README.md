@@ -107,6 +107,9 @@ bazel run //:apply -- --path tcg_inventory_web/infra
   Escape cancels, and changing the row or printing clears the pending warning.
   `Shift+C` confirms the whole scan once every row is confirmed.
   Shortcuts pause while editing text. Use the explicit button for deleting a row.
+  Advancing between cards scrolls only the card selector, aligning the selected
+  card to the top on desktop or the left on phones while keeping the page and
+  review panels in place.
 
 ## Design and verification
 

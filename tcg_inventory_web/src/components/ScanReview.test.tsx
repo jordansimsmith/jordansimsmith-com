@@ -207,6 +207,43 @@ describe('ScanReview', () => {
     vi.restoreAllMocks();
   });
 
+  it.each([
+    { layout: 'sidebar', offsetTop: 400, offsetLeft: 0 },
+    { layout: 'phone selector', offsetTop: 0, offsetLeft: 660 },
+  ])(
+    'scrolls only the $layout to the start of the selected card when confirming',
+    async ({ offsetTop, offsetLeft }) => {
+      // arrange
+      const user = userEvent.setup();
+      mockSuggestionLookup();
+      renderReview(
+        scan([row(), row({ scan_position: 2, filename: '002.jpg' })]),
+      );
+      const queue = screen.getByRole('region', { name: 'Scan cards' });
+      const nextItem = within(queue).getAllByRole('button')[1];
+      const queueList = nextItem.parentElement!;
+      queueList.scrollTop = 100;
+      queueList.scrollLeft = 100;
+      Object.defineProperty(nextItem, 'offsetTop', { value: offsetTop });
+      Object.defineProperty(nextItem, 'offsetLeft', { value: offsetLeft });
+      const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+      scrollIntoView.mockClear();
+      const scrollTo = vi.spyOn(window, 'scrollTo');
+
+      // act
+      await user.keyboard('c');
+
+      // assert
+      expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
+      expect(nextItem.getAttribute('aria-current')).toBe('true');
+      expect(document.activeElement).toBe(nextItem);
+      expect(queueList.scrollTop).toBe(offsetTop);
+      expect(queueList.scrollLeft).toBe(offsetLeft);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(scrollTo).not.toHaveBeenCalled();
+    },
+  );
+
   it('requires a fresh second C press for each special English printing', async () => {
     // arrange
     const user = userEvent.setup();
