@@ -152,6 +152,26 @@ describe('ScanDetailPage', () => {
     vi.useRealTimers();
   });
 
+  it.each(['reviewing', 'confirming'] as const)(
+    'keeps the %s scan open when Escape is pressed',
+    async (status) => {
+      // arrange
+      const user = userEvent.setup();
+      vi.spyOn(clientModule.apiClient, 'getScan').mockResolvedValue(
+        detail({ status, rows: [] }),
+      );
+      renderDetailPage();
+      await screen.findByRole('heading', { name: 'Scan' });
+
+      // act
+      await user.keyboard('{Escape}');
+
+      // assert
+      expect(screen.getByRole('heading', { name: 'Scan' })).toBeDefined();
+      expect(screen.queryByText('Scans list')).toBeNull();
+    },
+  );
+
   it('cancels the special-printing warning with Escape without leaving the scan', async () => {
     // arrange
     const user = userEvent.setup();

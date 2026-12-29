@@ -196,31 +196,6 @@ export function ScanDetailPage() {
     };
   }, [navigate, scanId, refreshVersion]);
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || deleteScanOpen || reviewMutationLoading) {
-        return;
-      }
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        target.closest('[data-scan-review-editable], [role="dialog"]')
-      ) {
-        return;
-      }
-      if (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement
-      ) {
-        return;
-      }
-      navigate('/scans');
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [deleteScanOpen, navigate, reviewMutationLoading]);
-
   return (
     <AppShellLayout>
       <Stack gap="lg">
