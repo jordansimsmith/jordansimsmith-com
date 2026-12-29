@@ -82,7 +82,7 @@ describe('SiftsPage', () => {
     );
     expect(screen.getByLabelText('Minimum price (USD)')).toHaveProperty(
       'value',
-      '0.25',
+      '0.30',
     );
     await user.click(screen.getByRole('textbox', { name: 'Game' }));
     expect(screen.getAllByRole('option', { hidden: true })).toHaveLength(
@@ -319,7 +319,7 @@ describe('SiftsPage', () => {
       'starfall',
       'invalid.csv',
       CSV,
-      '0.25',
+      '0.30',
     );
   });
 

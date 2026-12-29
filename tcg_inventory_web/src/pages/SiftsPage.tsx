@@ -29,7 +29,7 @@ export function SiftsPage() {
   const navigate = useNavigate();
   const [game, setGame] = useState<GameId | null>(siftGames[0]?.id ?? null);
   const [file, setFile] = useState<File | null>(null);
-  const [priceThreshold, setPriceThreshold] = useState('0.25');
+  const [priceThreshold, setPriceThreshold] = useState('0.30');
   const [submitting, setSubmitting] = useState(false);
   const operationId = useRef<string | null>(null);
   const [sifts, setSifts] = useState<SiftSummary[]>([]);
