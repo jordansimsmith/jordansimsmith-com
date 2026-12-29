@@ -29,7 +29,7 @@
     "org.junit.platform:junit-platform-engine": 2112756403,
     "org.junit.platform:junit-platform-launcher": -779382379,
     "org.junit.platform:junit-platform-reporting": -203187417,
-    "org.mockito:mockito-core": 629099222,
+    "org.mockito:mockito-core": 2031228378,
     "org.slf4j:slf4j-api": -626942717,
     "org.testcontainers:junit-jupiter": -894562560,
     "org.testcontainers:testcontainers": -1851951707,
@@ -78,8 +78,8 @@
     "jakarta.inject:jakarta.inject-api": -1569563684,
     "javax.inject:javax.inject": -1284481446,
     "joda-time:joda-time": 230482511,
-    "net.bytebuddy:byte-buddy": -1884024394,
-    "net.bytebuddy:byte-buddy-agent": -140510687,
+    "net.bytebuddy:byte-buddy": -259669945,
+    "net.bytebuddy:byte-buddy-agent": 1544610380,
     "net.java.dev.jna:jna": -1951542637,
     "net.ltgt.gradle.incap:incap": -1649785732,
     "net.sf.biweekly:biweekly": 1025046575,
@@ -89,7 +89,7 @@
     "org.apache.httpcomponents.core5:httpcore5": 1590680123,
     "org.apache.httpcomponents.core5:httpcore5-h2": -718769277,
     "org.apiguardian:apiguardian-api": -1579303244,
-    "org.assertj:assertj-core": -1692391089,
+    "org.assertj:assertj-core": 542888103,
     "org.awaitility:awaitility": 977572681,
     "org.checkerframework:checker-compat-qual": 205736368,
     "org.commonmark:commonmark": 127068869,
@@ -110,8 +110,7 @@
     "org.junit.platform:junit-platform-engine": -1497770845,
     "org.junit.platform:junit-platform-launcher": -123011759,
     "org.junit.platform:junit-platform-reporting": -133542451,
-    "org.mockito:mockito-core": -225143993,
-    "org.objenesis:objenesis": 1083875484,
+    "org.mockito:mockito-core": -76214985,
     "org.opentest4j.reporting:open-test-reporting-tooling-spi": -1639379357,
     "org.opentest4j:opentest4j": 793813175,
     "org.reactivestreams:reactive-streams": -1996658890,
@@ -353,15 +352,15 @@
     },
     "net.bytebuddy:byte-buddy": {
       "shasums": {
-        "jar": "d78396e3c5bce3f2865c9186647481e5589d34cacc632484715b686108d17c66"
+        "jar": "bb78cc9d290d13e27e86fe89fb171521516a33c9822a528c0f151bece5790276"
       },
-      "version": "1.18.3"
+      "version": "1.18.17"
     },
     "net.bytebuddy:byte-buddy-agent": {
       "shasums": {
-        "jar": "a9ba887dca252ad61b7d5153294f34e6f3bdf4b2736b04373d13615a695fc0ff"
+        "jar": "4d72f491b272f461d9476018aada019fa366ddb07a6feece9340bb5b5ab64bdd"
       },
-      "version": "1.17.7"
+      "version": "1.18.17"
     },
     "net.java.dev.jna:jna": {
       "shasums": {
@@ -545,15 +544,9 @@
     },
     "org.mockito:mockito-core": {
       "shasums": {
-        "jar": "03db23de742cbca42aa3d6127fdace560fac37b036d931870801f84c288bd286"
+        "jar": "46a226f2a021720a8fef4cf72e2a2b4029303f6306797443b1c028951305514c"
       },
-      "version": "5.21.0"
-    },
-    "org.objenesis:objenesis": {
-      "shasums": {
-        "jar": "02dfd0b0439a5591e35b708ed2f5474eb0948f53abf74637e959b8e4ef69bfeb"
-      },
-      "version": "3.3"
+      "version": "5.25.0"
     },
     "org.opentest4j.reporting:open-test-reporting-tooling-spi": {
       "shasums": {
@@ -985,8 +978,7 @@
     ],
     "org.mockito:mockito-core": [
       "net.bytebuddy:byte-buddy",
-      "net.bytebuddy:byte-buddy-agent",
-      "org.objenesis:objenesis"
+      "net.bytebuddy:byte-buddy-agent"
     ],
     "org.opentest4j.reporting:open-test-reporting-tooling-spi": [
       "org.apiguardian:apiguardian-api"
@@ -2296,18 +2288,6 @@
       "org.mockito.stubbing",
       "org.mockito.verification"
     ],
-    "org.objenesis:objenesis": [
-      "org.objenesis",
-      "org.objenesis.instantiator",
-      "org.objenesis.instantiator.android",
-      "org.objenesis.instantiator.annotations",
-      "org.objenesis.instantiator.basic",
-      "org.objenesis.instantiator.gcj",
-      "org.objenesis.instantiator.perc",
-      "org.objenesis.instantiator.sun",
-      "org.objenesis.instantiator.util",
-      "org.objenesis.strategy"
-    ],
     "org.opentest4j.reporting:open-test-reporting-tooling-spi": [
       "org.opentest4j.reporting.tooling.spi.htmlreport"
     ],
@@ -3277,7 +3257,6 @@
       "org.junit.platform:junit-platform-launcher",
       "org.junit.platform:junit-platform-reporting",
       "org.mockito:mockito-core",
-      "org.objenesis:objenesis",
       "org.opentest4j.reporting:open-test-reporting-tooling-spi",
       "org.opentest4j:opentest4j",
       "org.reactivestreams:reactive-streams",
