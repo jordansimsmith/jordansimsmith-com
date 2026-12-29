@@ -207,6 +207,109 @@ describe('ScanReview', () => {
     vi.restoreAllMocks();
   });
 
+  it('preloads only the next unconfirmed card images and advances the preload when confirming', async () => {
+    // arrange
+    const user = userEvent.setup();
+    mockSuggestionLookup();
+    const secondSourceImage = 'https://preload.test/scan-2.jpg';
+    const secondReferenceImage = 'https://preload.test/reference-2.jpg';
+    const thirdSourceImage = 'https://preload.test/scan-3.jpg';
+    const thirdReferenceImage = 'https://preload.test/reference-3.jpg';
+    function findPreloadedImages() {
+      return Array.from(
+        document.head.querySelectorAll(
+          'link[rel="preload"][as="image"][fetchpriority="high"][href^="https://preload.test/"]',
+        ),
+        (link) => link.getAttribute('href'),
+      );
+    }
+    renderReview(
+      scan([
+        row(),
+        row({
+          scan_position: 2,
+          filename: '002.jpg',
+          source_url: secondSourceImage,
+          suggestions: [
+            {
+              card: { ...firstCard, available_finishes: ['foil'] },
+              score: 0.99,
+            },
+            {
+              card: {
+                ...secondCard,
+                image_urls: { small: null, normal: secondReferenceImage },
+              },
+              score: 0.9,
+            },
+          ],
+        }),
+        row({
+          scan_position: 3,
+          filename: '003.jpg',
+          source_url: thirdSourceImage,
+          suggestions: [
+            {
+              card: {
+                ...thirdCard,
+                image_urls: { small: null, normal: thirdReferenceImage },
+              },
+              score: 0.9,
+            },
+          ],
+        }),
+      ]),
+    );
+
+    // assert
+    expect(findPreloadedImages()).toEqual([
+      secondSourceImage,
+      secondReferenceImage,
+    ]);
+    expect(screen.getByText('Card 1 of 3')).toBeDefined();
+
+    // act
+    await user.keyboard('c');
+
+    // assert
+    expect(findPreloadedImages()).toEqual([
+      secondSourceImage,
+      secondReferenceImage,
+      thirdSourceImage,
+      thirdReferenceImage,
+    ]);
+    expect(screen.getByText('Card 2 of 3')).toBeDefined();
+    await user.keyboard('c');
+    expect(screen.getByText('Card 3 of 3')).toBeDefined();
+    expect(findPreloadedImages()).toHaveLength(4);
+  });
+
+  it('preloads the next scan without a reference image when manual selection is required', () => {
+    // arrange
+    mockSuggestionLookup();
+    const sourceImage = 'https://manual-preload.test/scan-2.jpg';
+
+    // act
+    renderReview(
+      scan([
+        row(),
+        row({
+          scan_position: 2,
+          filename: '002.jpg',
+          source_url: sourceImage,
+          suggestions: [],
+        }),
+      ]),
+    );
+
+    // assert
+    expect(
+      document.head.querySelectorAll(
+        'link[rel="preload"][as="image"][fetchpriority="high"][href="https://manual-preload.test/scan-2.jpg"]',
+      ),
+    ).toHaveLength(1);
+  });
+
   it.each([
     { layout: 'sidebar', offsetTop: 400, offsetLeft: 0 },
     { layout: 'phone selector', offsetTop: 0, offsetLeft: 660 },

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { preload } from 'react-dom';
 import {
   Badge,
   Box,
@@ -200,6 +201,12 @@ export function ScanReview({
   const currentRow = rows[selectedIndex];
   const selectedRow = currentRow?.source;
   const selectedPosition = selectedRow?.scan_position;
+  const nextIndex = rows.findIndex(
+    (row, index) => index > selectedIndex && row.selection?.confirmed !== true,
+  );
+  const nextRow = rows[nextIndex];
+  const nextSourceImage = nextRow?.source.source_url;
+  const nextReferenceImage = nextRow?.selection?.card.image_urls.normal;
   const suggestions = selectedRow?.suggestions ?? [];
   const suggestionIndex = currentRow?.suggestionIndex ?? 0;
   const selectedSelection = currentRow?.selection;
@@ -248,6 +255,14 @@ export function ScanReview({
       rowRefs.current[selectedIndex]?.focus({ preventScroll: true });
     }
   }, [specialConfirmationOpened, selectedIndex]);
+
+  useEffect(() => {
+    for (const image of [nextSourceImage, nextReferenceImage]) {
+      if (image) {
+        preload(image, { as: 'image', fetchPriority: 'high' });
+      }
+    }
+  }, [nextSourceImage, nextReferenceImage]);
 
   const updateRow = useCallback(
     (position: number, update: (row: ReviewRow) => ReviewRow) => {
@@ -483,10 +498,6 @@ export function ScanReview({
       ...row,
       selection: { ...selectedSelection, confirmed: true },
     }));
-    const nextIndex = rows.findIndex(
-      (row, index) =>
-        index > selectedIndex && row.selection?.confirmed !== true,
-    );
     if (nextIndex >= 0) {
       setSelectedIndex(nextIndex);
     }

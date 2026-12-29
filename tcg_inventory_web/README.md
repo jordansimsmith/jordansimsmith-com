@@ -138,6 +138,8 @@ These patterns were checked in the seeded app at 1440 px and 390 px.
   printing lookups do not block selection or confirmation. Switching suggestions,
   printings, and revisiting rows uses local state. Pagination and manual search
   fetch data as needed. Show printing lookup errors alongside the available choices.
+  Preload the next unconfirmed row's scan and selected reference image at high
+  priority while reviewing the current row.
   On phones, stack the comparison panels, use a horizontal card
   selector, and keep match actions in a fixed bottom bar. Keep condition,
   decision, and photo controls with each import row and confirmation below.
