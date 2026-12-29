@@ -33,6 +33,8 @@ Scan detail responses enrich each recognition suggestion with its score and the
 current catalog card, including images, set metadata, and available finishes.
 Game metadata includes scan confirmation keywords for English and Japanese
 Pokémon name qualifiers and special sets, including deck exclusives.
+It also includes each game's default sift price threshold in USD. Magic defaults
+to US$0.30; games with sifting disabled have no default threshold.
 Order units and SKU detail responses include catalog image URLs. Image lookup
 remains an internal Catalog service operation.
 

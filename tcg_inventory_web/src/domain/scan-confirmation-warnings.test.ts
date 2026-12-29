@@ -9,6 +9,7 @@ const game: Game = {
   scanning_enabled: true,
   csv_import_enabled: true,
   sifting_enabled: true,
+  default_sift_price_threshold: '0.30',
   default_finish_id: 'normal',
   finishes: [],
   scan_review_image_regions: [],

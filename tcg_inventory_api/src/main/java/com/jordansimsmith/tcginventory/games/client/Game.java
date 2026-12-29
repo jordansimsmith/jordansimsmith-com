@@ -2,6 +2,7 @@ package com.jordansimsmith.tcginventory.games.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import javax.annotation.Nullable;
 
 public record Game(
     @JsonProperty("id") String id,
@@ -11,6 +12,7 @@ public record Game(
     @JsonProperty("scanning_enabled") boolean scanningEnabled,
     @JsonProperty("csv_import_enabled") boolean csvImportEnabled,
     @JsonProperty("sifting_enabled") boolean siftingEnabled,
+    @JsonProperty("default_sift_price_threshold") @Nullable String defaultSiftPriceThreshold,
     @JsonProperty("default_finish_id") String defaultFinishId,
     @JsonProperty("finishes") List<Finish> finishes,
     @JsonProperty("scan_review_image_regions") List<ScanReviewImageRegion> scanReviewImageRegions,

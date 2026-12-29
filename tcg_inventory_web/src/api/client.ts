@@ -26,6 +26,7 @@ export interface Game {
   scanning_enabled: boolean;
   csv_import_enabled: boolean;
   sifting_enabled: boolean;
+  default_sift_price_threshold: string | null;
   default_finish_id: Finish;
   finishes: GameFinish[];
   scan_review_image_regions: ScanReviewImageRegion[];

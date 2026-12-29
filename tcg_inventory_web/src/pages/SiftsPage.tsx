@@ -24,12 +24,15 @@ import { SiftTable } from '../components/SiftTable';
 import classes from './SiftsPage.module.css';
 
 export function SiftsPage() {
-  const { games } = useGames();
+  const { games, getGame } = useGames();
   const siftGames = games.filter(({ sifting_enabled }) => sifting_enabled);
+  const initialGame = siftGames[0] ?? null;
   const navigate = useNavigate();
-  const [game, setGame] = useState<GameId | null>(siftGames[0]?.id ?? null);
+  const [game, setGame] = useState<GameId | null>(initialGame?.id ?? null);
   const [file, setFile] = useState<File | null>(null);
-  const [priceThreshold, setPriceThreshold] = useState('0.30');
+  const [priceThreshold, setPriceThreshold] = useState(
+    initialGame?.default_sift_price_threshold ?? '',
+  );
   const [submitting, setSubmitting] = useState(false);
   const operationId = useRef<string | null>(null);
   const [sifts, setSifts] = useState<SiftSummary[]>([]);
@@ -140,6 +143,11 @@ export function SiftsPage() {
                     if (value !== game) {
                       setFile(null);
                       operationId.current = null;
+                      setPriceThreshold(
+                        value === null
+                          ? ''
+                          : (getGame(value).default_sift_price_threshold ?? ''),
+                      );
                     }
                     setGame(value);
                   }}

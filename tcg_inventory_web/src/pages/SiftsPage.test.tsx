@@ -51,6 +51,7 @@ describe('SiftsPage', () => {
       id: 'second-game',
       display_name: 'Second game',
       sifting_enabled: false,
+      default_sift_price_threshold: null,
     });
     vi.spyOn(apiClient, 'findSifts').mockImplementation(fake.findSifts);
     vi.spyOn(apiClient, 'createSift').mockImplementation(fake.createSift);
@@ -100,6 +101,10 @@ describe('SiftsPage', () => {
       'disabled',
       true,
     );
+    expect(screen.getByLabelText('Minimum price (USD)')).toHaveProperty(
+      'value',
+      '',
+    );
     expect(screen.getByRole('button', { name: 'Create sift' })).toHaveProperty(
       'disabled',
       true,
@@ -121,6 +126,44 @@ describe('SiftsPage', () => {
       'disabled',
       false,
     );
+    expect(screen.getByLabelText('Minimum price (USD)')).toHaveProperty(
+      'value',
+      '0.30',
+    );
+  });
+
+  it('uses the registered default when selecting each game', async () => {
+    // arrange
+    const user = userEvent.setup();
+    renderPage([
+      { ...games[0], default_sift_price_threshold: '0.45' },
+      {
+        ...games[1],
+        sifting_enabled: true,
+        default_sift_price_threshold: '0.80',
+      },
+    ]);
+    const threshold = screen.getByLabelText('Minimum price (USD)');
+    expect(threshold).toHaveProperty('value', '0.45');
+
+    // act
+    fireEvent.change(threshold, { target: { value: '0.60' } });
+    await user.click(screen.getByRole('textbox', { name: 'Game' }));
+    await user.click(
+      screen.getByRole('option', { name: 'Second game', hidden: true }),
+    );
+
+    // assert
+    expect(threshold).toHaveProperty('value', '0.80');
+
+    // act
+    await user.click(screen.getByRole('textbox', { name: 'Game' }));
+    await user.click(
+      screen.getByRole('option', { name: 'Starfall', hidden: true }),
+    );
+
+    // assert
+    expect(threshold).toHaveProperty('value', '0.45');
   });
 
   it('keeps history available when no games support creation', async () => {
@@ -247,7 +290,13 @@ describe('SiftsPage', () => {
       const create = vi
         .mocked(apiClient.createSift)
         .mockRejectedValue(new Error('Network unavailable'));
-      renderPage(games.map((game) => ({ ...game, sifting_enabled: true })));
+      renderPage(
+        games.map((game) => ({
+          ...game,
+          sifting_enabled: true,
+          default_sift_price_threshold: '0.30',
+        })),
+      );
       await user.upload(
         fileInput(),
         new File([CSV], 'bulk.csv', { type: 'text/csv' }),

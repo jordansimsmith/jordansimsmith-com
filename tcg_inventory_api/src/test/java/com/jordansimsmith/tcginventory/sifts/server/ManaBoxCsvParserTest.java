@@ -22,6 +22,7 @@ class ManaBoxCsvParserTest {
           true,
           true,
           true,
+          "0.30",
           "normal",
           List.of(
               new Finish("normal", "Normal"),

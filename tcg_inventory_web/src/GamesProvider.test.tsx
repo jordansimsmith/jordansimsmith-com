@@ -16,6 +16,7 @@ const TEST_GAMES: Game[] = [
     scanning_enabled: true,
     csv_import_enabled: true,
     sifting_enabled: true,
+    default_sift_price_threshold: '0.30',
     default_finish_id: 'normal',
     scan_confirmation_name_keywords: [],
     scan_confirmation_set_keywords: [],

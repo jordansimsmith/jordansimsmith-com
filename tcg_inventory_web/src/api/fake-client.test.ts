@@ -11,6 +11,7 @@ describe('createFakeClient', () => {
       scanning_enabled: true,
       csv_import_enabled: true,
       sifting_enabled: true,
+      default_sift_price_threshold: '0.30',
     });
   });
 

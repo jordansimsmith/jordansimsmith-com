@@ -19,6 +19,7 @@ public class RegisteredGames {
           true,
           true,
           true,
+          "0.30",
           "normal",
           List.of(
               new Finish("normal", "Normal"),
@@ -39,6 +40,7 @@ public class RegisteredGames {
           true,
           false,
           false,
+          null,
           "normal",
           List.of(
               new Finish("normal", "Normal"),
@@ -115,6 +117,7 @@ public class RegisteredGames {
           true,
           false,
           false,
+          null,
           "normal",
           List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),
           List.of(
@@ -165,6 +168,7 @@ public class RegisteredGames {
           true,
           false,
           false,
+          null,
           "normal",
           List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),
           List.of(

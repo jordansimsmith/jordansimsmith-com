@@ -21,6 +21,7 @@ const REGISTERED_GAMES: Game[] = [
     scanning_enabled: true,
     csv_import_enabled: true,
     sifting_enabled: true,
+    default_sift_price_threshold: '0.30',
     default_finish_id: 'normal',
     scan_confirmation_name_keywords: [],
     scan_confirmation_set_keywords: [],
@@ -40,6 +41,7 @@ const POKEMON_CN_GAME: Game = {
   scanning_enabled: false,
   csv_import_enabled: false,
   sifting_enabled: false,
+  default_sift_price_threshold: null,
   default_finish_id: 'normal',
   finishes: [
     { id: 'normal', display_name: 'Normal' },
@@ -491,6 +493,7 @@ describe('ReportsPage', () => {
         scanning_enabled: false,
         csv_import_enabled: false,
         sifting_enabled: true,
+        default_sift_price_threshold: '0.30',
         default_finish_id: 'foil',
         scan_confirmation_name_keywords: [],
         scan_confirmation_set_keywords: [],

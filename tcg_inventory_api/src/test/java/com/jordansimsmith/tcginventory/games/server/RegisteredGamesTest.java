@@ -100,21 +100,21 @@ public class RegisteredGamesTest {
   }
 
   @Test
-  void gameShouldSerializeSiftingCapabilityInTheApiContract() {
+  void gameShouldSerializeSiftingConfigurationInTheApiContract() {
+    // arrange
     var objectMapper = new ObjectMapper();
 
-    assertThat(
-            objectMapper
-                .valueToTree(RegisteredGames.MAGIC_THE_GATHERING)
-                .get("sifting_enabled")
-                .booleanValue())
-        .isTrue();
-    assertThat(
-            objectMapper
-                .valueToTree(RegisteredGames.POKEMON_ENGLISH)
-                .get("sifting_enabled")
-                .booleanValue())
-        .isFalse();
+    // act
+    var magic = objectMapper.valueToTree(RegisteredGames.MAGIC_THE_GATHERING);
+    var pokemon = objectMapper.valueToTree(RegisteredGames.POKEMON_ENGLISH);
+
+    // assert
+    assertThat(magic.get("sifting_enabled").booleanValue()).isTrue();
+    assertThat(magic.get("default_sift_price_threshold").asText()).isEqualTo("0.30");
+    assertThat(pokemon.get("sifting_enabled").booleanValue()).isFalse();
+    assertThat(pokemon.get("default_sift_price_threshold").isNull()).isTrue();
+    assertThat(RegisteredGames.POKEMON_JAPANESE.defaultSiftPriceThreshold()).isNull();
+    assertThat(RegisteredGames.POKEMON_CHINESE.defaultSiftPriceThreshold()).isNull();
   }
 
   @Test

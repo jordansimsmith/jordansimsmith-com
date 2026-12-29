@@ -69,6 +69,8 @@ bazel run //:apply -- --path tcg_inventory_web/infra
 - [GamesProvider](src/GamesProvider.tsx) loads game names, languages, finishes,
   and intake capabilities from `GET /games` for the authenticated workspace.
   Use those values when rendering game labels and choosing available actions.
+  The sift form loads the selected game's default USD price threshold and allows
+  an override for each new sift.
 - Order units and SKU detail include catalog image URLs in their responses, so
   these pages render images without separate catalog requests.
 - The Basic auth session persists in browser storage and clears on logout.
