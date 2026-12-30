@@ -2,6 +2,7 @@ package com.jordansimsmith.footballcalendar;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Preconditions;
+import com.jordansimsmith.footballcalendar.FootballFixClient.FootballFixture;
 import java.io.IOException;
 import java.net.URI;
 import java.time.LocalDate;
@@ -13,10 +14,14 @@ import java.time.format.DateTimeFormatterBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class JsoupFootballFixClient implements FootballFixClient {
   private static final String FIXTURES_PATH = "/Leagues/Fixtures";
   private static final int SPORT_ID = 0;
@@ -35,7 +40,7 @@ public class JsoupFootballFixClient implements FootballFixClient {
   }
 
   @Override
-  public List<FootballFixClient.FootballFixture> findFixtures(
+  public List<FootballFixture> findFixtures(
       String venueId, String leagueId, String seasonId, String divisionId) {
     try {
       return doGetFixtures(venueId, leagueId, seasonId, divisionId);
@@ -44,7 +49,7 @@ public class JsoupFootballFixClient implements FootballFixClient {
     }
   }
 
-  private List<FootballFixClient.FootballFixture> doGetFixtures(
+  private List<FootballFixture> doGetFixtures(
       String venueId, String leagueId, String seasonId, String divisionId) throws Exception {
     var fixturesUri = baseUri.resolve(FIXTURES_PATH);
     var url =
@@ -53,7 +58,7 @@ public class JsoupFootballFixClient implements FootballFixClient {
             fixturesUri, SPORT_ID, venueId, leagueId, seasonId, divisionId);
 
     var doc = fetchDocument(url);
-    List<FootballFixClient.FootballFixture> fixtures = new ArrayList<>();
+    List<FootballFixture> fixtures = new ArrayList<>();
 
     var tables = doc.select("table.FTable");
     for (var table : tables) {
@@ -63,7 +68,8 @@ public class JsoupFootballFixClient implements FootballFixClient {
       for (var row : rows) {
         if (row.hasClass("FHeader")) {
           var firstCell = row.select("td").first();
-          var dateText = firstCell.text();
+          var dateText =
+              Objects.requireNonNull(firstCell, "Date header must contain a cell").text();
           currentDate = LocalDate.parse(dateText, DATE_FORMATTER);
           continue;
         }
@@ -82,7 +88,7 @@ public class JsoupFootballFixClient implements FootballFixClient {
     return fixtures;
   }
 
-  private FootballFixClient.FootballFixture parseFixtureRow(Element row, LocalDate date) {
+  private @Nullable FootballFixture parseFixtureRow(Element row, LocalDate date) {
     var timeText = row.select("td.FDate").text().trim();
     var venue = row.select("td.FPlayingArea").text().trim();
     var homeTeam = row.select("td.FHomeTeam").text().trim();
@@ -102,7 +108,7 @@ public class JsoupFootballFixClient implements FootballFixClient {
     var zonedDateTime = ZonedDateTime.of(date, time, AUCKLAND_ZONE);
     var timestamp = zonedDateTime.toInstant();
 
-    return new FootballFixClient.FootballFixture(fixtureId, homeTeam, awayTeam, timestamp, venue);
+    return new FootballFixture(fixtureId, homeTeam, awayTeam, timestamp, venue);
   }
 
   @VisibleForTesting

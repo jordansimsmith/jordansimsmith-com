@@ -8,6 +8,7 @@ import com.jordansimsmith.time.Clock;
 import com.jordansimsmith.time.ClockModule;
 import dagger.Component;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 
 @Singleton
@@ -19,6 +20,7 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
       ObjectMapperModule.class,
       FootballCalendarModule.class
     })
+@NullMarked
 public interface FootballCalendarFactory {
   Clock clock();
 

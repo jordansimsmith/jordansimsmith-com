@@ -1,7 +1,9 @@
 package com.jordansimsmith.footballcalendar;
 
 import com.jordansimsmith.http.HttpStubContainer;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class SubfootballStubContainer extends HttpStubContainer<SubfootballStubContainer> {
   public SubfootballStubContainer() {
     super(

@@ -44,6 +44,7 @@ package_group(
         "//auth_api",
         "//book_tracker_api",
         "//event_calendar_api",
+        "//football_calendar_api",
         "//japanese_dictionary_api",
         "//lib/dynamodb",
         "//lib/http",

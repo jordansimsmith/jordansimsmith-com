@@ -3,6 +3,8 @@ package com.jordansimsmith.footballcalendar;
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
@@ -10,6 +12,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class FootballCalendarItem {
   public static final String DELIMITER = "#";
   public static final String TEAM_PREFIX = "TEAM" + DELIMITER;
@@ -28,23 +31,23 @@ public class FootballCalendarItem {
   private static final String MATCH_ID = "match_id";
   private static final String TEAM = "team";
 
-  private String pk;
-  private String sk;
-  private String homeTeam;
-  private String awayTeam;
-  private Instant timestamp;
-  private String venue;
-  private String address;
-  private Double latitude;
-  private Double longitude;
-  private String status;
-  private String matchId;
-  private String team;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String homeTeam;
+  private @Nullable String awayTeam;
+  private @Nullable Instant timestamp;
+  private @Nullable String venue;
+  private @Nullable String address;
+  private @Nullable Double latitude;
+  private @Nullable Double longitude;
+  private @Nullable String status;
+  private @Nullable String matchId;
+  private @Nullable String team;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -54,7 +57,7 @@ public class FootballCalendarItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -63,7 +66,7 @@ public class FootballCalendarItem {
 
   @DynamoDbAttribute(HOME_TEAM)
   public String getHomeTeam() {
-    return homeTeam;
+    return Objects.requireNonNull(homeTeam);
   }
 
   public void setHomeTeam(String homeTeam) {
@@ -72,7 +75,7 @@ public class FootballCalendarItem {
 
   @DynamoDbAttribute(AWAY_TEAM)
   public String getAwayTeam() {
-    return awayTeam;
+    return Objects.requireNonNull(awayTeam);
   }
 
   public void setAwayTeam(String awayTeam) {
@@ -82,7 +85,7 @@ public class FootballCalendarItem {
   @DynamoDbAttribute(TIMESTAMP)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getTimestamp() {
-    return timestamp;
+    return Objects.requireNonNull(timestamp);
   }
 
   public void setTimestamp(Instant timestamp) {
@@ -90,53 +93,53 @@ public class FootballCalendarItem {
   }
 
   @DynamoDbAttribute(VENUE)
-  public String getVenue() {
+  public @Nullable String getVenue() {
     return venue;
   }
 
-  public void setVenue(String venue) {
+  public void setVenue(@Nullable String venue) {
     this.venue = venue;
   }
 
   @DynamoDbAttribute(ADDRESS)
-  public String getAddress() {
+  public @Nullable String getAddress() {
     return address;
   }
 
-  public void setAddress(String address) {
+  public void setAddress(@Nullable String address) {
     this.address = address;
   }
 
   @DynamoDbAttribute(LATITUDE)
-  public Double getLatitude() {
+  public @Nullable Double getLatitude() {
     return latitude;
   }
 
-  public void setLatitude(Double latitude) {
+  public void setLatitude(@Nullable Double latitude) {
     this.latitude = latitude;
   }
 
   @DynamoDbAttribute(LONGITUDE)
-  public Double getLongitude() {
+  public @Nullable Double getLongitude() {
     return longitude;
   }
 
-  public void setLongitude(Double longitude) {
+  public void setLongitude(@Nullable Double longitude) {
     this.longitude = longitude;
   }
 
   @DynamoDbAttribute(STATUS)
-  public String getStatus() {
+  public @Nullable String getStatus() {
     return status;
   }
 
-  public void setStatus(String status) {
+  public void setStatus(@Nullable String status) {
     this.status = status;
   }
 
   @DynamoDbAttribute(MATCH_ID)
   public String getMatchId() {
-    return matchId;
+    return Objects.requireNonNull(matchId);
   }
 
   public void setMatchId(String matchId) {
@@ -145,7 +148,7 @@ public class FootballCalendarItem {
 
   @DynamoDbAttribute(TEAM)
   public String getTeam() {
-    return team;
+    return Objects.requireNonNull(team);
   }
 
   public void setTeam(String team) {
@@ -153,7 +156,7 @@ public class FootballCalendarItem {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     if (this == o) return true;
     if (o == null || getClass() != o.getClass()) return false;
     FootballCalendarItem that = (FootballCalendarItem) o;
@@ -192,11 +195,11 @@ public class FootballCalendarItem {
       String homeTeam,
       String awayTeam,
       Instant timestamp,
-      String venue,
-      String address,
-      Double latitude,
-      Double longitude,
-      String status) {
+      @Nullable String venue,
+      @Nullable String address,
+      @Nullable Double latitude,
+      @Nullable Double longitude,
+      @Nullable String status) {
     FootballCalendarItem item = new FootballCalendarItem();
     item.setPk(formatPk(team));
     item.setSk(formatSk(matchId));

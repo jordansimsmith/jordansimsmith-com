@@ -11,6 +11,7 @@ import dagger.Component;
 import java.net.URI;
 import javax.inject.Named;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 @Singleton
@@ -22,6 +23,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
       FootballCalendarTestModule.class,
       ObjectMapperModule.class
     })
+@NullMarked
 public interface FootballCalendarTestFactory extends FootballCalendarFactory {
   FakeClock fakeClock();
 

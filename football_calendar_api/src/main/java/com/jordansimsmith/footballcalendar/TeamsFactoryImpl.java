@@ -4,7 +4,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class TeamsFactoryImpl implements TeamsFactory {
   private static final NorthernRegionalFootballTeam NRF_FLAMINGOS_LEAGUE =
       new NorthernRegionalFootballTeam("Flamingos", "flamingo", 12869, 9701, 721150, 2026);

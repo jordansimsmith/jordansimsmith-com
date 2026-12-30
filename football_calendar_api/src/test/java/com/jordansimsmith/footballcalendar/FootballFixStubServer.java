@@ -5,7 +5,9 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public final class FootballFixStubServer {
   private static final String FIXTURES_HTML =
       """
@@ -36,10 +38,8 @@ public final class FootballFixStubServer {
     server.createContext(
         "/Leagues/Fixtures",
         exchange -> {
-          if (!exchange
-              .getRequestURI()
-              .getQuery()
-              .equals("SportId=0&VenueId=9&LeagueId=133&SeasonId=96&DivisionId=6562")) {
+          if (!"SportId=0&VenueId=9&LeagueId=133&SeasonId=96&DivisionId=6562"
+              .equals(exchange.getRequestURI().getQuery())) {
             exchange.sendResponseHeaders(404, -1);
             return;
           }

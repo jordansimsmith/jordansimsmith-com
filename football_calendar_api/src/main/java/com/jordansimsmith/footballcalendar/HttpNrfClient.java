@@ -14,7 +14,10 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class HttpNrfClient implements NrfClient {
   private static final String FIXTURE_DATES_PATH = "/api/v2/competition/widget/fixture/Dates";
 
@@ -120,9 +123,9 @@ public class HttpNrfClient implements NrfClient {
       @JsonProperty("AwayTeamName") String awayTeamName,
       @JsonProperty("AwayOrgName") String awayOrgName,
       @JsonProperty("From") String from,
-      @JsonProperty("VenueName") String venueName,
-      @JsonProperty("VenueAddress") String venueAddress,
-      @JsonProperty("LocationLat") Double locationLat,
-      @JsonProperty("LocationLng") Double locationLng,
-      @JsonProperty("StatusName") String statusName) {}
+      @JsonProperty("VenueName") @Nullable String venueName,
+      @JsonProperty("VenueAddress") @Nullable String venueAddress,
+      @JsonProperty("LocationLat") @Nullable Double locationLat,
+      @JsonProperty("LocationLng") @Nullable Double locationLng,
+      @JsonProperty("StatusName") @Nullable String statusName) {}
 }

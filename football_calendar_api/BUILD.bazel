@@ -34,6 +34,7 @@ java_library(
         "@maven//:com_google_guava_guava",
         "@maven//:net_sf_biweekly_biweekly",
         "@maven//:org_jsoup_jsoup",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:software_amazon_awssdk_dynamodb",
         "@maven//:software_amazon_awssdk_dynamodb_enhanced",
     ],
@@ -55,6 +56,7 @@ java_binary(
         "@maven//:com_amazonaws_aws_lambda_java_events",
         "@maven//:com_google_guava_guava",
         "@maven//:net_sf_biweekly_biweekly",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_slf4j_slf4j_api",
         "@maven//:software_amazon_awssdk_dynamodb_enhanced",
     ],
@@ -77,6 +79,7 @@ java_binary(
         "@maven//:com_amazonaws_aws_lambda_java_core",
         "@maven//:com_amazonaws_aws_lambda_java_events",
         "@maven//:com_google_guava_guava",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_slf4j_slf4j_api",
         "@maven//:software_amazon_awssdk_dynamodb_enhanced",
     ],
@@ -87,6 +90,7 @@ java_binary(
     testonly = True,
     srcs = ["src/test/java/com/jordansimsmith/footballcalendar/NrfStubServer.java"],
     create_executable = False,
+    deps = ["@maven//:org_jspecify_jspecify"],
 )
 
 java_binary(
@@ -94,6 +98,7 @@ java_binary(
     testonly = True,
     srcs = ["src/test/java/com/jordansimsmith/footballcalendar/FootballFixStubServer.java"],
     create_executable = False,
+    deps = ["@maven//:org_jspecify_jspecify"],
 )
 
 java_binary(
@@ -101,6 +106,7 @@ java_binary(
     testonly = True,
     srcs = ["src/test/java/com/jordansimsmith/footballcalendar/SubfootballStubServer.java"],
     create_executable = False,
+    deps = ["@maven//:org_jspecify_jspecify"],
 )
 
 java_library(
@@ -136,6 +142,7 @@ java_library(
         "@maven//:com_amazonaws_aws_lambda_java_events",
         "@maven//:com_google_guava_guava",
         "@maven//:javax_inject_javax_inject",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_slf4j_slf4j_api",
         "@maven//:org_testcontainers_junit_jupiter",
         "@maven//:org_testcontainers_testcontainers",
@@ -157,6 +164,7 @@ java_test_suite(
         "@maven//:net_sf_biweekly_biweekly",
         "@maven//:org_assertj_assertj_core",
         "@maven//:org_jsoup_jsoup",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
         "@maven//:org_mockito_mockito_core",
     ],
@@ -192,6 +200,7 @@ java_test_suite(
         "@maven//:javax_inject_javax_inject",
         "@maven//:net_sf_biweekly_biweekly",
         "@maven//:org_assertj_assertj_core",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
         "@maven//:org_testcontainers_junit_jupiter",
         "@maven//:software_amazon_awssdk_dynamodb",
@@ -253,6 +262,7 @@ java_test_suite(
         "@maven//:com_fasterxml_jackson_core_jackson_databind",
         "@maven//:net_sf_biweekly_biweekly",
         "@maven//:org_assertj_assertj_core",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
         "@maven//:org_slf4j_slf4j_api",
         "@maven//:org_testcontainers_junit_jupiter",

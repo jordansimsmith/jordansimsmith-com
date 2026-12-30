@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeNrfClient implements NrfClient {
   private Map<Integer, List<NrfFixture>> fixturesByCompId = new HashMap<>();
 

@@ -3,6 +3,7 @@ package com.jordansimsmith.footballcalendar;
 import biweekly.Biweekly;
 import biweekly.component.VEvent;
 import biweekly.property.Description;
+import com.jordansimsmith.footballcalendar.SubfootballClient.SubfootballFixture;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -13,7 +14,10 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class BiweeklySubfootballClient implements SubfootballClient {
   private static final String CALENDAR_PATH = "/teams/calendar/";
 
@@ -42,7 +46,7 @@ public class BiweeklySubfootballClient implements SubfootballClient {
     var icalContent = fetchIcal(teamId);
     var calendars = Biweekly.parse(icalContent).all();
 
-    var fixtures = new ArrayList<SubfootballClient.SubfootballFixture>();
+    var fixtures = new ArrayList<SubfootballFixture>();
 
     for (var calendar : calendars) {
       for (var event : calendar.getEvents()) {
@@ -78,7 +82,7 @@ public class BiweeklySubfootballClient implements SubfootballClient {
     return response.body();
   }
 
-  private SubfootballClient.SubfootballFixture parseEvent(VEvent event) {
+  private @Nullable SubfootballFixture parseEvent(VEvent event) {
     var uid = event.getUid();
     if (uid == null || uid.getValue() == null) {
       return null;
@@ -117,11 +121,10 @@ public class BiweeklySubfootballClient implements SubfootballClient {
     var idInput = (teams[0] + "\0" + teams[1] + "\0" + date).getBytes(StandardCharsets.UTF_8);
     var id = UUID.nameUUIDFromBytes(idInput).toString();
 
-    return new SubfootballClient.SubfootballFixture(
-        id, teams[0], teams[1], timestamp, venue, address);
+    return new SubfootballFixture(id, teams[0], teams[1], timestamp, venue, address);
   }
 
-  private String[] parseTeamsFromSummary(String summary) {
+  private String @Nullable [] parseTeamsFromSummary(String summary) {
     var parts = summary.split(" vs ");
     if (parts.length != 2) {
       return null;
@@ -138,7 +141,7 @@ public class BiweeklySubfootballClient implements SubfootballClient {
     return new String[] {homeTeam, awayTeam};
   }
 
-  private String parseFieldFromDescription(Description description) {
+  private @Nullable String parseFieldFromDescription(@Nullable Description description) {
     if (description == null || description.getValue() == null) {
       return null;
     }

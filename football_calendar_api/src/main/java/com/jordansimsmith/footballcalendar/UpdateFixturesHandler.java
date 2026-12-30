@@ -17,12 +17,15 @@ import java.util.Objects;
 import java.util.StringJoiner;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 
+@NullMarked
 public class UpdateFixturesHandler implements RequestHandler<ScheduledEvent, Void> {
   private static final Logger LOGGER = LoggerFactory.getLogger(UpdateFixturesHandler.class);
   @VisibleForTesting static final String TOPIC = "football_calendar_api_fixture_updates";
@@ -52,7 +55,7 @@ public class UpdateFixturesHandler implements RequestHandler<ScheduledEvent, Voi
   }
 
   @Override
-  public Void handleRequest(ScheduledEvent event, Context context) {
+  public @Nullable Void handleRequest(ScheduledEvent event, @Nullable Context context) {
     try {
       return doHandleRequest();
     } catch (Exception e) {
@@ -61,7 +64,7 @@ public class UpdateFixturesHandler implements RequestHandler<ScheduledEvent, Voi
     }
   }
 
-  private Void doHandleRequest() {
+  private @Nullable Void doHandleRequest() {
     var now = clock.now();
     var upcomingEnd = now.plus(UPCOMING_WINDOW);
     var changes = new ArrayList<String>();
@@ -224,7 +227,7 @@ public class UpdateFixturesHandler implements RequestHandler<ScheduledEvent, Voi
   }
 
   private boolean isUpcoming(Instant timestamp, Instant now, Instant upcomingEnd) {
-    return timestamp != null && !timestamp.isBefore(now) && timestamp.isBefore(upcomingEnd);
+    return !timestamp.isBefore(now) && timestamp.isBefore(upcomingEnd);
   }
 
   private List<FootballCalendarItem> findNorthernRegionalFootballFixtures() {

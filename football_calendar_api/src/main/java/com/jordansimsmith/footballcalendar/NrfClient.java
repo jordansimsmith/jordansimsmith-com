@@ -2,18 +2,21 @@ package com.jordansimsmith.footballcalendar;
 
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public interface NrfClient {
   record NrfFixture(
       String id,
       String homeTeamName,
       String awayTeamName,
       Instant timestamp,
-      String venue,
-      String address,
-      Double latitude,
-      Double longitude,
-      String status) {}
+      @Nullable String venue,
+      @Nullable String address,
+      @Nullable Double latitude,
+      @Nullable Double longitude,
+      @Nullable String status) {}
 
   List<NrfFixture> findFixtures(
       List<Integer> compIds,

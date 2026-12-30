@@ -5,7 +5,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeTeamsFactory implements TeamsFactory {
   private final List<NorthernRegionalFootballTeam> nrfTeams = new ArrayList<>();
   private final List<FootballFixTeam> footballFixTeams = new ArrayList<>();
