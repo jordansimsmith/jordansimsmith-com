@@ -6,8 +6,10 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.Objects;
 import java.util.Properties;
+import org.jspecify.annotations.NullMarked;
 import org.testcontainers.containers.GenericContainer;
 
+@NullMarked
 public class DynamoDbContainer extends GenericContainer<DynamoDbContainer> {
   private static final int DYNAMODB_PORT = 8000;
 
@@ -22,7 +24,8 @@ public class DynamoDbContainer extends GenericContainer<DynamoDbContainer> {
 
   private static String getProperty(String propertyFileName, String key) {
     try (var input =
-        DynamoDbContainer.class.getClassLoader().getResourceAsStream(propertyFileName)) {
+        Objects.requireNonNull(DynamoDbContainer.class.getClassLoader())
+            .getResourceAsStream(propertyFileName)) {
       Preconditions.checkNotNull(input);
       var properties = new Properties();
       properties.load(input);

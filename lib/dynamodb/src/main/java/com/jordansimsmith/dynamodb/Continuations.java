@@ -6,14 +6,17 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
+@NullMarked
 public class Continuations {
   private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
   private static final Base64.Decoder DECODER = Base64.getUrlDecoder();
 
-  public static String encode(
-      Map<String, AttributeValue> lastEvaluatedKey, ObjectMapper objectMapper) {
+  public static @Nullable String encode(
+      @Nullable Map<String, AttributeValue> lastEvaluatedKey, ObjectMapper objectMapper) {
     if (lastEvaluatedKey == null || lastEvaluatedKey.isEmpty()) {
       return null;
     }
@@ -37,7 +40,8 @@ public class Continuations {
     }
   }
 
-  public static Map<String, AttributeValue> decode(String continuation, ObjectMapper objectMapper) {
+  public static @Nullable Map<String, AttributeValue> decode(
+      @Nullable String continuation, ObjectMapper objectMapper) {
     if (continuation == null || continuation.isEmpty()) {
       return null;
     }
