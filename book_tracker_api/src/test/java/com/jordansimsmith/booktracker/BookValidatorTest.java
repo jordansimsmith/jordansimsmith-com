@@ -7,9 +7,11 @@ import com.jordansimsmith.time.FakeClock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class BookValidatorTest {
 
   private FakeClock fakeClock;
@@ -22,17 +24,15 @@ public class BookValidatorTest {
     bookValidator = new BookValidator(fakeClock);
   }
 
-  private Book validBook() {
-    return new Book(
+  private CreateBookRequest validBook() {
+    return new CreateBookRequest(
         "OL27448W",
         "The Lord of the Rings",
         List.of("J.R.R. Tolkien"),
         "https://covers.openlibrary.org/b/id/14625765-L.jpg",
         1193,
         1954,
-        "2026-05-04",
-        1714809600L,
-        1714809600L);
+        "2026-05-04");
   }
 
   @Test
@@ -41,17 +41,18 @@ public class BookValidatorTest {
     var book = validBook();
 
     // act and assert
-    assertThatCode(() -> bookValidator.validate(book)).doesNotThrowAnyException();
+    assertThatCode(() -> bookValidator.validate(book, 0L)).doesNotThrowAnyException();
   }
 
   @Test
   void validateShouldThrowWhenOpenLibraryWorkIdIsNull() {
     // arrange
     var book =
-        new Book(null, "The Lord of the Rings", List.of(), null, null, null, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            null, "The Lord of the Rings", List.of(), null, null, null, "2026-05-04");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("open_library_work_id is required");
   }
@@ -60,10 +61,11 @@ public class BookValidatorTest {
   void validateShouldThrowWhenOpenLibraryWorkIdIsBlank() {
     // arrange
     var book =
-        new Book("  ", "The Lord of the Rings", List.of(), null, null, null, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "  ", "The Lord of the Rings", List.of(), null, null, null, "2026-05-04");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("open_library_work_id is required");
   }
@@ -72,11 +74,11 @@ public class BookValidatorTest {
   void validateShouldThrowWhenOpenLibraryWorkIdHasWrongFormat() {
     // arrange
     var book =
-        new Book(
-            "OL12345", "The Lord of the Rings", List.of(), null, null, null, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "OL12345", "The Lord of the Rings", List.of(), null, null, null, "2026-05-04");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("open_library_work_id must match ^OL[0-9]+W$");
   }
@@ -85,11 +87,11 @@ public class BookValidatorTest {
   void validateShouldThrowWhenOpenLibraryWorkIdIsLowerCase() {
     // arrange
     var book =
-        new Book(
-            "ol27448w", "The Lord of the Rings", List.of(), null, null, null, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "ol27448w", "The Lord of the Rings", List.of(), null, null, null, "2026-05-04");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("open_library_work_id must match ^OL[0-9]+W$");
   }
@@ -97,10 +99,10 @@ public class BookValidatorTest {
   @Test
   void validateShouldThrowWhenTitleIsNull() {
     // arrange
-    var book = new Book("OL27448W", null, List.of(), null, null, null, "2026-05-04", 0L, 0L);
+    var book = new CreateBookRequest("OL27448W", null, List.of(), null, null, null, "2026-05-04");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("title is required");
   }
@@ -108,10 +110,10 @@ public class BookValidatorTest {
   @Test
   void validateShouldThrowWhenTitleIsBlank() {
     // arrange
-    var book = new Book("OL27448W", "   ", List.of(), null, null, null, "2026-05-04", 0L, 0L);
+    var book = new CreateBookRequest("OL27448W", "   ", List.of(), null, null, null, "2026-05-04");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("title is required");
   }
@@ -120,22 +122,22 @@ public class BookValidatorTest {
   void validateShouldPassWhenCoverUrlIsNull() {
     // arrange
     var book =
-        new Book(
-            "OL27448W", "The Lord of the Rings", List.of(), null, null, null, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, null, null, "2026-05-04");
 
     // act and assert
-    assertThatCode(() -> bookValidator.validate(book)).doesNotThrowAnyException();
+    assertThatCode(() -> bookValidator.validate(book, 0L)).doesNotThrowAnyException();
   }
 
   @Test
   void validateShouldThrowWhenCoverUrlIsBlank() {
     // arrange
     var book =
-        new Book(
-            "OL27448W", "The Lord of the Rings", List.of(), "  ", null, null, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), "  ", null, null, "2026-05-04");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("cover_url must not be blank");
   }
@@ -144,11 +146,11 @@ public class BookValidatorTest {
   void validateShouldThrowWhenPageCountIsZero() {
     // arrange
     var book =
-        new Book(
-            "OL27448W", "The Lord of the Rings", List.of(), null, 0, null, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, 0, null, "2026-05-04");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("page_count must be a positive integer");
   }
@@ -157,11 +159,11 @@ public class BookValidatorTest {
   void validateShouldThrowWhenPageCountIsNegative() {
     // arrange
     var book =
-        new Book(
-            "OL27448W", "The Lord of the Rings", List.of(), null, -10, null, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, -10, null, "2026-05-04");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("page_count must be a positive integer");
   }
@@ -170,11 +172,11 @@ public class BookValidatorTest {
   void validateShouldThrowWhenPublicationYearIsNegative() {
     // arrange
     var book =
-        new Book(
-            "OL27448W", "The Lord of the Rings", List.of(), null, null, -1, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, null, -1, "2026-05-04");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("publication_year must be between 0 and 2031");
   }
@@ -183,11 +185,11 @@ public class BookValidatorTest {
   void validateShouldThrowWhenPublicationYearTooFarInFuture() {
     // arrange
     var book =
-        new Book(
-            "OL27448W", "The Lord of the Rings", List.of(), null, null, 2032, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, null, 2032, "2026-05-04");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("publication_year must be between 0 and 2031");
   }
@@ -196,32 +198,33 @@ public class BookValidatorTest {
   void validateShouldPassWhenPublicationYearIsAtUpperBound() {
     // arrange
     var book =
-        new Book(
-            "OL27448W", "The Lord of the Rings", List.of(), null, null, 2031, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, null, 2031, "2026-05-04");
 
     // act and assert
-    assertThatCode(() -> bookValidator.validate(book)).doesNotThrowAnyException();
+    assertThatCode(() -> bookValidator.validate(book, 0L)).doesNotThrowAnyException();
   }
 
   @Test
   void validateShouldPassWhenPublicationYearIsZero() {
     // arrange
     var book =
-        new Book(
-            "OL27448W", "The Lord of the Rings", List.of(), null, null, 0, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, null, 0, "2026-05-04");
 
     // act and assert
-    assertThatCode(() -> bookValidator.validate(book)).doesNotThrowAnyException();
+    assertThatCode(() -> bookValidator.validate(book, 0L)).doesNotThrowAnyException();
   }
 
   @Test
   void validateShouldThrowWhenFinishedDateIsNull() {
     // arrange
     var book =
-        new Book("OL27448W", "The Lord of the Rings", List.of(), null, null, null, null, 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, null, null, null);
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("finished_date is required");
   }
@@ -230,10 +233,11 @@ public class BookValidatorTest {
   void validateShouldThrowWhenFinishedDateIsBlank() {
     // arrange
     var book =
-        new Book("OL27448W", "The Lord of the Rings", List.of(), null, null, null, "  ", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, null, null, "  ");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("finished_date is required");
   }
@@ -242,11 +246,11 @@ public class BookValidatorTest {
   void validateShouldThrowWhenFinishedDateHasWrongFormat() {
     // arrange
     var book =
-        new Book(
-            "OL27448W", "The Lord of the Rings", List.of(), null, null, null, "04-05-2026", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, null, null, "04-05-2026");
 
     // act and assert
-    assertThatThrownBy(() -> bookValidator.validate(book))
+    assertThatThrownBy(() -> bookValidator.validate(book, 0L))
         .isInstanceOf(BookValidator.ValidationException.class)
         .hasMessage("finished_date must be in YYYY-MM-DD format");
   }
@@ -255,21 +259,21 @@ public class BookValidatorTest {
   void validateShouldPassWithEmptyAuthorsList() {
     // arrange
     var book =
-        new Book(
-            "OL27448W", "The Lord of the Rings", List.of(), null, null, null, "2026-05-04", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, null, null, "2026-05-04");
 
     // act and assert
-    assertThatCode(() -> bookValidator.validate(book)).doesNotThrowAnyException();
+    assertThatCode(() -> bookValidator.validate(book, 0L)).doesNotThrowAnyException();
   }
 
   @Test
   void validateShouldPassWhenFinishedDateIsInTheFuture() {
     // arrange
     var book =
-        new Book(
-            "OL27448W", "The Lord of the Rings", List.of(), null, null, null, "2099-12-31", 0L, 0L);
+        new CreateBookRequest(
+            "OL27448W", "The Lord of the Rings", List.of(), null, null, null, "2099-12-31");
 
     // act and assert
-    assertThatCode(() -> bookValidator.validate(book)).doesNotThrowAnyException();
+    assertThatCode(() -> bookValidator.validate(book, 0L)).doesNotThrowAnyException();
   }
 }

@@ -42,6 +42,7 @@ package_group(
     packages = [
         "//anki_backup_api",
         "//auth_api",
+        "//book_tracker_api",
         "//lib/dynamodb",
         "//lib/http",
         "//lib/json",

@@ -12,11 +12,15 @@ import com.jordansimsmith.http.HttpResponseFactory;
 import com.jordansimsmith.http.RequestContextFactory;
 import com.jordansimsmith.time.Clock;
 import java.time.LocalDate;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
+@NullMarked
 public class UpdateBookHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -24,7 +28,7 @@ public class UpdateBookHandler
 
   @VisibleForTesting
   @JsonIgnoreProperties(ignoreUnknown = true)
-  record UpdateBookRequest(@JsonProperty("finished_date") String finishedDate) {}
+  record UpdateBookRequest(@JsonProperty("finished_date") @Nullable String finishedDate) {}
 
   @VisibleForTesting
   record UpdateBookResponse(@JsonProperty("book") Book book) {}
@@ -54,7 +58,8 @@ public class UpdateBookHandler
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+  public APIGatewayV2HTTPResponse handleRequest(
+      APIGatewayV2HTTPEvent event, @Nullable Context context) {
     try {
       return doHandleRequest(event);
     } catch (Exception e) {
@@ -65,13 +70,16 @@ public class UpdateBookHandler
 
   private APIGatewayV2HTTPResponse doHandleRequest(APIGatewayV2HTTPEvent event) throws Exception {
     var user = requestContextFactory.createCtx(event).user();
-    var openLibraryWorkId = event.getPathParameters().get("open_library_work_id");
+    var openLibraryWorkId =
+        Objects.requireNonNull(event.getPathParameters().get("open_library_work_id"));
     var request = objectMapper.readValue(event.getBody(), UpdateBookRequest.class);
 
+    String finishedDate;
     try {
-      bookValidator.validateFinishedDate(request.finishedDate());
+      finishedDate = bookValidator.validateFinishedDate(request.finishedDate());
     } catch (BookValidator.ValidationException e) {
-      return httpResponseFactory.badRequest(new ErrorResponse(e.getMessage()));
+      return httpResponseFactory.badRequest(
+          new ErrorResponse(Objects.requireNonNull(e.getMessage())));
     }
 
     var key =
@@ -85,7 +93,7 @@ public class UpdateBookHandler
       return httpResponseFactory.notFound(new ErrorResponse("Not Found"));
     }
 
-    var newFinishedDate = LocalDate.parse(request.finishedDate());
+    var newFinishedDate = LocalDate.parse(finishedDate);
     var now = clock.now();
 
     existing.setFinishedDate(newFinishedDate);

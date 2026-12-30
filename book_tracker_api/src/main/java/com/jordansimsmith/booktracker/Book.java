@@ -2,8 +2,10 @@ package com.jordansimsmith.booktracker;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public record Book(
     @JsonProperty("open_library_work_id") String openLibraryWorkId,
     @JsonProperty("title") String title,

@@ -2,7 +2,9 @@ package com.jordansimsmith.booktracker;
 
 import com.jordansimsmith.localstack.LocalStackContainer;
 import java.net.URI;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class BookTrackerContainer extends LocalStackContainer<BookTrackerContainer> {
   public BookTrackerContainer() {
     super("test.properties", "booktracker.image.name", "booktracker.image.loader");

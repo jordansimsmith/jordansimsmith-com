@@ -10,6 +10,7 @@ import dagger.Component;
 import java.net.URI;
 import javax.inject.Named;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 @Singleton
@@ -21,6 +22,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
       RequestContextModule.class,
       BookTrackerTestModule.class
     })
+@NullMarked
 public interface BookTrackerTestFactory extends BookTrackerFactory {
   FakeClock fakeClock();
 

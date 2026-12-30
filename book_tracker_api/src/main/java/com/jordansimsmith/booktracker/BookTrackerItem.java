@@ -6,6 +6,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
@@ -15,6 +17,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class BookTrackerItem {
   public static final String DELIMITER = "#";
   public static final String USER_PREFIX = "USER" + DELIMITER;
@@ -39,25 +42,25 @@ public class BookTrackerItem {
   public static final String CREATED_AT = "created_at";
   public static final String UPDATED_AT = "updated_at";
 
-  private String pk;
-  private String sk;
-  private String gsi1pk;
-  private String gsi1sk;
-  private String user;
-  private String openLibraryWorkId;
-  private String title;
-  private List<String> authors;
-  private String coverUrl;
-  private Integer pageCount;
-  private Integer publicationYear;
-  private LocalDate finishedDate;
-  private Instant createdAt;
-  private Instant updatedAt;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String gsi1pk;
+  private @Nullable String gsi1sk;
+  private @Nullable String user;
+  private @Nullable String openLibraryWorkId;
+  private @Nullable String title;
+  private @Nullable List<String> authors;
+  private @Nullable String coverUrl;
+  private @Nullable Integer pageCount;
+  private @Nullable Integer publicationYear;
+  private @Nullable LocalDate finishedDate;
+  private @Nullable Instant createdAt;
+  private @Nullable Instant updatedAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -67,7 +70,7 @@ public class BookTrackerItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -77,7 +80,7 @@ public class BookTrackerItem {
   @DynamoDbSecondaryPartitionKey(indexNames = GSI1_NAME)
   @DynamoDbAttribute(GSI1PK)
   public String getGsi1pk() {
-    return gsi1pk;
+    return Objects.requireNonNull(gsi1pk);
   }
 
   public void setGsi1pk(String gsi1pk) {
@@ -87,7 +90,7 @@ public class BookTrackerItem {
   @DynamoDbSecondarySortKey(indexNames = GSI1_NAME)
   @DynamoDbAttribute(GSI1SK)
   public String getGsi1sk() {
-    return gsi1sk;
+    return Objects.requireNonNull(gsi1sk);
   }
 
   public void setGsi1sk(String gsi1sk) {
@@ -96,7 +99,7 @@ public class BookTrackerItem {
 
   @DynamoDbAttribute(USER)
   public String getUser() {
-    return user;
+    return Objects.requireNonNull(user);
   }
 
   public void setUser(String user) {
@@ -105,7 +108,7 @@ public class BookTrackerItem {
 
   @DynamoDbAttribute(OPEN_LIBRARY_WORK_ID)
   public String getOpenLibraryWorkId() {
-    return openLibraryWorkId;
+    return Objects.requireNonNull(openLibraryWorkId);
   }
 
   public void setOpenLibraryWorkId(String openLibraryWorkId) {
@@ -114,7 +117,7 @@ public class BookTrackerItem {
 
   @DynamoDbAttribute(TITLE)
   public String getTitle() {
-    return title;
+    return Objects.requireNonNull(title);
   }
 
   public void setTitle(String title) {
@@ -123,7 +126,7 @@ public class BookTrackerItem {
 
   @DynamoDbAttribute(AUTHORS)
   public List<String> getAuthors() {
-    return authors;
+    return Objects.requireNonNull(authors);
   }
 
   public void setAuthors(List<String> authors) {
@@ -131,36 +134,36 @@ public class BookTrackerItem {
   }
 
   @DynamoDbAttribute(COVER_URL)
-  public String getCoverUrl() {
+  public @Nullable String getCoverUrl() {
     return coverUrl;
   }
 
-  public void setCoverUrl(String coverUrl) {
+  public void setCoverUrl(@Nullable String coverUrl) {
     this.coverUrl = coverUrl;
   }
 
   @DynamoDbAttribute(PAGE_COUNT)
-  public Integer getPageCount() {
+  public @Nullable Integer getPageCount() {
     return pageCount;
   }
 
-  public void setPageCount(Integer pageCount) {
+  public void setPageCount(@Nullable Integer pageCount) {
     this.pageCount = pageCount;
   }
 
   @DynamoDbAttribute(PUBLICATION_YEAR)
-  public Integer getPublicationYear() {
+  public @Nullable Integer getPublicationYear() {
     return publicationYear;
   }
 
-  public void setPublicationYear(Integer publicationYear) {
+  public void setPublicationYear(@Nullable Integer publicationYear) {
     this.publicationYear = publicationYear;
   }
 
   @DynamoDbAttribute(FINISHED_DATE)
   @DynamoDbConvertedBy(LocalDateConverter.class)
   public LocalDate getFinishedDate() {
-    return finishedDate;
+    return Objects.requireNonNull(finishedDate);
   }
 
   public void setFinishedDate(LocalDate finishedDate) {
@@ -170,7 +173,7 @@ public class BookTrackerItem {
   @DynamoDbAttribute(CREATED_AT)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getCreatedAt() {
-    return createdAt;
+    return Objects.requireNonNull(createdAt);
   }
 
   public void setCreatedAt(Instant createdAt) {
@@ -180,7 +183,7 @@ public class BookTrackerItem {
   @DynamoDbAttribute(UPDATED_AT)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getUpdatedAt() {
-    return updatedAt;
+    return Objects.requireNonNull(updatedAt);
   }
 
   public void setUpdatedAt(Instant updatedAt) {
@@ -188,7 +191,7 @@ public class BookTrackerItem {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     if (this == o) return true;
     if (o == null || getClass() != o.getClass()) return false;
     BookTrackerItem that = (BookTrackerItem) o;
@@ -290,9 +293,9 @@ public class BookTrackerItem {
       String openLibraryWorkId,
       String title,
       List<String> authors,
-      String coverUrl,
-      Integer pageCount,
-      Integer publicationYear,
+      @Nullable String coverUrl,
+      @Nullable Integer pageCount,
+      @Nullable Integer publicationYear,
       LocalDate finishedDate,
       Instant createdAt,
       Instant updatedAt) {

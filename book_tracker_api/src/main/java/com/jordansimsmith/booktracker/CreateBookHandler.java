@@ -11,7 +11,8 @@ import com.jordansimsmith.http.HttpResponseFactory;
 import com.jordansimsmith.http.RequestContextFactory;
 import com.jordansimsmith.time.Clock;
 import java.time.LocalDate;
-import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,20 +22,11 @@ import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 
+@NullMarked
 public class CreateBookHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(CreateBookHandler.class);
-
-  @VisibleForTesting
-  record CreateBookRequest(
-      @JsonProperty("open_library_work_id") String openLibraryWorkId,
-      @JsonProperty("title") String title,
-      @Nullable @JsonProperty("authors") List<String> authors,
-      @Nullable @JsonProperty("cover_url") String coverUrl,
-      @Nullable @JsonProperty("page_count") Integer pageCount,
-      @Nullable @JsonProperty("publication_year") Integer publicationYear,
-      @JsonProperty("finished_date") String finishedDate) {}
 
   @VisibleForTesting
   record CreateBookResponse(@JsonProperty("book") Book book) {}
@@ -64,7 +56,8 @@ public class CreateBookHandler
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+  public APIGatewayV2HTTPResponse handleRequest(
+      APIGatewayV2HTTPEvent event, @Nullable Context context) {
     try {
       return doHandleRequest(event);
     } catch (Exception e) {
@@ -80,22 +73,12 @@ public class CreateBookHandler
     var now = clock.now();
     var epochSeconds = now.getEpochSecond();
 
-    var book =
-        new Book(
-            request.openLibraryWorkId(),
-            request.title(),
-            request.authors() != null ? request.authors() : List.of(),
-            request.coverUrl(),
-            request.pageCount(),
-            request.publicationYear(),
-            request.finishedDate(),
-            epochSeconds,
-            epochSeconds);
-
+    Book book;
     try {
-      bookValidator.validate(book);
+      book = bookValidator.validate(request, epochSeconds);
     } catch (BookValidator.ValidationException e) {
-      return httpResponseFactory.badRequest(new ErrorResponse(e.getMessage()));
+      return httpResponseFactory.badRequest(
+          new ErrorResponse(Objects.requireNonNull(e.getMessage())));
     }
 
     var finishedDate = LocalDate.parse(book.finishedDate());
