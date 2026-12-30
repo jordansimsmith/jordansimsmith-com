@@ -10,6 +10,7 @@ java_library(
     deps = [
         "//lib/time:lib",
         "//third_party/dagger",
+        "@maven//:org_jspecify_jspecify",
     ],
 )
 
@@ -28,6 +29,7 @@ java_library(
     deps = [
         ":lib",
         "//third_party/dagger",
+        "@maven//:org_jspecify_jspecify",
     ],
 )
 
@@ -43,6 +45,7 @@ java_test_suite(
         ":test-lib",
         "//lib/time:test-lib",
         "@maven//:org_assertj_assertj_core",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
     ],
 )

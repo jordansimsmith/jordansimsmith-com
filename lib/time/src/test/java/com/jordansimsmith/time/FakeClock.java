@@ -1,7 +1,9 @@
 package com.jordansimsmith.time;
 
 import java.time.Instant;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeClock implements Clock {
   private static final long DEFAULT_EPOCH_MILLI = 946638000000L; // 2000-01-01
 

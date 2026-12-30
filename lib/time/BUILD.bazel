@@ -8,6 +8,7 @@ java_library(
     ],
     deps = [
         "//third_party/dagger",
+        "@maven//:org_jspecify_jspecify",
     ],
 )
 
@@ -21,5 +22,6 @@ java_library(
     deps = [
         ":lib",
         "//third_party/dagger",
+        "@maven//:org_jspecify_jspecify",
     ],
 )

@@ -3,9 +3,11 @@ package com.jordansimsmith.prompts;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class ClasspathPromptRegistryTest {
   private ClasspathPromptRegistry promptRegistry;
 

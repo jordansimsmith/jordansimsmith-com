@@ -9,5 +9,6 @@ java_library(
     deps = [
         "//third_party/dagger",
         "@maven//:com_fasterxml_jackson_core_jackson_databind",
+        "@maven//:org_jspecify_jspecify",
     ],
 )

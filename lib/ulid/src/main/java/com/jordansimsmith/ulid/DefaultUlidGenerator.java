@@ -2,7 +2,9 @@ package com.jordansimsmith.ulid;
 
 import com.jordansimsmith.time.Clock;
 import java.security.SecureRandom;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class DefaultUlidGenerator implements UlidGenerator {
   private static final char[] CROCKFORD_BASE32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ".toCharArray();
   private static final SecureRandom RANDOM = new SecureRandom();

@@ -1,7 +1,8 @@
 package com.jordansimsmith.service;
 
-import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public abstract sealed class ServiceException extends Exception
     permits BadRequestException,
         UnauthorizedException,
@@ -10,10 +11,10 @@ public abstract sealed class ServiceException extends Exception
         ConflictException,
         ServiceUnavailableException {
   public ServiceException(String message) {
-    super(Objects.requireNonNull(message));
+    super(message);
   }
 
   public ServiceException(String message, Throwable cause) {
-    super(Objects.requireNonNull(message), cause);
+    super(message, cause);
   }
 }

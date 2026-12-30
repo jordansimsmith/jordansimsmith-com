@@ -39,7 +39,13 @@ java_package_configuration(
 
 package_group(
     name = "null-marked-packages",
-    packages = [],
+    packages = [
+        "//lib/json",
+        "//lib/prompts",
+        "//lib/service",
+        "//lib/time",
+        "//lib/ulid",
+    ],
 )
 
 java_package_configuration(
