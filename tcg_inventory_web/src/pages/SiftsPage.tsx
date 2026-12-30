@@ -40,7 +40,7 @@ export function SiftsPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const selectedGame = games.find(({ id }) => id === game) ?? null;
+  const selectedGame = game === null ? null : getGame(game);
   const canSift = selectedGame?.sifting_enabled ?? false;
 
   useEffect(() => {

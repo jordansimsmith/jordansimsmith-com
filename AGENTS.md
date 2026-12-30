@@ -54,6 +54,7 @@ When performing the code review step, check for:
 - Always prefer failing loudly rather than adding fallbacks or silent handling
 - Do not add defensive null checks, default values, or silent skips to mask broken invariants
 - If data is in an unexpected state, let the error surface so the root cause can be fixed
+- Validate expected external input and operational failures where they can be handled meaningfully; do not add checks solely to reassert an internal method's contract, such as verifying that a lookup result matches the identifier passed to it
 - Handle expected operational failures only where the caller can meaningfully recover or show useful feedback
 - Trust backend contracts and established frontend flow for invariants; do not duplicate validation of request state the backend owns or fields the frontend flow guarantees, such as a selected product having an external ID
 - Treat identifiers owned by another vertical as opaque. Do not call that vertical only to pre-validate an identifier; call its service when an operation actually needs its metadata or behavior and let it validate then. If a local operation requires membership in a list already fetched from that service, fail clearly when the identifier is absent instead of making a second lookup as a fallback

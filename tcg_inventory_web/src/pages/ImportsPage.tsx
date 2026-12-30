@@ -16,7 +16,7 @@ import { useGames } from '../GamesProvider';
 import classes from './ImportsPage.module.css';
 
 export function ImportsPage() {
-  const { games } = useGames();
+  const { games, getGame } = useGames();
   const initialGame = games.find(
     ({ csv_import_enabled }) => csv_import_enabled,
   );
@@ -30,7 +30,7 @@ export function ImportsPage() {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const operationId = useRef<string | null>(null);
-  const selectedGame = games.find(({ id }) => id === game) ?? null;
+  const selectedGame = game === null ? null : getGame(game);
   const canUpload = selectedGame?.csv_import_enabled ?? false;
   const importGames = games.filter(
     ({ csv_import_enabled }) => csv_import_enabled,

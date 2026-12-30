@@ -241,8 +241,8 @@ export function ScanPage() {
       const filesByName = new Map(sortedFiles.map((file) => [file.name, file]));
       const uploads = created.rows.map((slot) => {
         const file = filesByName.get(slot.filename);
-        if (!file || !slot.upload_url) {
-          throw new Error(`Missing upload slot for ${slot.filename}`);
+        if (!file) {
+          throw new Error(`Missing selected file for ${slot.filename}`);
         }
         return { slot, file };
       });
