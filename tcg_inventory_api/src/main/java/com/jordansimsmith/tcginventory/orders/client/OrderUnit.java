@@ -2,7 +2,7 @@ package com.jordansimsmith.tcginventory.orders.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record OrderUnit(
     @JsonProperty("game") String game,

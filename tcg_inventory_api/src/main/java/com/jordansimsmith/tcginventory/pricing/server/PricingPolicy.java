@@ -2,7 +2,7 @@ package com.jordansimsmith.tcginventory.pricing.server;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class PricingPolicy {
   private static final BigDecimal PRICE_INCREMENT = new BigDecimal("0.05");

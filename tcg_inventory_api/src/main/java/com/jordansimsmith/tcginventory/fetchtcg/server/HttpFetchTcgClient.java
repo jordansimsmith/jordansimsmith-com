@@ -24,7 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -532,8 +532,8 @@ public class HttpFetchTcgClient {
   public record ProviderCardListing(
       @JsonProperty("id") @Nullable Integer id,
       @JsonProperty("condition") @Nullable String condition,
-      @JsonProperty("listedPriceInRequestedCurrency") @Nullable
-          BigDecimal listedPriceInRequestedCurrency,
+      @JsonProperty("listedPriceInRequestedCurrency")
+          @Nullable BigDecimal listedPriceInRequestedCurrency,
       @JsonProperty("sellerProfileName") @Nullable String sellerProfileName,
       @JsonProperty("details") @Nullable String details) {}
 

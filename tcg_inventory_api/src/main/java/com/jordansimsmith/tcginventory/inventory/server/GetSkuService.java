@@ -12,7 +12,7 @@ import com.jordansimsmith.tcginventory.inventory.client.GetSkuResponse;
 import com.jordansimsmith.tcginventory.inventory.client.Sku;
 import java.math.BigDecimal;
 import java.util.List;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class GetSkuService {
   private final InventoryReadRepository inventoryRepository;

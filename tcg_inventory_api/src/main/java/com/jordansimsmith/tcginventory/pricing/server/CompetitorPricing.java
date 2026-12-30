@@ -6,7 +6,7 @@ import com.jordansimsmith.tcginventory.fetchtcg.client.FetchTcgService;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardListingsRequest;
 import com.jordansimsmith.tcginventory.inventory.client.Condition;
 import java.math.BigDecimal;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class CompetitorPricing {
   private final FetchTcgService fetchTcgService;

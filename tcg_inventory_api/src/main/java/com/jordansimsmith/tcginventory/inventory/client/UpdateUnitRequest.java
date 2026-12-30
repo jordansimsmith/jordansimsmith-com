@@ -1,7 +1,7 @@
 package com.jordansimsmith.tcginventory.inventory.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record UpdateUnitRequest(
     @JsonProperty("sku_id") String skuId,

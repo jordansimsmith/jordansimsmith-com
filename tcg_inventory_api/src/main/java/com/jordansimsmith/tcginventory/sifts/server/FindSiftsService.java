@@ -10,7 +10,7 @@ import com.jordansimsmith.tcginventory.sifts.client.FindSiftsResponse;
 import com.jordansimsmith.tcginventory.sifts.client.SiftSummary;
 import java.util.ArrayList;
 import java.util.Map;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 public class FindSiftsService {

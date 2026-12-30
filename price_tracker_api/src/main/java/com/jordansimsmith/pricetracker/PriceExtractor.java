@@ -1,7 +1,7 @@
 package com.jordansimsmith.pricetracker;
 
-import javax.annotation.Nullable;
 import org.jsoup.nodes.Document;
+import org.jspecify.annotations.Nullable;
 
 public interface PriceExtractor {
   /**
@@ -10,6 +10,5 @@ public interface PriceExtractor {
    * @param document The Jsoup document of the product page
    * @return The extracted price or null if not found
    */
-  @Nullable
-  Double extractPrice(Document document);
+  @Nullable Double extractPrice(Document document);
 }

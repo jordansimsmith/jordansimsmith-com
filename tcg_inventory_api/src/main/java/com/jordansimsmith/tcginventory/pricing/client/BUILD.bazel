@@ -8,6 +8,6 @@ java_library(
         "//lib/service",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/inventory/client",
         "@maven//:com_fasterxml_jackson_core_jackson_annotations",
-        "@maven//:com_google_code_findbugs_jsr305",
+        "@maven//:org_jspecify_jspecify",
     ],
 )

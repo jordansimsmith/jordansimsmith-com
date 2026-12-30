@@ -1,5 +1,6 @@
 package com.jordansimsmith.tcginventory.catalog.server;
 
+import com.jordansimsmith.tcginventory.catalog.server.CatalogSnapshot.Image;
 import com.jordansimsmith.tcginventory.fetchtcg.client.CatalogCard;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsResponse;
 import com.jordansimsmith.tcginventory.games.client.Game;
@@ -7,7 +8,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -79,11 +80,8 @@ public class FetchTcgCatalogNormalizer {
   }
 
   @Nullable
-  private CatalogSnapshot.Image normalizeImage(
-      @Nullable String smallUrl, @Nullable String largeUrl) {
-    return smallUrl == null && largeUrl == null
-        ? null
-        : new CatalogSnapshot.Image(smallUrl, largeUrl);
+  private Image normalizeImage(@Nullable String smallUrl, @Nullable String largeUrl) {
+    return smallUrl == null && largeUrl == null ? null : new Image(smallUrl, largeUrl);
   }
 
   private CatalogSnapshot createSnapshot(

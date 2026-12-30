@@ -1,7 +1,7 @@
 package com.jordansimsmith.tcginventory.imports.server;
 
 import java.math.BigDecimal;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class ImportPhotoPolicy {
   private static final BigDecimal PHOTO_PRICE_THRESHOLD = new BigDecimal("20");

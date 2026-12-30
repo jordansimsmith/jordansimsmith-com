@@ -7,7 +7,7 @@ import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.server.HttpFetchTcgClient.ProviderCatalogCard;
 import java.util.Map;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class FindCatalogCardsService {
   private record CatalogGame(String fetchTcgGameId, Map<String, String> finishIds) {}

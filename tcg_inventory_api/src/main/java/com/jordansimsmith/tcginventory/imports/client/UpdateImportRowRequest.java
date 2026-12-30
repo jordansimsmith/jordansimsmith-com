@@ -2,7 +2,7 @@ package com.jordansimsmith.tcginventory.imports.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.jordansimsmith.tcginventory.inventory.client.Condition;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record UpdateImportRowRequest(
     @JsonProperty("import_id") String importId,

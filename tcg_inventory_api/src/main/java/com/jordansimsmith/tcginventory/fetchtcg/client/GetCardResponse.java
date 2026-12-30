@@ -3,7 +3,7 @@ package com.jordansimsmith.tcginventory.fetchtcg.client;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.util.Map;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record GetCardResponse(
     @JsonProperty("id") String id,

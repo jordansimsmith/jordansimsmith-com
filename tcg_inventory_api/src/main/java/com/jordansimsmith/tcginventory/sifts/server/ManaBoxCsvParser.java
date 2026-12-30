@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class ManaBoxCsvParser implements SiftCsvParser {
   @JsonIgnoreProperties(ignoreUnknown = true)

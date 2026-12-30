@@ -1,7 +1,7 @@
 package com.jordansimsmith.tcginventory.publish.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record GetPublishResponse(
     @JsonProperty("status") PublishStatus status,

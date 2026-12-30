@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 class HttpRequestReader<TRequest> {
   private static final Pattern PATH_PARAMETER = Pattern.compile("\\{([^{}]+)}");
@@ -190,7 +190,7 @@ class HttpRequestReader<TRequest> {
           var accessor = component.getAccessor();
           accessor.setAccessible(true);
           var value = accessor.invoke(object);
-          if (value == null && field.isAnnotationPresent(Nullable.class)) {
+          if (value == null && field.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
             continue;
           }
           var name = getFieldName(component);

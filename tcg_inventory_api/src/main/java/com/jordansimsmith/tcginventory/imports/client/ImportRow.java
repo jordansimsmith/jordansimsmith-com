@@ -3,7 +3,7 @@ package com.jordansimsmith.tcginventory.imports.client;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.jordansimsmith.tcginventory.inventory.client.Condition;
 import java.util.List;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record ImportRow(
     @JsonProperty("position") int position,

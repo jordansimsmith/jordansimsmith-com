@@ -2,7 +2,7 @@ package com.jordansimsmith.tcginventory.fetchtcg.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.Map;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record CatalogCard(
     @JsonProperty("id") String id,

@@ -3,7 +3,7 @@ package com.jordansimsmith.tcginventory.fetchtcg.client;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.util.List;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record UpdateListingRequest(
     @JsonProperty("card_id") String cardId,

@@ -2,7 +2,7 @@ package com.jordansimsmith.tcginventory.imports.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record FindImportsResponse(
     @JsonProperty("imports") List<ImportSummary> imports,

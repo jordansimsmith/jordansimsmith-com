@@ -1,7 +1,7 @@
 package com.jordansimsmith.tcginventory.catalog.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record SearchCardsRequest(
     @JsonProperty("game") String game,

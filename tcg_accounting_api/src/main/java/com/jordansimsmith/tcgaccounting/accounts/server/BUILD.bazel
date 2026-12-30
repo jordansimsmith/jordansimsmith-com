@@ -12,7 +12,7 @@ java_library(
         "//lib/time:lib",
         "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/client",
         "//third_party/dagger",
-        "@maven//:com_google_code_findbugs_jsr305",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:software_amazon_awssdk_dynamodb",
         "@maven//:software_amazon_awssdk_dynamodb_enhanced",
     ],

@@ -2,7 +2,7 @@ package com.jordansimsmith.tcginventory.sifts.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record GetSiftResponse(
     @JsonProperty("sift_id") String siftId,

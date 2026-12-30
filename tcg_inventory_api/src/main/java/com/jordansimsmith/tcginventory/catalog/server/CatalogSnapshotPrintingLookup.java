@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class CatalogSnapshotPrintingLookup {
   private static final Map<String, Map<String, String>> FINISH_ALIASES =

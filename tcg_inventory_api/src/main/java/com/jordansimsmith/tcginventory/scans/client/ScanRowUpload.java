@@ -2,7 +2,7 @@ package com.jordansimsmith.tcginventory.scans.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.Map;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record ScanRowUpload(
     @JsonProperty("scan_position") int scanPosition,

@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class FakeTradeMeClient implements TradeMeClient {
   private final Map<String, List<TradeMeItem>> searchResponses = new HashMap<>();

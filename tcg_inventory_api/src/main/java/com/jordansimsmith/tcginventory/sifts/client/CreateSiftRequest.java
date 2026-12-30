@@ -2,7 +2,7 @@ package com.jordansimsmith.tcginventory.sifts.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record CreateSiftRequest(
     @JsonProperty("operation_id") String operationId,
