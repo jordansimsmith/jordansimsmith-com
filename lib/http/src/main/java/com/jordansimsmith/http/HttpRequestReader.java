@@ -18,11 +18,14 @@ import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 class HttpRequestReader<TRequest> {
   private static final Pattern PATH_PARAMETER = Pattern.compile("\\{([^{}]+)}");
 
@@ -40,12 +43,12 @@ class HttpRequestReader<TRequest> {
     if (!requestType.isRecord()) {
       throw new IllegalArgumentException("Request type must be a record");
     }
-    components = requestType.getRecordComponents();
+    components = Objects.requireNonNull(requestType.getRecordComponents());
     pathFields =
         PATH_PARAMETER
             .matcher(path)
             .results()
-            .map(match -> match.group(1))
+            .map(match -> Objects.requireNonNull(match.group(1)))
             .collect(Collectors.toUnmodifiableSet());
     var fieldNames = new HashSet<String>();
     for (var component : components) {
@@ -179,12 +182,12 @@ class HttpRequestReader<TRequest> {
     }
   }
 
-  private static void validate(Object object, String path) throws BadRequestException {
+  private static void validate(@Nullable Object object, String path) throws BadRequestException {
     if (object == null) {
       throw new BadRequestException(path + " is required");
     }
     if (object.getClass().isRecord()) {
-      for (var component : object.getClass().getRecordComponents()) {
+      for (var component : Objects.requireNonNull(object.getClass().getRecordComponents())) {
         try {
           var field = object.getClass().getDeclaredField(component.getName());
           var accessor = component.getAccessor();

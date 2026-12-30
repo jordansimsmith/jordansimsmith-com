@@ -41,6 +41,7 @@ package_group(
     name = "null-marked-packages",
     packages = [
         "//lib/dynamodb",
+        "//lib/http",
         "//lib/json",
         "//lib/llm",
         "//lib/localstack",

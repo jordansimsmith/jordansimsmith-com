@@ -7,10 +7,12 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.Properties;
+import org.jspecify.annotations.NullMarked;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
 
+@NullMarked
 public abstract class HttpStubContainer<T extends HttpStubContainer<T>>
     extends GenericContainer<T> {
   private static final int HTTP_PORT = 8080;
@@ -56,7 +58,8 @@ public abstract class HttpStubContainer<T extends HttpStubContainer<T>>
 
   protected static String getProperty(String propertyFileName, String key) {
     try (var input =
-        HttpStubContainer.class.getClassLoader().getResourceAsStream(propertyFileName)) {
+        Objects.requireNonNull(HttpStubContainer.class.getClassLoader())
+            .getResourceAsStream(propertyFileName)) {
       Preconditions.checkNotNull(input);
       var properties = new Properties();
       properties.load(input);

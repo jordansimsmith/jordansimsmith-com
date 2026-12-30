@@ -11,7 +11,11 @@ import com.jordansimsmith.service.ServiceUnavailableException;
 import com.jordansimsmith.service.UnauthorizedException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class HttpResponseFactory {
   private final ObjectMapper objectMapper;
   private final Map<String, String> headers;
@@ -72,7 +76,8 @@ public class HttpResponseFactory {
           case ServiceUnavailableException ignored -> 503;
         };
 
-    return buildResponse(statusCode, Map.of("message", exception.getMessage()));
+    return buildResponse(
+        statusCode, Map.of("message", Objects.requireNonNull(exception.getMessage())));
   }
 
   private APIGatewayV2HTTPResponse buildResponse(int statusCode, Object body) {
@@ -89,7 +94,7 @@ public class HttpResponseFactory {
 
   public static class Builder {
     private final ObjectMapper objectMapper;
-    private String allowedOrigin;
+    @Nullable private String allowedOrigin;
 
     public Builder(ObjectMapper objectMapper) {
       this.objectMapper = objectMapper;

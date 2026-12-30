@@ -21,9 +21,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class HttpHandlerTest {
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final HttpResponseFactory responses =
@@ -543,7 +545,7 @@ public class HttpHandlerTest {
                 202)
             .build();
     var bodies =
-        new ArrayList<>(
+        new ArrayList<@Nullable String>(
             List.of(
                 "{",
                 "null",
@@ -736,6 +738,7 @@ public class HttpHandlerTest {
   }
 
   @Test
+  @SuppressWarnings("NullAway")
   void handleRequestShouldConvertRepeatedQueryValuesAndRejectInvalidOrNullElements() {
     // arrange
     var calls = new ArrayList<NumberListRequest>();
@@ -750,7 +753,7 @@ public class HttpHandlerTest {
                 },
                 200)
             .build();
-    var nullValues = new ArrayList<String>();
+    var nullValues = new ArrayList<@Nullable String>();
     nullValues.add(null);
 
     // act
@@ -762,7 +765,11 @@ public class HttpHandlerTest {
 
     // assert
     assertThat(valid.getStatusCode()).isEqualTo(200);
-    for (var values : List.of(List.of("invalid"), List.of(""), nullValues)) {
+    for (var values :
+        List.of(
+            new ArrayList<@Nullable String>(List.of("invalid")),
+            new ArrayList<@Nullable String>(List.of("")),
+            nullValues)) {
       var invalid =
           handler.handleRequest(
               event("GET", "/numbers")
@@ -976,6 +983,7 @@ public class HttpHandlerTest {
   }
 
   @Test
+  @SuppressWarnings("NullAway")
   void handleRequestShouldPropagateUnexpectedServiceFailuresAndNullResponses() {
     // arrange
     var failure = new IllegalStateException("service failure");
@@ -1265,7 +1273,8 @@ public class HttpHandlerTest {
     return HttpHandler.builder(objectMapper, new RequestContextFactory(), responses);
   }
 
-  private static APIGatewayProxyRequestEvent event(String method, String resource) {
+  private static APIGatewayProxyRequestEvent event(
+      @Nullable String method, @Nullable String resource) {
     return new APIGatewayProxyRequestEvent()
         .withHttpMethod(method)
         .withResource(resource)

@@ -10,9 +10,12 @@ import com.jordansimsmith.service.ServiceException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class HttpHandler
     implements RequestHandler<APIGatewayProxyRequestEvent, APIGatewayV2HTTPResponse> {
   private static final Logger LOGGER = LoggerFactory.getLogger(HttpHandler.class);
@@ -39,7 +42,7 @@ public class HttpHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayProxyRequestEvent event, Context context) {
+      APIGatewayProxyRequestEvent event, @Nullable Context context) {
     try {
       return doHandleRequest(event);
     } catch (ServiceException e) {
@@ -84,9 +87,9 @@ public class HttpHandler
         ObjectMapper objectMapper,
         RequestContextFactory requestContextFactory,
         HttpResponseFactory httpResponseFactory) {
-      this.objectMapper = Objects.requireNonNull(objectMapper);
-      this.requestContextFactory = Objects.requireNonNull(requestContextFactory);
-      this.httpResponseFactory = Objects.requireNonNull(httpResponseFactory);
+      this.objectMapper = objectMapper;
+      this.requestContextFactory = requestContextFactory;
+      this.httpResponseFactory = httpResponseFactory;
     }
 
     public <TRequest, TResponse> Builder get(
@@ -183,7 +186,6 @@ public class HttpHandler
         RequestBinding<TRequest> binding,
         Operation<TRequest, TResponse> operation,
         int successStatus) {
-      Objects.requireNonNull(operation);
       if (successStatus < 200
           || successStatus >= 300
           || successStatus == 204

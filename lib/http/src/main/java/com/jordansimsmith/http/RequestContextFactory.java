@@ -5,14 +5,17 @@ import com.jordansimsmith.service.RequestContext;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class RequestContextFactory {
 
   public RequestContext createCtx(APIGatewayV2HTTPEvent event) {
     return createFromHeaders(event.getHeaders());
   }
 
-  public RequestContext createFromHeaders(Map<String, String> headers) {
+  public RequestContext createFromHeaders(@Nullable Map<String, String> headers) {
     var token = getHeaderCaseInsensitive(headers, "Authorization");
 
     if (token == null || token.isBlank()) {
@@ -27,7 +30,8 @@ public class RequestContextFactory {
     return new RequestContext(user);
   }
 
-  private String getHeaderCaseInsensitive(Map<String, String> headers, String headerName) {
+  private @Nullable String getHeaderCaseInsensitive(
+      @Nullable Map<String, String> headers, String headerName) {
     if (headers == null) {
       return null;
     }

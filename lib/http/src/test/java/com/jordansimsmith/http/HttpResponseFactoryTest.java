@@ -12,8 +12,10 @@ import com.jordansimsmith.service.ServiceUnavailableException;
 import com.jordansimsmith.service.UnauthorizedException;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class HttpResponseFactoryTest {
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final HttpResponseFactory httpResponseFactory =

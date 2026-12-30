@@ -1,8 +1,9 @@
 package com.jordansimsmith.http;
 
-import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class RequestBinding<TRequest> {
   private final Class<TRequest> requestType;
   @Nullable private final String bodyField;
@@ -10,7 +11,7 @@ public class RequestBinding<TRequest> {
 
   private RequestBinding(
       Class<TRequest> requestType, @Nullable String bodyField, boolean binaryBody) {
-    this.requestType = Objects.requireNonNull(requestType);
+    this.requestType = requestType;
     this.bodyField = bodyField;
     this.binaryBody = binaryBody;
   }
@@ -20,11 +21,11 @@ public class RequestBinding<TRequest> {
   }
 
   public RequestBinding<TRequest> textBody(String field) {
-    return new RequestBinding<>(requestType, Objects.requireNonNull(field), false);
+    return new RequestBinding<>(requestType, field, false);
   }
 
   public RequestBinding<TRequest> binaryBody(String field) {
-    return new RequestBinding<>(requestType, Objects.requireNonNull(field), true);
+    return new RequestBinding<>(requestType, field, true);
   }
 
   public Class<TRequest> requestType() {
