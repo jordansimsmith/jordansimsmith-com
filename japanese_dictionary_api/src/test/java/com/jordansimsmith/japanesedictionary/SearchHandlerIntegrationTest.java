@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -16,6 +17,14 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.services.dynamodb.model.AttributeDefinition;
+import software.amazon.awssdk.services.dynamodb.model.BillingMode;
+import software.amazon.awssdk.services.dynamodb.model.GlobalSecondaryIndex;
+import software.amazon.awssdk.services.dynamodb.model.KeySchemaElement;
+import software.amazon.awssdk.services.dynamodb.model.KeyType;
+import software.amazon.awssdk.services.dynamodb.model.Projection;
+import software.amazon.awssdk.services.dynamodb.model.ProjectionType;
+import software.amazon.awssdk.services.dynamodb.model.ScalarAttributeType;
 
 @Testcontainers
 @NullMarked
@@ -31,7 +40,46 @@ public class SearchHandlerIntegrationTest {
   static void setUpBeforeClass() {
     var factory = JapaneseDictionaryTestFactory.create(dynamoDbContainer.getEndpoint());
     var table = factory.termTable();
-    DynamoDbUtils.createTable(factory.dynamoDbClient(), table);
+    var attributes =
+        List.of("pk", "sk", "gsi1pk", "gsi1sk", "gsi2pk", "gsi2sk", "gsi3pk", "gsi3sk");
+    factory
+        .dynamoDbClient()
+        .createTable(
+            request ->
+                request
+                    .tableName(table.tableName())
+                    .billingMode(BillingMode.PAY_PER_REQUEST)
+                    .attributeDefinitions(
+                        attributes.stream()
+                            .map(
+                                name ->
+                                    AttributeDefinition.builder()
+                                        .attributeName(name)
+                                        .attributeType(ScalarAttributeType.S)
+                                        .build())
+                            .toList())
+                    .keySchema(key("pk", KeyType.HASH), key("sk", KeyType.RANGE))
+                    .globalSecondaryIndexes(index("gsi1"), index("gsi2"), index("gsi3")));
+    factory
+        .dynamoDbClient()
+        .waiter()
+        .waitUntilTableExists(request -> request.tableName(table.tableName()));
+  }
+
+  private static KeySchemaElement key(String name, KeyType type) {
+    return KeySchemaElement.builder().attributeName(name).keyType(type).build();
+  }
+
+  private static GlobalSecondaryIndex index(String name) {
+    return GlobalSecondaryIndex.builder()
+        .indexName(name)
+        .keySchema(key(name + "pk", KeyType.HASH), key(name + "sk", KeyType.RANGE))
+        .projection(
+            Projection.builder()
+                .projectionType(ProjectionType.INCLUDE)
+                .nonKeyAttributes("sequence", "frequency_rank")
+                .build())
+        .build();
   }
 
   @BeforeEach
@@ -246,6 +294,23 @@ public class SearchHandlerIntegrationTest {
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
 
     assertThat(body.results()).extracting(SearchHandler.SearchResult::sequence).containsExactly(4L);
+  }
+
+  @Test
+  void handleRequestShouldRetainExactMatchFromLaterIndex() throws Exception {
+    // arrange
+    putItem(99L, "しんこう", "しん", "shin", null, null, "{}");
+    var event =
+        APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "しん")).build();
+
+    // act
+    var response = searchHandler.handleRequest(event, null);
+    var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
+
+    // assert
+    assertThat(body.results())
+        .extracting(SearchHandler.SearchResult::sequence)
+        .startsWith(1L, 5L, 99L);
   }
 
   @Test

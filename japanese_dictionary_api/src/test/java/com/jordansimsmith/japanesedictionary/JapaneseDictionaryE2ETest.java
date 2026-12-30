@@ -59,10 +59,10 @@ public class JapaneseDictionaryE2ETest {
     var body = objectMapper.readValue(response.body(), SearchHandler.SearchResponse.class);
     assertThat(body.results())
         .extracting(SearchHandler.SearchResult::sequence)
-        .containsExactly(3L, 2L, 1L);
-    assertThat(body.results().get(0).expression()).isEqualTo("新しい");
-    assertThat(body.results().get(0).reading()).isEqualTo("あたらしい");
-    assertThat(body.results().get(0).readingRomaji()).isEqualTo("atarashii");
+        .containsExactly(1L, 3L, 2L);
+    assertThat(body.results().get(0).expression()).isEqualTo("新");
+    assertThat(body.results().get(0).reading()).isEqualTo("しん");
+    assertThat(body.results().get(0).readingRomaji()).isEqualTo("shin");
   }
 
   @Test
@@ -82,7 +82,7 @@ public class JapaneseDictionaryE2ETest {
     var body = objectMapper.readValue(response.body(), SearchHandler.SearchResponse.class);
     assertThat(body.results())
         .extracting(SearchHandler.SearchResult::sequence)
-        .containsExactly(4L, 2L, 1L, 5L);
+        .containsExactly(1L, 5L, 4L, 2L);
   }
 
   @Test
@@ -101,7 +101,7 @@ public class JapaneseDictionaryE2ETest {
     var body = objectMapper.readValue(response.body(), SearchHandler.SearchResponse.class);
     assertThat(body.results())
         .extracting(SearchHandler.SearchResult::sequence)
-        .containsExactly(4L, 2L, 1L, 5L);
+        .containsExactly(1L, 5L, 4L, 2L);
   }
 
   @Test

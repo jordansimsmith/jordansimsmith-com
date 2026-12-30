@@ -41,6 +41,8 @@ public class SearchHandler
   private static final int MAX_QUERY_LENGTH = 64;
   private static final int RESULT_LIMIT = 10;
 
+  private record Candidate(TermItem item, boolean exactMatch) {}
+
   @VisibleForTesting
   record SearchResult(
       @JsonProperty("sequence") long sequence,
@@ -157,20 +159,25 @@ public class SearchHandler
 
   private static List<Long> rankTopN(
       List<TermItem> candidates, String q, String qRomaji, int limit) {
-    var dedup = new LinkedHashMap<Long, TermItem>();
+    var dedup = new LinkedHashMap<Long, Candidate>();
     for (var item : candidates) {
-      dedup.putIfAbsent(item.getSequence(), item);
+      var exactMatch = isExactMatch(item, q, qRomaji);
+      dedup.merge(
+          item.getSequence(),
+          new Candidate(item, exactMatch),
+          (previous, next) ->
+              new Candidate(previous.item(), previous.exactMatch() || next.exactMatch()));
     }
 
     var ranked = new ArrayList<>(dedup.values());
     ranked.sort(
-        Comparator.<TermItem, Integer>comparing(item -> isExactMatch(item, q, qRomaji) ? 0 : 1)
-            .thenComparing(SearchHandler::compareFrequencyRank)
-            .thenComparing(TermItem::getSequence));
+        Comparator.<Candidate, Boolean>comparing(candidate -> !candidate.exactMatch())
+            .thenComparing((left, right) -> compareFrequencyRank(left.item(), right.item()))
+            .thenComparing(candidate -> candidate.item().getSequence()));
 
     var top = new ArrayList<Long>(Math.min(limit, ranked.size()));
     for (var i = 0; i < ranked.size() && i < limit; i++) {
-      top.add(ranked.get(i).getSequence());
+      top.add(ranked.get(i).item().getSequence());
     }
     return top;
   }
@@ -185,9 +192,9 @@ public class SearchHandler
   }
 
   private static boolean isExactMatch(TermItem item, String q, String qRomaji) {
-    return q.equals(item.getExpression())
-        || q.equals(item.getReading())
-        || qRomaji.equals(item.getReadingRomaji());
+    return q.equals(item.getGsi1sk())
+        || q.equals(item.getGsi2sk())
+        || qRomaji.equals(item.getGsi3sk());
   }
 
   private List<TermItem> batchGet(List<Long> sequences) {
