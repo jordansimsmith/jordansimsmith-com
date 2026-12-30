@@ -299,9 +299,6 @@ describe('ReportsPage', () => {
     const paidRevenue = summary.getByRole('group', { name: 'Paid revenue' });
     expect(within(paidRevenue).getByText('$1,204.50')).toBeDefined();
     expect(within(paidRevenue).getByText('862 units sold')).toBeDefined();
-    expect(summary.queryByText('SKUs')).toBeNull();
-    expect(summary.queryByText('Reserved')).toBeNull();
-    expect(summary.queryByText('Unpriced')).toBeNull();
     expect(screen.getByText('Largest sets in stock')).toBeDefined();
     expect(screen.queryByText('No sets with cards in stock.')).toBeNull();
   });

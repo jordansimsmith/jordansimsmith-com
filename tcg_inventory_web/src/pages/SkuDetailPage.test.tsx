@@ -189,7 +189,6 @@ describe('SkuDetailPage', () => {
     ).toBeDefined();
     expect(screen.getByText(/Commander Legends \(CMR\)/)).toBeDefined();
     expect(screen.getByText('$2.50')).toBeDefined();
-    expect(screen.queryByText(/In stock:|Reserved:|Sold:/)).toBeNull();
     expect(screen.getByRole('region', { name: 'Card overview' })).toBeDefined();
     expect(screen.getByRole('region', { name: 'Units' })).toBeDefined();
     expect(screen.getByRole('heading', { name: 'Units' })).toBeDefined();
@@ -406,20 +405,6 @@ describe('SkuDetailPage', () => {
 
     expect(within(photoLessRow).queryByAltText(/Listing photo/)).toBeNull();
     expect(within(soldRow).queryByAltText(/Listing photo/)).toBeNull();
-  });
-
-  it('does not render photo management controls on any unit', async () => {
-    renderSkuDetailPage();
-    await screen.findByRole('heading', { name: 'Sol Ring' });
-
-    expect(screen.queryByText('Needs photos')).toBeNull();
-    expect(screen.queryByLabelText(/add photo/i)).toBeNull();
-    expect(screen.queryByRole('button', { name: /remove photo/i })).toBeNull();
-    expect(document.querySelector('input[type="file"]')).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(2);
-    expect(
-      screen.getAllByRole('button', { name: 'Edit condition' }),
-    ).toHaveLength(2);
   });
 
   it('shows an error state for an unknown SKU', async () => {

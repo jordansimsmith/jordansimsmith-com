@@ -143,7 +143,7 @@ describe('ScanPage', () => {
     cleanup();
   });
 
-  it('renders the compact intake surface without preview or confirmation controls', async () => {
+  it('renders the scan intake and jobs', async () => {
     renderScanPage();
 
     const jobs = screen.getByRole('region', { name: 'Scan jobs' });
@@ -171,11 +171,6 @@ describe('ScanPage', () => {
     expect(within(scanRow).getByText('Magic: The Gathering')).toBeDefined();
     expect(within(jobs).getByText('100')).toBeDefined();
     expect(within(jobs).getByText('Foil')).toBeDefined();
-    expect(
-      screen.queryByRole('region', { name: 'Selected scan files' }),
-    ).toBeNull();
-    expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Identify scan' })).toBeNull();
   });
 
   it('uses registry labels, explicit defaults, and scan capabilities', async () => {

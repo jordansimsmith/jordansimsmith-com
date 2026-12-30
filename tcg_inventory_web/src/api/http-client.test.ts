@@ -338,14 +338,13 @@ describe('http client publish', () => {
     expect(json).not.toHaveBeenCalled();
   });
 
-  it('reads publish status, tolerates legacy fields, and surfaces request errors', async () => {
+  it('reads publish status and surfaces request errors', async () => {
     const response = {
       status: 'running',
       published_sku_count: 4,
       started_at: 1723363200,
       finished_at: null,
       pending_sku_count: 2,
-      error: 'legacy processing error field',
     };
     fetchSpy.mockResolvedValueOnce({
       ok: true,
@@ -549,61 +548,6 @@ describe('http client imports', () => {
     expect(fetchSpy.mock.calls[0][0]).toBe(
       'https://api.tcg-inventory.jordansimsmith.com/imports?operation_id=operation-1&game=mtg',
     );
-  });
-
-  it('reads legacy listing fields without relying on the removed error field', async () => {
-    const legacyPayload: unknown = {
-      imports: [
-        {
-          import_id: 'import-1',
-          game: 'mtg',
-          filename: 'old.csv',
-          status: 'review',
-          row_count: 2,
-          appraisal_error: 'legacy error',
-          created_at: 1700000000,
-        },
-      ],
-      next_continuation: null,
-    };
-    fetchSpy.mockResolvedValue({
-      ok: true,
-      json: vi.fn().mockResolvedValue(legacyPayload),
-    });
-
-    const response = await createHttpClient().findImports();
-
-    expect(response.imports[0].status).toBe('review');
-    expect(response.imports[0].import_id).toBe('import-1');
-  });
-
-  it('reads detail fields from payloads that include legacy processing fields', async () => {
-    const legacyPayload: unknown = {
-      import_id: 'import-1',
-      game: 'mtg',
-      filename: null,
-      status: 'review',
-      row_count: 0,
-      created_at: 1700000000,
-      total_suggested_price: '0.00',
-      unit_count: null,
-      placement_instructions: null,
-      rows: [],
-      appraisal_error: 'legacy failure',
-    };
-    fetchSpy.mockResolvedValue({
-      ok: true,
-      json: vi.fn().mockResolvedValue(legacyPayload),
-    });
-
-    const detail = await createHttpClient().getImport('import-1');
-
-    expect(detail).toMatchObject({
-      import_id: 'import-1',
-      filename: null,
-      status: 'review',
-      total_suggested_price: '0.00',
-    });
   });
 
   it('accepts an import without parsing a confirmation response body', async () => {

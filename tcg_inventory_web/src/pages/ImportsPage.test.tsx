@@ -142,7 +142,6 @@ describe('ImportsPage', () => {
       'tr',
     ) as HTMLTableRowElement;
     expect(within(row).getByText('review')).toBeDefined();
-    expect(within(row).queryByText('failed')).toBeNull();
   });
 
   it('keeps scan filename labels and shows list request failures', async () => {

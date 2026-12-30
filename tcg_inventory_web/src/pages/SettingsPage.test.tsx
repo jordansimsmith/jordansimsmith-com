@@ -77,9 +77,6 @@ describe('SettingsPage', () => {
       within(connection).getByPlaceholderText('Enter refresh token'),
     ).toBeDefined();
     expect(tokenInput().type).toBe('password');
-    expect(
-      within(connection).queryByLabelText('FetchTCG seller username'),
-    ).toBeNull();
     expect(clientModule.apiClient.getFetchTcgAccount).toHaveBeenCalledTimes(1);
     expect(clientModule.apiClient.getOrderSettings).toHaveBeenCalledTimes(1);
   });

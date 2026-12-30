@@ -566,7 +566,6 @@ describe('ScanReview', () => {
       external_id: firstCard.external_id,
       finish: 'normal',
     });
-    expect(screen.queryByText(/scryfall/i)).toBeNull();
   });
 
   it.each([

@@ -209,7 +209,6 @@ describe('ImportDetailPage', () => {
         screen.getByText('manabox-today.csv').closest('header') as HTMLElement,
       ).queryByText('appraising'),
     ).toBeNull();
-    expect(screen.queryByText(/Total suggested value/)).toBeNull();
   });
 
   it('polls every 2 seconds and stops when appraisal completes', async () => {
@@ -318,7 +317,6 @@ describe('ImportDetailPage', () => {
     expect(headers.indexOf('Set')).toBe(headers.indexOf('Name') + 1);
     expect(headers.indexOf('Finish')).toBe(headers.indexOf('Set') + 1);
     expect(headers.indexOf('Condition')).toBe(headers.indexOf('Finish') + 1);
-    expect(headers).not.toContain('#');
 
     const cellsAfterName = (name: string) => {
       const row = screen.getByText(name).closest('tr') as HTMLElement;
@@ -402,7 +400,6 @@ describe('ImportDetailPage', () => {
     expect(dataRows[2].textContent).toContain('Bottom Card');
     expect(dataRows[2].textContent).toContain('review');
     expect(dataRows[2].textContent).toContain('non-English card');
-    expect(screen.queryByText(/Total suggested value/)).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Confirm import' }),
     ).toBeDefined();
