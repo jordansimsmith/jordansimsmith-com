@@ -6,10 +6,12 @@ import dagger.Component;
 import java.net.URI;
 import javax.inject.Named;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 @Singleton
 @Component(modules = {DynamoDbTestModule.class, EventCalendarTestModule.class})
+@NullMarked
 public interface EventCalendarTestFactory extends EventCalendarFactory {
   DynamoDbClient dynamoDbClient();
 

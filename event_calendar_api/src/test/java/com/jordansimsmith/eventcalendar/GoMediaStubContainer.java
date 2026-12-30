@@ -1,7 +1,9 @@
 package com.jordansimsmith.eventcalendar;
 
 import com.jordansimsmith.http.HttpStubContainer;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class GoMediaStubContainer extends HttpStubContainer<GoMediaStubContainer> {
   public GoMediaStubContainer() {
     super(

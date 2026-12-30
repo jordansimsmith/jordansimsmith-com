@@ -2,7 +2,9 @@ package com.jordansimsmith.eventcalendar;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeGoMediaEventClient implements GoMediaEventClient {
   private final List<GoMediaEvent> events = new ArrayList<>();
 

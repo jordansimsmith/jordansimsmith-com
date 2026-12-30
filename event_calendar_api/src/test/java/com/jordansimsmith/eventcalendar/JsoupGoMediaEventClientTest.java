@@ -7,9 +7,11 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 class JsoupGoMediaEventClientTest {
   private static final String BASE_URL = "https://www.aucklandstadiums.co.nz";
   private static final String STADIUM_URL = BASE_URL + "/our-venues/go-media-stadium";

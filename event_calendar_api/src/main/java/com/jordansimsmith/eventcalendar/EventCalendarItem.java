@@ -3,9 +3,12 @@ package com.jordansimsmith.eventcalendar;
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
 
 @DynamoDbBean
+@NullMarked
 public class EventCalendarItem {
   public static final String DELIMITER = "#";
   public static final String STADIUM_PREFIX = "STADIUM" + DELIMITER;
@@ -19,18 +22,18 @@ public class EventCalendarItem {
   private static final String TIMESTAMP = "timestamp";
   private static final String STADIUM_URL = "stadium_url";
 
-  private String pk;
-  private String sk;
-  private String title;
-  private String eventUrl;
-  private String eventInfo;
-  private Instant timestamp;
-  private String stadiumUrl;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String title;
+  private @Nullable String eventUrl;
+  private @Nullable String eventInfo;
+  private @Nullable Instant timestamp;
+  private @Nullable String stadiumUrl;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -40,7 +43,7 @@ public class EventCalendarItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -49,7 +52,7 @@ public class EventCalendarItem {
 
   @DynamoDbAttribute(TITLE)
   public String getTitle() {
-    return title;
+    return Objects.requireNonNull(title);
   }
 
   public void setTitle(String title) {
@@ -58,7 +61,7 @@ public class EventCalendarItem {
 
   @DynamoDbAttribute(EVENT_URL)
   public String getEventUrl() {
-    return eventUrl;
+    return Objects.requireNonNull(eventUrl);
   }
 
   public void setEventUrl(String eventUrl) {
@@ -67,7 +70,7 @@ public class EventCalendarItem {
 
   @DynamoDbAttribute(EVENT_INFO)
   public String getEventInfo() {
-    return eventInfo;
+    return Objects.requireNonNull(eventInfo);
   }
 
   public void setEventInfo(String eventInfo) {
@@ -77,7 +80,7 @@ public class EventCalendarItem {
   @DynamoDbAttribute(TIMESTAMP)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getTimestamp() {
-    return timestamp;
+    return Objects.requireNonNull(timestamp);
   }
 
   public void setTimestamp(Instant timestamp) {
@@ -86,7 +89,7 @@ public class EventCalendarItem {
 
   @DynamoDbAttribute(STADIUM_URL)
   public String getStadiumUrl() {
-    return stadiumUrl;
+    return Objects.requireNonNull(stadiumUrl);
   }
 
   public void setStadiumUrl(String stadiumUrl) {
@@ -120,7 +123,7 @@ public class EventCalendarItem {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     if (o == null || getClass() != o.getClass()) return false;
     EventCalendarItem that = (EventCalendarItem) o;
     return Objects.equals(pk, that.pk)

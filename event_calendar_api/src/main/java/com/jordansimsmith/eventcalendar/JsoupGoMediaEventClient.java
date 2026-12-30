@@ -15,14 +15,17 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jspecify.annotations.NullMarked;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class JsoupGoMediaEventClient implements GoMediaEventClient {
   private static final String GO_MEDIA_STADIUM_PATH = "/our-venues/go-media-stadium";
   private static final Logger LOGGER = LoggerFactory.getLogger(JsoupGoMediaEventClient.class);
@@ -110,13 +113,13 @@ public class JsoupGoMediaEventClient implements GoMediaEventClient {
         doc.select("span.event-hero-carousel-detail:has(svg[name=event-calendar])").text();
     var matcher = DATE_PATTERN.matcher(dateText);
     Verify.verify(matcher.find(), "Could not find date in text: %s", dateText);
-    var date = LocalDate.parse(matcher.group(), DATE_FORMATTER);
+    var date = LocalDate.parse(Objects.requireNonNull(matcher.group()), DATE_FORMATTER);
 
     // find the latest time in the event info
     var timeMatcher = TIME_PATTERN.matcher(info);
     var times = new ArrayList<LocalTime>();
     while (timeMatcher.find()) {
-      var timeStr = timeMatcher.group().trim();
+      var timeStr = Objects.requireNonNull(timeMatcher.group()).trim();
       try {
         var time = LocalTime.parse(timeStr, TIME_FORMATTER);
         times.add(time);

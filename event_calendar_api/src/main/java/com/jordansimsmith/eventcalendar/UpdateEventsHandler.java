@@ -6,12 +6,15 @@ import com.amazonaws.services.lambda.runtime.events.ScheduledEvent;
 import com.google.common.annotations.VisibleForTesting;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 
+@NullMarked
 public class UpdateEventsHandler implements RequestHandler<ScheduledEvent, Void> {
   private static final Logger logger = LoggerFactory.getLogger(UpdateEventsHandler.class);
 
@@ -29,7 +32,7 @@ public class UpdateEventsHandler implements RequestHandler<ScheduledEvent, Void>
   }
 
   @Override
-  public Void handleRequest(ScheduledEvent event, Context context) {
+  public @Nullable Void handleRequest(ScheduledEvent event, @Nullable Context context) {
     try {
       return doHandleRequest();
     } catch (Exception e) {
@@ -38,7 +41,7 @@ public class UpdateEventsHandler implements RequestHandler<ScheduledEvent, Void>
     }
   }
 
-  private Void doHandleRequest() {
+  private @Nullable Void doHandleRequest() {
     var eventsByPk =
         findGoMediaEvents().stream().collect(Collectors.groupingBy(EventCalendarItem::getPk));
 

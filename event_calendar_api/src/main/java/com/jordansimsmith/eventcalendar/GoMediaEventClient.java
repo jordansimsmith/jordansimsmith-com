@@ -2,7 +2,9 @@ package com.jordansimsmith.eventcalendar;
 
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public interface GoMediaEventClient {
   String BASE_URL = "https://www.aucklandstadiums.co.nz";
   String STADIUM_URL = BASE_URL + "/our-venues/go-media-stadium";
