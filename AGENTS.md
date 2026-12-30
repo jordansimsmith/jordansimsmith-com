@@ -100,6 +100,7 @@ When performing the code review step, check for:
 - Only use the `.as()` method when the assertion is not self-explanatory
 - Unit tests: No network dependencies, use fakes over mocks
 - Test current behavior and lasting requirements, not the absence of superseded functionality. When behavior changes, update or remove obsolete tests instead of adding assertions solely to forbid the old behavior. Keep negative tests that protect current requirements, such as validation, access control, and preventing unintended actions.
+- Before adding a test, check existing coverage. Extend or combine tests that repeat the same setup and behavior, and use parameterized cases for distinct inputs with the same expectation. Keep separate tests when they cover distinct requirements or make failures easier to understand. Exercise production code rather than recreating its logic in test scaffolding.
 - Test fakes should model happy paths only; do not add failure injection or tests that exercise fake failure behavior
 - Integration tests: Use local dependencies (Testcontainers), test component interactions
 - E2E tests: Build local stack of complete system, test real user workflows

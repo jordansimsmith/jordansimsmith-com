@@ -651,6 +651,7 @@ describe('ImportDetailPage', () => {
         .getAttribute('aria-expanded'),
     ).toBe('true');
     expect(screen.queryByLabelText(/Delete row/)).toBeNull();
+    expect(screen.queryByLabelText(/Condition for row/)).toBeNull();
   });
 
   it('renders an empty placement sheet when the import has no keep rows', async () => {
@@ -728,21 +729,6 @@ describe('ImportDetailPage', () => {
       ),
     ).toBeDefined();
     expect(within(placementSheet).getByText('Third Block Card')).toBeDefined();
-  });
-
-  it('does not show condition selects for confirmed import rows', async () => {
-    const user = userEvent.setup();
-    vi.spyOn(clientModule.apiClient, 'getImport').mockResolvedValue(
-      confirmedImport(),
-    );
-
-    renderImportDetailPage();
-    await screen.findByText('Placement sheet');
-    await user.click(
-      screen.getByRole('button', { name: 'View 3 import rows' }),
-    );
-
-    expect(screen.queryByLabelText(/Condition for row/)).toBeNull();
   });
 
   it('renders a confirmed import read-only without a confirm button', async () => {

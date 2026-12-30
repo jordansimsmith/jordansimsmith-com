@@ -39,21 +39,18 @@ describe('AppShellLayout', () => {
     expect(screen.getByText('Workspace')).toBeDefined();
   });
 
-  it('highlights the scan navigation item on the scan route', () => {
-    renderShell('/scans');
+  it.each(['/scans', '/scans/fake-scan-identifying'])(
+    'highlights Scans on %s',
+    (path) => {
+      renderShell(path);
 
-    expect(
-      screen.getByRole('link', { name: 'Scans' }).getAttribute('aria-current'),
-    ).toBe('page');
-  });
-
-  it('highlights the scan navigation item on a scan detail route', () => {
-    renderShell('/scans/fake-scan-identifying');
-
-    expect(
-      screen.getByRole('link', { name: 'Scans' }).getAttribute('aria-current'),
-    ).toBe('page');
-  });
+      expect(
+        screen
+          .getByRole('link', { name: 'Scans' })
+          .getAttribute('aria-current'),
+      ).toBe('page');
+    },
+  );
 
   it('highlights the pricing navigation item on the pricing route', () => {
     renderShell('/pricing');

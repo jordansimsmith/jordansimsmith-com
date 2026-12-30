@@ -1,92 +1,9 @@
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import { MemoryRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { App } from './App';
-import { LoginPage } from './pages/LoginPage';
-import { InventoryPage } from './pages/InventoryPage';
-import { ScanPage } from './pages/ScanPage';
-import { ScanDetailPage } from './pages/ScanDetailPage';
-import { getSession } from './auth/session';
 import { apiClient } from './api/client';
-import type { Game } from './api/client';
-import { GamesProvider } from './GamesProvider';
-
-const REGISTERED_GAMES: Game[] = [
-  {
-    id: 'mtg',
-    display_name: 'Magic: The Gathering',
-    language: 'en',
-    scanning_enabled: true,
-    csv_import_enabled: true,
-    sifting_enabled: true,
-    default_sift_price_threshold: '0.30',
-    default_finish_id: 'normal',
-    scan_confirmation_name_keywords: [],
-    scan_confirmation_set_keywords: [],
-    scan_review_image_regions: [],
-    finishes: [
-      { id: 'normal', display_name: 'Normal' },
-      { id: 'foil', display_name: 'Foil' },
-      { id: 'etched', display_name: 'Etched' },
-    ],
-  },
-];
-
-function RequireAuth({ children }: { children: React.ReactNode }) {
-  const session = getSession();
-  if (!session) {
-    return <Navigate to="/" replace />;
-  }
-  return (
-    <GamesProvider initialGames={REGISTERED_GAMES}>{children}</GamesProvider>
-  );
-}
-
-function HomeRoute() {
-  const session = getSession();
-  if (session) {
-    return <Navigate to="/inventory" replace />;
-  }
-  return <LoginPage />;
-}
-
-function renderApp(initialRoute = '/') {
-  return render(
-    <MantineProvider>
-      <MemoryRouter initialEntries={[initialRoute]}>
-        <Routes>
-          <Route path="/" element={<HomeRoute />} />
-          <Route
-            path="/inventory"
-            element={
-              <RequireAuth>
-                <InventoryPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/scans"
-            element={
-              <RequireAuth>
-                <ScanPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/scans/:scanId"
-            element={
-              <RequireAuth>
-                <ScanDetailPage />
-              </RequireAuth>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    </MantineProvider>,
-  );
-}
 
 function renderActualApp(initialPath: string) {
   window.history.pushState({}, '', initialPath);
@@ -119,7 +36,7 @@ describe('App', () => {
   });
 
   it('renders login page when not authenticated', () => {
-    renderApp();
+    renderActualApp('/');
 
     expect(
       screen.getByRole('heading', { name: /tcg inventory/i }),
@@ -127,53 +44,23 @@ describe('App', () => {
     expect(screen.getByLabelText(/username/i)).toBeDefined();
   });
 
-  it('redirects authenticated users from / to /inventory', () => {
+  it('redirects authenticated users from / to /inventory', async () => {
     setAuth();
-    renderApp('/');
+    renderActualApp('/');
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /inventory/i }),
+      await screen.findByRole('heading', { level: 1, name: /inventory/i }),
     ).toBeDefined();
   });
 
-  it('redirects unauthenticated users to login from protected routes', () => {
-    renderApp('/inventory');
-
-    expect(
-      screen.getByRole('heading', { name: /tcg inventory/i }),
-    ).toBeDefined();
-    expect(screen.getByLabelText(/username/i)).toBeDefined();
-  });
-
-  it('protects the scan route', () => {
-    renderApp('/scans');
-
-    expect(
-      screen.getByRole('heading', { name: /tcg inventory/i }),
-    ).toBeDefined();
-    expect(screen.getByLabelText(/username/i)).toBeDefined();
-  });
-
-  it('protects the publish route', () => {
-    renderActualApp('/publish');
-
-    expect(
-      screen.getByRole('heading', { name: /tcg inventory/i }),
-    ).toBeDefined();
-    expect(screen.getByLabelText(/username/i)).toBeDefined();
-  });
-
-  it('protects the pricing route', () => {
-    renderActualApp('/pricing');
-
-    expect(
-      screen.getByRole('heading', { name: /tcg inventory/i }),
-    ).toBeDefined();
-    expect(screen.getByLabelText(/username/i)).toBeDefined();
-  });
-
-  it('protects the scan detail route', () => {
-    renderApp('/scans/fake-scan-identifying');
+  it.each([
+    '/inventory',
+    '/scans',
+    '/scans/fake-scan-identifying',
+    '/publish',
+    '/pricing',
+  ])('redirects unauthenticated users from %s to login', (path) => {
+    renderActualApp(path);
 
     expect(
       screen.getByRole('heading', { name: /tcg inventory/i }),
@@ -184,10 +71,10 @@ describe('App', () => {
   it('clears session and redirects to login on logout', async () => {
     const user = userEvent.setup();
     setAuth();
-    renderApp('/inventory');
+    renderActualApp('/inventory');
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /inventory/i }),
+      await screen.findByRole('heading', { level: 1, name: /inventory/i }),
     ).toBeDefined();
 
     await user.click(screen.getByRole('button', { name: /log out/i }));

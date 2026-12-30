@@ -947,18 +947,6 @@ describe('http client scans', () => {
     expect(json).not.toHaveBeenCalled();
   });
 
-  it('ignores the existing JSON identify response', async () => {
-    const json = vi.fn().mockResolvedValue({
-      scan_id: 'scan/1',
-      status: 'identifying',
-    });
-    fetchSpy.mockResolvedValue({ ok: true, status: 202, json });
-    const client = createHttpClient();
-
-    await expect(client.identifyScan('scan/1')).resolves.toBeUndefined();
-    expect(json).not.toHaveBeenCalled();
-  });
-
   it('surfaces identify request errors', async () => {
     fetchSpy.mockResolvedValue({
       ok: false,

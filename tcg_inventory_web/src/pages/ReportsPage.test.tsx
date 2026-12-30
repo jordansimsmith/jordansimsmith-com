@@ -158,7 +158,7 @@ describe('ReportsPage', () => {
     vi.useRealTimers();
   });
 
-  it('shouldRenderDataAsOfStamp', async () => {
+  it('shouldRenderSummaryStripAndDataAsOfStamp', async () => {
     vi.spyOn(clientModule.apiClient, 'getReport').mockResolvedValue({
       ...baseReport,
     });
@@ -167,16 +167,6 @@ describe('ReportsPage', () => {
     await act(async () => {});
 
     expect(screen.getByText(/Data as of/)).toBeDefined();
-  });
-
-  it('shouldRenderSummaryStrip', async () => {
-    vi.spyOn(clientModule.apiClient, 'getReport').mockResolvedValue({
-      ...baseReport,
-    });
-
-    renderReportsPage();
-    await act(async () => {});
-
     expect(
       screen.getByRole('region', { name: 'Inventory summary' }),
     ).toBeDefined();
