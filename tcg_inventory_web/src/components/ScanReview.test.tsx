@@ -676,7 +676,14 @@ describe('ScanReview', () => {
 
     // assert
     expect(screen.getByText('Suggestion 2 of 3')).toBeDefined();
-    expect(screen.getByText('Loading printings…')).toBeDefined();
+    const loadingIndicator = screen.getByRole('status', {
+      name: 'Loading printings',
+    });
+    expect(
+      screen
+        .getByText('Other printings')
+        .parentElement?.contains(loadingIndicator),
+    ).toBe(true);
     expect(
       screen.getByRole('button', { name: 'Confirm match' }),
     ).toHaveProperty('disabled', false);
@@ -706,6 +713,11 @@ describe('ScanReview', () => {
     expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
     await user.keyboard('k');
     expect(screen.getByText('Suggestion 2 of 3')).toBeDefined();
+    expect(loadingIndicator.isConnected).toBe(true);
+    expect(loadingIndicator.style.visibility).toBe('hidden');
+    expect(
+      screen.queryByRole('status', { name: 'Loading printings' }),
+    ).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Match confirmed' }),
     ).toBeDefined();

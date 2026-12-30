@@ -7,6 +7,7 @@ import {
   Button,
   Group,
   Image,
+  Loader,
   Paper,
   Stack,
   Text,
@@ -321,12 +322,6 @@ export function ScanReviewPanels({
         )}
       </Paper>
 
-      {loading && (
-        <Text size="sm" c="dimmed" role="status">
-          Loading printings…
-        </Text>
-      )}
-
       <div
         className={`${classes.comparison} ${imageRegions.length === 0 ? classes.comparisonWithoutRegions : ''}`}
       >
@@ -457,9 +452,17 @@ export function ScanReviewPanels({
           gap="xs"
           mb="xs"
         >
-          <Text fw={600} size="sm">
-            Other printings
-          </Text>
+          <Group gap="xs" wrap="nowrap">
+            <Text fw={600} size="sm">
+              Other printings
+            </Text>
+            <Loader
+              size="xs"
+              role="status"
+              aria-label="Loading printings"
+              style={{ visibility: loading ? 'visible' : 'hidden' }}
+            />
+          </Group>
           <Group gap="xs" wrap="nowrap">
             <ActionIcon
               variant="default"

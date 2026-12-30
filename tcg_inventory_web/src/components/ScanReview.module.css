@@ -44,12 +44,12 @@
   background: var(--mantine-color-gray-0);
 }
 
-.queueItemSelected {
+.queueItemSelected,
+.queueItem:focus-visible {
   background: var(--mantine-color-blue-0);
-  outline: 1px solid var(--mantine-color-blue-3);
+  outline: none;
 }
 
-.queueItem:focus-visible,
 .printingButton:focus-visible,
 .crop:focus-visible {
   outline: 2px solid var(--mantine-color-blue-6);

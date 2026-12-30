@@ -117,8 +117,9 @@ These patterns were checked in the seeded app at 1440 px and 390 px.
 
 - **Shared styles.** Use Mantine's system typography, white surfaces, thin gray
   borders, and muted supporting text. Primary buttons default to blue, and
-  scan review uses teal for **Confirm match**. Active navigation and selected
-  scan rows use pale blue with a blue edge. Pair state colors with text.
+  scan review uses teal for **Confirm match**. Active navigation uses pale blue
+  with a blue edge. Selected and keyboard focused scan rows use a pale blue
+  background. Pair state colors with text.
   Keep keyboard focus visible and give icon buttons accessible names.
   [Theme](src/main.tsx) · [Scan review styles](src/components/ScanReview.module.css)
 - **Shell and collections.** Use the shared page header and workspace shell.
