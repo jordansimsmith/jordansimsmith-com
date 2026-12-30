@@ -6,9 +6,11 @@ import com.jordansimsmith.secrets.Secrets;
 import com.jordansimsmith.secrets.SecretsModule;
 import dagger.Component;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 
 @Singleton
 @Component(modules = {SecretsModule.class, ObjectMapperModule.class})
+@NullMarked
 public interface AuthFactory {
   Secrets secrets();
 

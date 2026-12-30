@@ -8,6 +8,7 @@ import com.jordansimsmith.secrets.FakeSecrets;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.policybuilder.iam.IamAction;
@@ -15,6 +16,7 @@ import software.amazon.awssdk.policybuilder.iam.IamEffect;
 import software.amazon.awssdk.policybuilder.iam.IamPolicy;
 import software.amazon.awssdk.policybuilder.iam.IamResource;
 
+@NullMarked
 public class AuthHandlerTest {
   private static final String SECRET_NAME = "auth_api";
   private static final String METHOD_ARN =

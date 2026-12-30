@@ -12,12 +12,15 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.policybuilder.iam.IamEffect;
 import software.amazon.awssdk.policybuilder.iam.IamPolicy;
 import software.amazon.awssdk.policybuilder.iam.IamStatement;
 
+@NullMarked
 public class AuthHandler
     implements RequestHandler<AuthHandler.AuthorizerEvent, AuthHandler.AuthorizerResponse> {
   private static final Logger LOGGER = LoggerFactory.getLogger(AuthHandler.class);
@@ -45,7 +48,7 @@ public class AuthHandler
   }
 
   @Override
-  public AuthorizerResponse handleRequest(AuthorizerEvent event, Context context) {
+  public AuthorizerResponse handleRequest(AuthorizerEvent event, @Nullable Context context) {
     try {
       return authorize(event.headers().get("Authorization"), event.methodArn());
     } catch (RuntimeException e) {
@@ -57,7 +60,7 @@ public class AuthHandler
     }
   }
 
-  private AuthorizerResponse authorize(String authorizationHeader, String methodArn)
+  private AuthorizerResponse authorize(@Nullable String authorizationHeader, String methodArn)
       throws Exception {
     if (Strings.isNullOrEmpty(authorizationHeader)) {
       throw new RuntimeException("Unauthorized");

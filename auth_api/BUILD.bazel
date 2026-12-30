@@ -16,6 +16,7 @@ java_library(
         "//lib/secrets:lib",
         "//third_party/dagger",
         "@maven//:com_fasterxml_jackson_core_jackson_databind",
+        "@maven//:org_jspecify_jspecify",
     ],
 )
 
@@ -35,6 +36,7 @@ java_binary(
         "@maven//:com_fasterxml_jackson_core_jackson_annotations",
         "@maven//:com_fasterxml_jackson_core_jackson_databind",
         "@maven//:com_google_guava_guava",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_slf4j_slf4j_api",
         "@maven//:software_amazon_awssdk_iam_policy_builder",
     ],
@@ -52,6 +54,7 @@ java_library(
         "//lib/json:lib",
         "//lib/secrets:test-lib",
         "//third_party/dagger",
+        "@maven//:org_jspecify_jspecify",
     ],
 )
 
@@ -73,6 +76,7 @@ java_test_suite(
         "@maven//:com_amazonaws_aws_lambda_java_core",
         "@maven//:com_fasterxml_jackson_core_jackson_databind",
         "@maven//:org_assertj_assertj_core",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
         "@maven//:software_amazon_awssdk_iam_policy_builder",
     ],
