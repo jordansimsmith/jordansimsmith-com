@@ -1,8 +1,10 @@
 package com.jordansimsmith.pricetracker;
 
 import org.jsoup.nodes.Document;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public interface PriceExtractor {
   /**
    * Extract the price from a Jsoup document

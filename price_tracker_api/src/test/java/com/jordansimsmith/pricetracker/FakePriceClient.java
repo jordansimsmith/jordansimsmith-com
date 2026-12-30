@@ -3,8 +3,10 @@ package com.jordansimsmith.pricetracker;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class FakePriceClient implements PriceClient {
   private final Map<URI, Double> prices = new HashMap<>();
 

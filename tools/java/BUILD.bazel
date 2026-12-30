@@ -55,6 +55,7 @@ package_group(
         "//lib/testcontainers",
         "//lib/time",
         "//lib/ulid",
+        "//price_tracker_api",
     ],
 )
 

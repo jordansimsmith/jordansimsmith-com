@@ -8,6 +8,8 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +24,7 @@ import software.amazon.awssdk.services.sqs.model.Message;
 import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
 import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
 
+@NullMarked
 public class PriceTrackerE2ETest {
   private static final String CHEMIST_WAREHOUSE_STUB_ALIAS = "chemist-warehouse-stub";
   private static final String NZ_PROTEIN_STUB_ALIAS = "nz-protein-stub";
@@ -130,7 +133,11 @@ public class PriceTrackerE2ETest {
   }
 
   private static void sendJob(
-      SqsClient sqsClient, String queueUrl, String jobType, String productId, Instant scheduledAt) {
+      SqsClient sqsClient,
+      String queueUrl,
+      String jobType,
+      @Nullable String productId,
+      Instant scheduledAt) {
     var productIdProperty = productId == null ? "" : ",\"product_id\":\"%s\"".formatted(productId);
     sqsClient.sendMessage(
         SendMessageRequest.builder()

@@ -2,7 +2,9 @@ package com.jordansimsmith.pricetracker;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeProductsFactory implements ProductsFactory {
   private final List<Product> chemistWarehouseProducts = new ArrayList<>();
   private final List<Product> nzProteinProducts = new ArrayList<>();

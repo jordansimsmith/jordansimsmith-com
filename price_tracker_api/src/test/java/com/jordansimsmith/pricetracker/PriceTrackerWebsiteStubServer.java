@@ -5,7 +5,10 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public final class PriceTrackerWebsiteStubServer {
   record HostFixtures(double defaultPrice, Map<String, Double> overridesByRequestKey) {}
 
@@ -97,7 +100,8 @@ public final class PriceTrackerWebsiteStubServer {
           var query = exchange.getRequestURI().getRawQuery();
           var requestKey = query == null ? path : path + "?" + query;
 
-          var hostFixtures = HOST_FIXTURES.get(host);
+          var hostFixtures =
+              Objects.requireNonNull(HOST_FIXTURES.get(host), "Unknown host: " + host);
           var price =
               hostFixtures
                   .overridesByRequestKey()

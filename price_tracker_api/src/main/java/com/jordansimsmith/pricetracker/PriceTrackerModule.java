@@ -4,13 +4,16 @@ import dagger.Module;
 import dagger.Provides;
 import java.net.URI;
 import java.util.Map;
+import java.util.Objects;
 import javax.inject.Named;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 
 @Module
+@NullMarked
 public class PriceTrackerModule {
   @Provides
   @Singleton
@@ -80,13 +83,13 @@ public class PriceTrackerModule {
       @Named("vivobarefootBaseUri") URI vivobarefootBaseUri) {
     var extractors =
         Map.of(
-            chemistWarehouseBaseUri.getHost(),
+            Objects.requireNonNull(chemistWarehouseBaseUri.getHost()),
             new ChemistWarehousePriceExtractor(),
-            nzProteinBaseUri.getHost(),
+            Objects.requireNonNull(nzProteinBaseUri.getHost()),
             new NzProteinPriceExtractor(),
-            sportsfuelBaseUri.getHost(),
+            Objects.requireNonNull(sportsfuelBaseUri.getHost()),
             new SportsfuelPriceExtractor(),
-            vivobarefootBaseUri.getHost(),
+            Objects.requireNonNull(vivobarefootBaseUri.getHost()),
             new VivobarefootPriceExtractor());
 
     return new JsoupPriceClient(extractors);

@@ -6,6 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers
+@NullMarked
 public class JobsHandlerIntegrationTest {
   private JobsHandler handler;
 
@@ -50,7 +52,40 @@ public class JobsHandlerIntegrationTest {
     // act / assert
     assertThatThrownBy(() -> handler.handleRequest(event, null))
         .isInstanceOf(RuntimeException.class)
-        .hasCauseInstanceOf(IllegalArgumentException.class);
+        .hasRootCauseInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void handleRequestShouldRejectMissingRequiredJobFields() {
+    // arrange
+    var messages =
+        List.of(
+            "{\"scheduled_at\":\"2026-09-30T08:05:00Z\"}",
+            "{\"job_type\":null,\"scheduled_at\":\"2026-09-30T08:05:00Z\"}",
+            "{\"job_type\":\"send_digest\",\"scheduled_at\":null}");
+
+    // act / assert
+    for (var message : messages) {
+      assertThatThrownBy(() -> handler.handleRequest(event(message), null))
+          .isInstanceOf(RuntimeException.class)
+          .hasRootCauseInstanceOf(IllegalArgumentException.class);
+    }
+  }
+
+  @Test
+  void handleRequestShouldRejectInvalidJobFields() {
+    // arrange
+    var messages =
+        List.of(
+            "{\"job_type\":\"update_product\",\"scheduled_at\":\"2026-09-30T08:05:00Z\"}",
+            "{\"job_type\":\"send_digest\",\"scheduled_at\":\"invalid\"}");
+
+    // act / assert
+    for (var message : messages) {
+      assertThatThrownBy(() -> handler.handleRequest(event(message), null))
+          .isInstanceOf(RuntimeException.class)
+          .hasCauseInstanceOf(IllegalArgumentException.class);
+    }
   }
 
   @Test

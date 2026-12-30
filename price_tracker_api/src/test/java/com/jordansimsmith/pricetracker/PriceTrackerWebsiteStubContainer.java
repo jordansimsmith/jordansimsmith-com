@@ -1,7 +1,9 @@
 package com.jordansimsmith.pricetracker;
 
 import com.jordansimsmith.http.HttpStubContainer;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class PriceTrackerWebsiteStubContainer
     extends HttpStubContainer<PriceTrackerWebsiteStubContainer> {
 

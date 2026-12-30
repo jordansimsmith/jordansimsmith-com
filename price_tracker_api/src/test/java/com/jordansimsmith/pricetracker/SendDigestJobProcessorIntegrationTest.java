@@ -10,6 +10,7 @@ import com.jordansimsmith.time.FakeClock;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
 @Testcontainers
+@NullMarked
 public class SendDigestJobProcessorIntegrationTest {
   private FakeClock fakeClock;
   private FakeNotificationPublisher fakeNotificationPublisher;

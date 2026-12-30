@@ -7,10 +7,12 @@ import java.util.Map;
 import org.jsoup.Connection;
 import org.jsoup.HttpStatusException;
 import org.jsoup.Jsoup;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class JsoupPriceClient implements PriceClient {
   private static final Logger LOGGER = LoggerFactory.getLogger(JsoupPriceClient.class);
 
@@ -91,7 +93,11 @@ public class JsoupPriceClient implements PriceClient {
 
   @Nullable
   private PriceExtractor getExtractorForUrl(URI url) {
-    String host = url.getHost().toLowerCase();
+    var host = url.getHost();
+    if (host == null) {
+      return null;
+    }
+    host = host.toLowerCase();
 
     if (priceExtractors.containsKey(host)) {
       return priceExtractors.get(host);

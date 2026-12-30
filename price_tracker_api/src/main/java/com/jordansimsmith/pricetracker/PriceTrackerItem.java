@@ -3,10 +3,13 @@ package com.jordansimsmith.pricetracker;
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
 
 @DynamoDbBean
+@NullMarked
 public class PriceTrackerItem {
   public static final String DELIMITER = "#";
   public static final String PRODUCT_PREFIX = "PRODUCT" + DELIMITER;
@@ -20,18 +23,18 @@ public class PriceTrackerItem {
   public static final String URL = "url";
   public static final String VERSION = "version";
 
-  private String pk;
-  private String sk;
-  private Double price;
-  private Instant timestamp;
-  private String name;
-  private String url;
-  private Long version;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable Double price;
+  private @Nullable Instant timestamp;
+  private @Nullable String name;
+  private @Nullable String url;
+  private @Nullable Long version;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -41,7 +44,7 @@ public class PriceTrackerItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -50,7 +53,7 @@ public class PriceTrackerItem {
 
   @DynamoDbAttribute(PRICE)
   public Double getPrice() {
-    return price;
+    return Objects.requireNonNull(price);
   }
 
   public void setPrice(Double price) {
@@ -60,7 +63,7 @@ public class PriceTrackerItem {
   @DynamoDbAttribute(TIMESTAMP)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getTimestamp() {
-    return timestamp;
+    return Objects.requireNonNull(timestamp);
   }
 
   public void setTimestamp(Instant timestamp) {
@@ -69,7 +72,7 @@ public class PriceTrackerItem {
 
   @DynamoDbAttribute(NAME)
   public String getName() {
-    return name;
+    return Objects.requireNonNull(name);
   }
 
   public void setName(String name) {
@@ -78,7 +81,7 @@ public class PriceTrackerItem {
 
   @DynamoDbAttribute(URL)
   public String getUrl() {
-    return url;
+    return Objects.requireNonNull(url);
   }
 
   public void setUrl(String url) {
@@ -87,11 +90,11 @@ public class PriceTrackerItem {
 
   @DynamoDbVersionAttribute
   @DynamoDbAttribute(VERSION)
-  public Long getVersion() {
+  public @Nullable Long getVersion() {
     return version;
   }
 
-  public void setVersion(Long version) {
+  public void setVersion(@Nullable Long version) {
     this.version = version;
   }
 
@@ -123,7 +126,7 @@ public class PriceTrackerItem {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     if (o == null || getClass() != o.getClass()) return false;
     PriceTrackerItem priceTrackerItem = (PriceTrackerItem) o;
     return Objects.equals(pk, priceTrackerItem.pk)

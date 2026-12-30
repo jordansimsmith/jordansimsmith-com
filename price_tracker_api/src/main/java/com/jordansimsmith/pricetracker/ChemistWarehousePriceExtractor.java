@@ -1,10 +1,12 @@
 package com.jordansimsmith.pricetracker;
 
 import org.jsoup.nodes.Document;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class ChemistWarehousePriceExtractor implements PriceExtractor {
   private static final Logger LOGGER =
       LoggerFactory.getLogger(ChemistWarehousePriceExtractor.class);

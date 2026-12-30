@@ -6,6 +6,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.StringJoiner;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
@@ -14,6 +16,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.GetItemEnhancedRequest;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 
+@NullMarked
 public class SendDigestJobProcessor {
   private static final Logger LOGGER = LoggerFactory.getLogger(SendDigestJobProcessor.class);
   public static final String TOPIC = "price_tracker_api_price_updates";
@@ -94,7 +97,7 @@ public class SendDigestJobProcessor {
     digestCheckpointTable.putItem(DigestCheckpointItem.create(cutoff));
   }
 
-  private PriceTrackerItem findLatest(ProductsFactory.Product product, Instant cutoff) {
+  private @Nullable PriceTrackerItem findLatest(ProductsFactory.Product product, Instant cutoff) {
     var key =
         Key.builder()
             .partitionValue(PriceTrackerItem.formatPk(product.url().toString()))

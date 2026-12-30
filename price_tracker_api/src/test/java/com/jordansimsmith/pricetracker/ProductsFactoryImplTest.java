@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class ProductsFactoryImplTest {
   @Test
   void findProductsShouldBuildUrlsFromConfiguredChemistWarehouseBaseUrl() {
@@ -67,7 +69,7 @@ public class ProductsFactoryImplTest {
     // act
     var sportsfuelProducts =
         productsFactory.findProducts().stream()
-            .filter(product -> product.url().getHost().equals("sportsfuel.example"))
+            .filter(product -> "sportsfuel.example".equals(product.url().getHost()))
             .toList();
 
     // assert
@@ -92,7 +94,7 @@ public class ProductsFactoryImplTest {
     // act
     var vivobarefootProducts =
         productsFactory.findProducts().stream()
-            .filter(product -> product.url().getHost().equals("vivobarefoot.example"))
+            .filter(product -> "vivobarefoot.example".equals(product.url().getHost()))
             .toList();
 
     // assert

@@ -6,9 +6,12 @@ import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.annotations.VisibleForTesting;
 import java.time.Instant;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class JobsHandler implements RequestHandler<SQSEvent, Void> {
   private static final Logger LOGGER = LoggerFactory.getLogger(JobsHandler.class);
 
@@ -39,7 +42,7 @@ public class JobsHandler implements RequestHandler<SQSEvent, Void> {
   }
 
   @Override
-  public Void handleRequest(SQSEvent event, Context context) {
+  public @Nullable Void handleRequest(SQSEvent event, @Nullable Context context) {
     try {
       doHandleRequest(event);
       return null;
@@ -65,11 +68,12 @@ public class JobsHandler implements RequestHandler<SQSEvent, Void> {
   }
 
   private Instant parseScheduledAt(JobMessage message) {
-    if (message.scheduledAt() == null || message.scheduledAt().isBlank()) {
+    var scheduledAt = message.scheduledAt();
+    if (scheduledAt.isBlank()) {
       throw new IllegalArgumentException("job message is missing scheduled_at");
     }
     try {
-      return Instant.parse(message.scheduledAt());
+      return Instant.parse(scheduledAt);
     } catch (RuntimeException e) {
       throw new IllegalArgumentException("invalid scheduled_at: " + message.scheduledAt(), e);
     }

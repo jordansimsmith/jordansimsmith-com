@@ -3,7 +3,9 @@ package com.jordansimsmith.pricetracker;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class ProductsFactoryImpl implements ProductsFactory {
   private record CatalogProduct(String id, String pathAndQuery, String name) {}
 

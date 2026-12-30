@@ -2,6 +2,9 @@ package com.jordansimsmith.pricetracker;
 
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
@@ -9,18 +12,19 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class DigestCheckpointItem {
   public static final String PK_VALUE = "DIGEST#PRICE_DECREASES";
   public static final String SK_VALUE = "CHECKPOINT";
 
-  private String pk;
-  private String sk;
-  private Instant processedThrough;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable Instant processedThrough;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("pk")
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -30,7 +34,7 @@ public class DigestCheckpointItem {
   @DynamoDbSortKey
   @DynamoDbAttribute("sk")
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -40,7 +44,7 @@ public class DigestCheckpointItem {
   @DynamoDbAttribute("processed_through")
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getProcessedThrough() {
-    return processedThrough;
+    return Objects.requireNonNull(processedThrough);
   }
 
   public void setProcessedThrough(Instant processedThrough) {

@@ -1,8 +1,10 @@
 package com.jordansimsmith.pricetracker;
 
 import java.net.URI;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public interface PriceClient {
   /**
    * Get the price for a product at the given URL

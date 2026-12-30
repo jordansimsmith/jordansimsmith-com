@@ -3,8 +3,10 @@ package com.jordansimsmith.pricetracker;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.jsoup.Jsoup;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class PriceExtractorTest {
 
   @Test
