@@ -5,7 +5,9 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public final class OpenAiStubServer {
   private OpenAiStubServer() {}
 
@@ -42,7 +44,7 @@ public final class OpenAiStubServer {
         "/",
         exchange -> {
           var path = exchange.getRequestURI().getPath();
-          if (path.equals("/v1/chat/completions")) {
+          if ("/v1/chat/completions".equals(path)) {
             respond(exchange, 200, "application/json; charset=utf-8", completionBody);
             return;
           }

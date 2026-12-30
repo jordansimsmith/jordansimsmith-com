@@ -5,7 +5,9 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeLlmClient implements LlmClient {
   private final Queue<LlmResponse> responses = new ArrayDeque<>();
   private final List<LlmRequest> requests = new ArrayList<>();

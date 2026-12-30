@@ -13,8 +13,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Locale;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class OpenAiLlmClient implements LlmClient {
   private final URI baseUri;
   private final ObjectMapper objectMapper;
@@ -49,18 +51,19 @@ public class OpenAiLlmClient implements LlmClient {
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record ChatCompletionResponse(
-      @JsonProperty("choices") List<Choice> choices, @JsonProperty("usage") Usage usage) {}
+      @Nullable @JsonProperty("choices") List<@Nullable Choice> choices,
+      @Nullable @JsonProperty("usage") Usage usage) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  private record Choice(@JsonProperty("message") Message message) {}
+  private record Choice(@Nullable @JsonProperty("message") Message message) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  private record Message(@JsonProperty("content") String content) {}
+  private record Message(@Nullable @JsonProperty("content") String content) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record Usage(
-      @JsonProperty("prompt_tokens") long promptTokens,
-      @JsonProperty("completion_tokens") long completionTokens) {}
+      @Nullable @JsonProperty("prompt_tokens") Long promptTokens,
+      @Nullable @JsonProperty("completion_tokens") Long completionTokens) {}
 
   @Override
   public LlmResponse complete(LlmRequest request) {
@@ -108,10 +111,20 @@ public class OpenAiLlmClient implements LlmClient {
               + httpResponse.body());
     }
 
-    var completion = objectMapper.readValue(httpResponse.body(), ChatCompletionResponse.class);
-    Verify.verify(!completion.choices().isEmpty(), "expected at least 1 choice in response");
-    var content = completion.choices().get(0).message().content();
-    var usage = completion.usage();
-    return new LlmResponse(content, usage.promptTokens(), usage.completionTokens());
+    var completion =
+        Verify.verifyNotNull(
+            objectMapper.readValue(httpResponse.body(), ChatCompletionResponse.class),
+            "missing response");
+    var choices = Verify.verifyNotNull(completion.choices(), "missing choices in response");
+    Verify.verify(!choices.isEmpty(), "expected at least 1 choice in response");
+    var choice = Verify.verifyNotNull(choices.get(0), "missing choice in response");
+    var message = Verify.verifyNotNull(choice.message(), "missing message in response");
+    var content = Verify.verifyNotNull(message.content(), "missing content in response");
+    var usage = Verify.verifyNotNull(completion.usage(), "missing usage in response");
+    var inputTokens =
+        Verify.verifyNotNull(usage.promptTokens(), "missing prompt tokens in response");
+    var outputTokens =
+        Verify.verifyNotNull(usage.completionTokens(), "missing completion tokens in response");
+    return new LlmResponse(content, inputTokens, outputTokens);
   }
 }

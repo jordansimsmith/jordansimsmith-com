@@ -20,12 +20,14 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.Flow;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 
+@NullMarked
 public class OpenAiLlmClientTest {
   private static final String COMPLETION_RESPONSE =
       """
@@ -133,6 +135,33 @@ public class OpenAiLlmClientTest {
     var body = objectMapper.readTree(requestBody(captor.getValue()));
     assertThat(body.has("reasoning_effort")).isFalse();
     assertThat(body.has("response_format")).isFalse();
+  }
+
+  @Test
+  void completeShouldRejectMissingRequiredResponseData() throws IOException, InterruptedException {
+    // arrange
+    var responses =
+        List.of(
+            "null",
+            "{}",
+            "{\"choices\": []}",
+            "{\"choices\": [null]}",
+            "{\"choices\": [{}]}",
+            "{\"choices\": [{\"message\": {}}]}",
+            "{\"choices\": [{\"message\": {\"content\": \"ok\"}}]}",
+            "{\"choices\": [{\"message\": {\"content\": \"ok\"}}], \"usage\": {}}",
+            "{\"choices\": [{\"message\": {\"content\": \"ok\"}}], \"usage\": {\"prompt_tokens\":"
+                + " 1}}");
+    var request = new LlmRequest("gpt-5.4-mini", null, false, List.of(LlmMessage.user("hello")));
+
+    for (var body : responses) {
+      var mockResponse = createMockResponse(200, body);
+      when(httpClient.send(any(HttpRequest.class), eq(HttpResponse.BodyHandlers.ofString())))
+          .thenReturn(mockResponse);
+
+      // act & assert
+      assertThatThrownBy(() -> client.complete(request)).isInstanceOf(RuntimeException.class);
+    }
   }
 
   @Test

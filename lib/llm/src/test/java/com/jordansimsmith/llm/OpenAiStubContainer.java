@@ -1,7 +1,9 @@
 package com.jordansimsmith.llm;
 
 import com.jordansimsmith.http.HttpStubContainer;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class OpenAiStubContainer extends HttpStubContainer<OpenAiStubContainer> {
   public OpenAiStubContainer() {
     super(

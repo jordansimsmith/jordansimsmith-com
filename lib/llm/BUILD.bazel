@@ -22,6 +22,7 @@ java_binary(
     testonly = True,
     srcs = ["src/test/java/com/jordansimsmith/llm/OpenAiStubServer.java"],
     create_executable = False,
+    deps = ["@maven//:org_jspecify_jspecify"],
 )
 
 stub_server_image(
@@ -50,6 +51,7 @@ java_library(
         ":lib",
         "//lib/http:test-lib",
         "@maven//:com_google_guava_guava",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_testcontainers_testcontainers",
     ],
 )
@@ -66,6 +68,7 @@ java_test_suite(
         "//lib/secrets:test-lib",
         "@maven//:com_fasterxml_jackson_core_jackson_databind",
         "@maven//:org_assertj_assertj_core",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
         "@maven//:org_mockito_mockito_core",
     ],

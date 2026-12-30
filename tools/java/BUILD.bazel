@@ -41,6 +41,7 @@ package_group(
     name = "null-marked-packages",
     packages = [
         "//lib/json",
+        "//lib/llm",
         "//lib/localstack",
         "//lib/notifications",
         "//lib/prompts",

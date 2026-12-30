@@ -1,5 +1,8 @@
 package com.jordansimsmith.llm;
 
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
 public record LlmMessage(Role role, String content) {
   public enum Role {
     SYSTEM,
