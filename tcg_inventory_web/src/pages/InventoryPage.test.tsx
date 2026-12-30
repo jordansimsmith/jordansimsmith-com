@@ -8,7 +8,13 @@ import {
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
-import { MemoryRouter, Routes, Route, useParams } from 'react-router-dom';
+import {
+  MemoryRouter,
+  Routes,
+  Route,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { InventoryPage } from './InventoryPage';
 import { GamesProvider } from '../GamesProvider';
@@ -107,15 +113,21 @@ const skuFixtures: Sku[] = [
 
 function SkuDetailStub() {
   const { skuId } = useParams<{ skuId: string }>();
-  return <div>SKU detail {skuId}</div>;
+  const navigate = useNavigate();
+  return (
+    <div>
+      SKU detail {skuId}
+      <button onClick={() => navigate(-1)}>Back</button>
+    </div>
+  );
 }
 
-function renderInventoryPage(games?: Game[]) {
+function renderInventoryPage(games?: Game[], initialEntry = '/inventory') {
   return render(
     <MantineProvider>
       <Notifications />
       <GamesProvider initialGames={games ?? REGISTERED_GAMES}>
-        <MemoryRouter initialEntries={['/inventory']}>
+        <MemoryRouter initialEntries={[initialEntry]}>
           <Routes>
             <Route path="/inventory" element={<InventoryPage />} />
             <Route path="/inventory/:skuId" element={<SkuDetailStub />} />
@@ -276,6 +288,40 @@ describe('InventoryPage', () => {
         screen.getByText(`SKU detail ${skuFixtures[2].sku_id}`),
       ).toBeDefined();
     });
+  });
+
+  it('restores the game and search from the URL after returning from a card', async () => {
+    const user = userEvent.setup();
+    renderInventoryPage();
+    await user.click(await screen.findByRole('tab', { name: 'Pokémon (EN)' }));
+    const search = screen.getByLabelText('Search Pokémon (EN) inventory');
+    await user.type(search, 'Abo');
+    await screen.findByText('Abomasnow');
+    await user.click(screen.getByText('Abomasnow'));
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(
+      screen
+        .getByRole('tab', { name: 'Pokémon (EN)' })
+        .getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(
+      screen.getByLabelText('Search Pokémon (EN) inventory'),
+    ).toHaveProperty('value', 'Abo');
+    await screen.findByText('Abomasnow');
+    expect(clientModule.apiClient.findSkus).toHaveBeenLastCalledWith({
+      game: 'pokemon',
+      search: 'Abo',
+    });
+  });
+
+  it('loads a game and search from a URL', async () => {
+    renderInventoryPage(undefined, '/inventory?game=mtg&search=sol');
+    expect(await screen.findByText('Sol Ring')).toBeDefined();
+    expect(screen.queryByText('Lightning Bolt')).toBeNull();
+    expect(
+      screen.getByLabelText('Search Magic: The Gathering inventory'),
+    ).toHaveProperty('value', 'sol');
   });
 
   it('shows an empty state when no SKUs match', async () => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Group, Stack, Tabs, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AppShellLayout } from '../layouts/AppShellLayout';
 import {
   CollectionLoadingState,
@@ -17,15 +17,18 @@ import { useGames } from '../GamesProvider';
 function InventoryGameSection({
   game,
   active,
+  search,
+  onSearchChange,
 }: {
   game: Game;
   active: boolean;
+  search: string;
+  onSearchChange: (search: string) => void;
 }) {
   const navigate = useNavigate();
   const [skus, setSkus] = useState<Sku[]>([]);
   const [nextContinuation, setNextContinuation] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,7 +144,7 @@ function InventoryGameSection({
         <TextInput
           ref={searchInputRef}
           value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
+          onChange={(event) => onSearchChange(event.currentTarget.value)}
           label={`Search ${game.display_name} inventory`}
           placeholder="Card name, / to focus"
           maw={400}
@@ -184,7 +187,22 @@ function InventoryGameSection({
 
 export function InventoryPage() {
   const { games } = useGames();
-  const [activeGame, setActiveGame] = useState<GameId>(games[0].id);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedGame = searchParams.get('game');
+  const activeGame =
+    games.find((game) => game.id === selectedGame)?.id ?? games[0].id;
+  const search = searchParams.get('search') ?? '';
+
+  const updateParams = (game: GameId, query: string) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('game', game);
+    if (query) {
+      params.set('search', query);
+    } else {
+      params.delete('search');
+    }
+    setSearchParams(params, { replace: true });
+  };
 
   return (
     <AppShellLayout>
@@ -197,7 +215,7 @@ export function InventoryPage() {
           value={activeGame}
           onChange={(value) => {
             if (value) {
-              setActiveGame(value as GameId);
+              updateParams(value as GameId, '');
             }
           }}
         >
@@ -210,10 +228,14 @@ export function InventoryPage() {
           </Tabs.List>
           {games.map((game) => (
             <Tabs.Panel key={game.id} value={game.id} pt="sm">
-              <InventoryGameSection
-                game={game}
-                active={activeGame === game.id}
-              />
+              {activeGame === game.id && (
+                <InventoryGameSection
+                  game={game}
+                  active
+                  search={search}
+                  onSearchChange={(query) => updateParams(game.id, query)}
+                />
+              )}
             </Tabs.Panel>
           ))}
         </Tabs>
