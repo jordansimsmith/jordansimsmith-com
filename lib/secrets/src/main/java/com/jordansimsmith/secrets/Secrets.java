@@ -1,5 +1,8 @@
 package com.jordansimsmith.secrets;
 
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
 public interface Secrets {
   String get(String name);
 

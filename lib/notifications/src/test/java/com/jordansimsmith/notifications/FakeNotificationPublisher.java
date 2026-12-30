@@ -3,10 +3,13 @@ package com.jordansimsmith.notifications;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class FakeNotificationPublisher implements NotificationPublisher {
   private final Multimap<String, Notification> notifications = ArrayListMultimap.create();
-  private RuntimeException failure;
+  private @Nullable RuntimeException failure;
 
   public record Notification(String subject, String message) {}
 

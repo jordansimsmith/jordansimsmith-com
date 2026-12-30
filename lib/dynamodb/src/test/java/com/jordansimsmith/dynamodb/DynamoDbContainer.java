@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import com.jordansimsmith.testcontainers.LoadedImage;
 import java.io.IOException;
 import java.net.URI;
+import java.util.Objects;
 import java.util.Properties;
 import org.testcontainers.containers.GenericContainer;
 
@@ -25,7 +26,7 @@ public class DynamoDbContainer extends GenericContainer<DynamoDbContainer> {
       Preconditions.checkNotNull(input);
       var properties = new Properties();
       properties.load(input);
-      return properties.getProperty(key);
+      return Objects.requireNonNull(properties.getProperty(key), "missing property: " + key);
     } catch (IOException e) {
       throw new RuntimeException(e);
     }

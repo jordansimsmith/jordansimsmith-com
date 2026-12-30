@@ -1,9 +1,11 @@
 package com.jordansimsmith.queue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
 
+@NullMarked
 public class SqsQueueClient<T> implements QueueClient<T> {
   private final SqsClient sqsClient;
   private final ObjectMapper objectMapper;

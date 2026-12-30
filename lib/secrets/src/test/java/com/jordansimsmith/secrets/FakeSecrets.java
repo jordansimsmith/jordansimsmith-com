@@ -3,7 +3,9 @@ package com.jordansimsmith.secrets;
 import com.google.common.base.Preconditions;
 import java.util.HashMap;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeSecrets implements Secrets {
   private final Map<String, String> secrets;
 

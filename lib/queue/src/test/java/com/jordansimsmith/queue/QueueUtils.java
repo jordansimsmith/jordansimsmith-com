@@ -1,8 +1,10 @@
 package com.jordansimsmith.queue;
 
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
 
+@NullMarked
 public class QueueUtils {
   public static void reset(SqsClient sqsClient) {
     var queueUrls = sqsClient.listQueues().queueUrls();

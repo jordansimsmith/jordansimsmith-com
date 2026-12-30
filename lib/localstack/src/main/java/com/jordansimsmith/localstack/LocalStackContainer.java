@@ -6,8 +6,10 @@ import com.jordansimsmith.testcontainers.LoadedImage;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.Properties;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.NullMarked;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.testcontainers.DockerClientFactory;
@@ -17,6 +19,7 @@ import org.testcontainers.containers.output.Slf4jLogConsumer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
 
+@NullMarked
 public abstract class LocalStackContainer<T extends LocalStackContainer<T>>
     extends GenericContainer<T> {
   private static final Logger LOGGER = LoggerFactory.getLogger(LocalStackContainer.class);
@@ -83,7 +86,7 @@ public abstract class LocalStackContainer<T extends LocalStackContainer<T>>
   }
 
   private String internalMarkerLabels() {
-    return getContainerInfo().getConfig().getLabels().entrySet().stream()
+    return Objects.requireNonNull(getContainerInfo().getConfig().getLabels()).entrySet().stream()
         .filter(entry -> entry.getKey().startsWith(DockerClientFactory.TESTCONTAINERS_LABEL))
         .filter(
             entry ->
@@ -103,12 +106,11 @@ public abstract class LocalStackContainer<T extends LocalStackContainer<T>>
   }
 
   protected static String getProperty(String propertyFileName, String key) {
-    try (var input =
-        LocalStackContainer.class.getClassLoader().getResourceAsStream(propertyFileName)) {
+    try (var input = LocalStackContainer.class.getResourceAsStream("/" + propertyFileName)) {
       Preconditions.checkNotNull(input);
       var properties = new Properties();
       properties.load(input);
-      return properties.getProperty(key);
+      return Objects.requireNonNull(properties.getProperty(key), "missing property: " + key);
     } catch (IOException e) {
       throw new RuntimeException(e);
     }

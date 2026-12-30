@@ -5,6 +5,7 @@ import com.jordansimsmith.testcontainers.LoadedImage;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.Properties;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
@@ -59,7 +60,7 @@ public abstract class HttpStubContainer<T extends HttpStubContainer<T>>
       Preconditions.checkNotNull(input);
       var properties = new Properties();
       properties.load(input);
-      return properties.getProperty(key);
+      return Objects.requireNonNull(properties.getProperty(key), "missing property: " + key);
     } catch (IOException e) {
       throw new RuntimeException(e);
     }

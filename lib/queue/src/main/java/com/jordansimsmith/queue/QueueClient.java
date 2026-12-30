@@ -1,5 +1,8 @@
 package com.jordansimsmith.queue;
 
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
 public interface QueueClient<T> {
   void send(T message);
 

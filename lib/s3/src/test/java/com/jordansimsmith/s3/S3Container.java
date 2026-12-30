@@ -4,10 +4,13 @@ import com.google.common.base.Preconditions;
 import com.jordansimsmith.testcontainers.LoadedImage;
 import java.io.IOException;
 import java.net.URI;
+import java.util.Objects;
 import java.util.Properties;
+import org.jspecify.annotations.NullMarked;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 
+@NullMarked
 public class S3Container extends GenericContainer<S3Container> {
   private static final int S3_PORT = 4566;
   static final String ACCESS_KEY = "test";
@@ -29,11 +32,11 @@ public class S3Container extends GenericContainer<S3Container> {
   }
 
   private static String getProperty(String propertyFileName, String key) {
-    try (var input = S3Container.class.getClassLoader().getResourceAsStream(propertyFileName)) {
+    try (var input = S3Container.class.getResourceAsStream("/" + propertyFileName)) {
       Preconditions.checkNotNull(input);
       var properties = new Properties();
       properties.load(input);
-      return properties.getProperty(key);
+      return Objects.requireNonNull(properties.getProperty(key), "missing property: " + key);
     } catch (IOException e) {
       throw new RuntimeException(e);
     }

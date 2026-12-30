@@ -2,9 +2,13 @@ package com.jordansimsmith.queue;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class FakeQueueClient<T> implements QueueClient<T> {
-  public record SentMessage<T>(T message, String messageGroupId, String messageDeduplicationId) {}
+  public record SentMessage<T>(
+      T message, @Nullable String messageGroupId, @Nullable String messageDeduplicationId) {}
 
   private final List<SentMessage<T>> sends = new ArrayList<>();
 

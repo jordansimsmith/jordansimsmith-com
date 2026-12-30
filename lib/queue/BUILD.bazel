@@ -8,6 +8,7 @@ java_library(
     ],
     deps = [
         "@maven//:com_fasterxml_jackson_core_jackson_databind",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:software_amazon_awssdk_sqs",
     ],
 )
@@ -21,6 +22,7 @@ java_library(
     ],
     deps = [
         ":lib",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:software_amazon_awssdk_sqs",
     ],
 )

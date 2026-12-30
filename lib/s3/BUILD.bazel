@@ -8,6 +8,7 @@ java_library(
     ],
     deps = [
         "//third_party/dagger",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:software_amazon_awssdk_aws_crt_client",
         "@maven//:software_amazon_awssdk_regions",
         "@maven//:software_amazon_awssdk_s3",
@@ -26,6 +27,7 @@ java_library(
         "//lib/testcontainers:test-lib",
         "//third_party/dagger",
         "@maven//:com_google_guava_guava",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_testcontainers_testcontainers",
         "@maven//:software_amazon_awssdk_auth",
         "@maven//:software_amazon_awssdk_regions",

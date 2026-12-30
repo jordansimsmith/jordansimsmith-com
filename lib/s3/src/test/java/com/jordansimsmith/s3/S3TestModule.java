@@ -5,6 +5,7 @@ import dagger.Provides;
 import java.net.URI;
 import javax.inject.Named;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
@@ -13,6 +14,7 @@ import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 @Module
+@NullMarked
 public class S3TestModule {
   private static final StaticCredentialsProvider CREDENTIALS =
       StaticCredentialsProvider.create(

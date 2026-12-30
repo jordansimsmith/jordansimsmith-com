@@ -1,10 +1,12 @@
 package com.jordansimsmith.notifications;
 
 import com.google.common.collect.Iterables;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.services.sns.SnsClient;
 import software.amazon.awssdk.services.sns.model.ListTopicsRequest;
 import software.amazon.awssdk.services.sns.model.PublishRequest;
 
+@NullMarked
 public class SnsNotificationPublisher implements NotificationPublisher {
   private final SnsClient snsClient;
 

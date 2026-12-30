@@ -1,14 +1,12 @@
 package com.jordansimsmith.testcontainers;
 
-import com.google.common.base.Preconditions;
 import java.io.IOException;
+import org.jspecify.annotations.NullMarked;
 import org.testcontainers.utility.DockerImageName;
 
+@NullMarked
 public class LoadedImage {
   public static DockerImageName loadImage(String image, String loader) {
-    Preconditions.checkNotNull(image);
-    Preconditions.checkNotNull(loader);
-
     try {
       var builder = new ProcessBuilder(loader);
       builder.redirectErrorStream(true);
