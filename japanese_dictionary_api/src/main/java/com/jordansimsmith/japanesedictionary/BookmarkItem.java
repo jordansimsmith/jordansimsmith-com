@@ -3,6 +3,8 @@ package com.jordansimsmith.japanesedictionary;
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
@@ -10,6 +12,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class BookmarkItem {
   public static final String DELIMITER = "#";
   public static final String USER_PREFIX = "USER" + DELIMITER;
@@ -21,16 +24,16 @@ public class BookmarkItem {
   public static final String SEQUENCE = "sequence";
   public static final String CREATED_AT = "created_at";
 
-  private String pk;
-  private String sk;
-  private String user;
-  private Long sequence;
-  private Instant createdAt;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String user;
+  private @Nullable Long sequence;
+  private @Nullable Instant createdAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -40,7 +43,7 @@ public class BookmarkItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -49,7 +52,7 @@ public class BookmarkItem {
 
   @DynamoDbAttribute(USER)
   public String getUser() {
-    return user;
+    return Objects.requireNonNull(user);
   }
 
   public void setUser(String user) {
@@ -58,7 +61,7 @@ public class BookmarkItem {
 
   @DynamoDbAttribute(SEQUENCE)
   public Long getSequence() {
-    return sequence;
+    return Objects.requireNonNull(sequence);
   }
 
   public void setSequence(Long sequence) {
@@ -68,7 +71,7 @@ public class BookmarkItem {
   @DynamoDbAttribute(CREATED_AT)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getCreatedAt() {
-    return createdAt;
+    return Objects.requireNonNull(createdAt);
   }
 
   public void setCreatedAt(Instant createdAt) {
@@ -76,7 +79,7 @@ public class BookmarkItem {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     if (this == o) return true;
     if (o == null || getClass() != o.getClass()) return false;
     BookmarkItem that = (BookmarkItem) o;

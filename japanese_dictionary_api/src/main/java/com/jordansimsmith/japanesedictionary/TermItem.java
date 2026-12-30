@@ -1,6 +1,7 @@
 package com.jordansimsmith.japanesedictionary;
 
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
@@ -10,6 +11,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class TermItem {
   public static final String DELIMITER = "#";
   public static final String TERM_PREFIX = "TERM" + DELIMITER;
@@ -38,26 +40,26 @@ public class TermItem {
   public static final String PITCH = "pitch";
   public static final String GLOSSARY_RAW = "glossary_raw";
 
-  private String pk;
-  private String sk;
-  private String gsi1pk;
-  private String gsi1sk;
-  private String gsi2pk;
-  private String gsi2sk;
-  private String gsi3pk;
-  private String gsi3sk;
-  private Long sequence;
-  private String expression;
-  private String reading;
-  private String readingRomaji;
-  @Nullable private Integer frequencyRank;
-  @Nullable private Integer pitch;
-  private String glossaryRaw;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String gsi1pk;
+  private @Nullable String gsi1sk;
+  private @Nullable String gsi2pk;
+  private @Nullable String gsi2sk;
+  private @Nullable String gsi3pk;
+  private @Nullable String gsi3sk;
+  private @Nullable Long sequence;
+  private @Nullable String expression;
+  private @Nullable String reading;
+  private @Nullable String readingRomaji;
+  private @Nullable Integer frequencyRank;
+  private @Nullable Integer pitch;
+  private @Nullable String glossaryRaw;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -67,7 +69,7 @@ public class TermItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -76,7 +78,7 @@ public class TermItem {
 
   @DynamoDbSecondaryPartitionKey(indexNames = GSI1_NAME)
   @DynamoDbAttribute(GSI1PK)
-  public String getGsi1pk() {
+  public @Nullable String getGsi1pk() {
     return gsi1pk;
   }
 
@@ -86,7 +88,7 @@ public class TermItem {
 
   @DynamoDbSecondarySortKey(indexNames = GSI1_NAME)
   @DynamoDbAttribute(GSI1SK)
-  public String getGsi1sk() {
+  public @Nullable String getGsi1sk() {
     return gsi1sk;
   }
 
@@ -96,7 +98,7 @@ public class TermItem {
 
   @DynamoDbSecondaryPartitionKey(indexNames = GSI2_NAME)
   @DynamoDbAttribute(GSI2PK)
-  public String getGsi2pk() {
+  public @Nullable String getGsi2pk() {
     return gsi2pk;
   }
 
@@ -106,7 +108,7 @@ public class TermItem {
 
   @DynamoDbSecondarySortKey(indexNames = GSI2_NAME)
   @DynamoDbAttribute(GSI2SK)
-  public String getGsi2sk() {
+  public @Nullable String getGsi2sk() {
     return gsi2sk;
   }
 
@@ -116,7 +118,7 @@ public class TermItem {
 
   @DynamoDbSecondaryPartitionKey(indexNames = GSI3_NAME)
   @DynamoDbAttribute(GSI3PK)
-  public String getGsi3pk() {
+  public @Nullable String getGsi3pk() {
     return gsi3pk;
   }
 
@@ -126,7 +128,7 @@ public class TermItem {
 
   @DynamoDbSecondarySortKey(indexNames = GSI3_NAME)
   @DynamoDbAttribute(GSI3SK)
-  public String getGsi3sk() {
+  public @Nullable String getGsi3sk() {
     return gsi3sk;
   }
 
@@ -136,7 +138,7 @@ public class TermItem {
 
   @DynamoDbAttribute(SEQUENCE)
   public Long getSequence() {
-    return sequence;
+    return Objects.requireNonNull(sequence);
   }
 
   public void setSequence(Long sequence) {
@@ -144,7 +146,7 @@ public class TermItem {
   }
 
   @DynamoDbAttribute(EXPRESSION)
-  public String getExpression() {
+  public @Nullable String getExpression() {
     return expression;
   }
 
@@ -153,7 +155,7 @@ public class TermItem {
   }
 
   @DynamoDbAttribute(READING)
-  public String getReading() {
+  public @Nullable String getReading() {
     return reading;
   }
 
@@ -162,7 +164,7 @@ public class TermItem {
   }
 
   @DynamoDbAttribute(READING_ROMAJI)
-  public String getReadingRomaji() {
+  public @Nullable String getReadingRomaji() {
     return readingRomaji;
   }
 
@@ -191,7 +193,7 @@ public class TermItem {
   }
 
   @DynamoDbAttribute(GLOSSARY_RAW)
-  public String getGlossaryRaw() {
+  public @Nullable String getGlossaryRaw() {
     return glossaryRaw;
   }
 
@@ -200,7 +202,7 @@ public class TermItem {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     if (this == o) return true;
     if (o == null || getClass() != o.getClass()) return false;
     TermItem that = (TermItem) o;

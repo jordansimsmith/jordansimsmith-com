@@ -11,6 +11,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +22,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 
 @Testcontainers
+@NullMarked
 public class FindBookmarksHandlerIntegrationTest {
   private ObjectMapper objectMapper;
   private DynamoDbTable<BookmarkItem> bookmarkTable;
@@ -169,7 +173,7 @@ public class FindBookmarksHandlerIntegrationTest {
     assertThat(bookmark.readingRomaji()).isEqualTo("shinbashi");
     assertThat(bookmark.frequencyRank()).isEqualTo(18472);
     assertThat(bookmark.pitch()).isEqualTo(0);
-    assertThat(bookmark.glossaryRaw().get("tag").asText()).isEqualTo("div");
+    assertThat(Objects.requireNonNull(bookmark.glossaryRaw()).get("tag").asText()).isEqualTo("div");
     assertThat(bookmark.glossaryRaw().get("content").asText()).isEqualTo("Shinbashi");
   }
 
@@ -222,11 +226,11 @@ public class FindBookmarksHandlerIntegrationTest {
     return objectMapper.readValue(body, FindBookmarksHandler.FindBookmarksResponse.class);
   }
 
-  private static boolean isJsonNull(JsonNode node) {
+  private static boolean isJsonNull(@Nullable JsonNode node) {
     return node == null || node.isNull();
   }
 
-  private static APIGatewayV2HTTPEvent buildEvent(String user, String include) {
+  private static APIGatewayV2HTTPEvent buildEvent(String user, @Nullable String include) {
     var authHeader =
         "Basic "
             + Base64.getEncoder()

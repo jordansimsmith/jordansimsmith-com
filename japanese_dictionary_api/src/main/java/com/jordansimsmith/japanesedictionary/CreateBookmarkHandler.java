@@ -9,10 +9,13 @@ import com.google.common.annotations.VisibleForTesting;
 import com.jordansimsmith.http.HttpResponseFactory;
 import com.jordansimsmith.http.RequestContextFactory;
 import com.jordansimsmith.time.Clock;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 
+@NullMarked
 public class CreateBookmarkHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -43,7 +46,8 @@ public class CreateBookmarkHandler
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+  public APIGatewayV2HTTPResponse handleRequest(
+      APIGatewayV2HTTPEvent event, @Nullable Context context) {
     try {
       return doHandleRequest(event);
     } catch (Exception e) {
@@ -56,6 +60,10 @@ public class CreateBookmarkHandler
     var user = requestContextFactory.createCtx(event).user();
 
     var raw = event.getPathParameters() == null ? null : event.getPathParameters().get("sequence");
+    if (raw == null) {
+      return httpResponseFactory.badRequest(
+          new ErrorResponse("sequence must be a positive integer"));
+    }
     long sequence;
     try {
       sequence = Long.parseLong(raw);

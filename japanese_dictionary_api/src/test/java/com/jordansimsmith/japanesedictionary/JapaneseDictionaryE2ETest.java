@@ -11,12 +11,15 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers
+@NullMarked
 public class JapaneseDictionaryE2ETest {
 
   @Container
@@ -228,7 +231,7 @@ public class JapaneseDictionaryE2ETest {
     assertThat(bookmark.readingRomaji()).isEqualTo("shinbashi");
     assertThat(bookmark.frequencyRank()).isEqualTo(18472);
     assertThat(bookmark.pitch()).isEqualTo(0);
-    assertThat(bookmark.glossaryRaw().get("tag").asText()).isEqualTo("div");
+    assertThat(Objects.requireNonNull(bookmark.glossaryRaw()).get("tag").asText()).isEqualTo("div");
   }
 
   @Test

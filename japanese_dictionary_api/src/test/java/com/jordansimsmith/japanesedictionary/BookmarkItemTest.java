@@ -3,8 +3,10 @@ package com.jordansimsmith.japanesedictionary;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class BookmarkItemTest {
 
   @Test

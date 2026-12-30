@@ -1,10 +1,13 @@
 package com.jordansimsmith.japanesedictionary;
 
 import java.util.Locale;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class RomajiNormaliser {
 
-  public String normalise(String input) {
+  public @Nullable String normalise(@Nullable String input) {
     if (input == null) {
       return null;
     }

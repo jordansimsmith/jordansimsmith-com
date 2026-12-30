@@ -17,7 +17,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +32,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 import software.amazon.awssdk.enhanced.dynamodb.model.ReadBatch;
 
+@NullMarked
 public class SearchHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -74,7 +77,8 @@ public class SearchHandler
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+  public APIGatewayV2HTTPResponse handleRequest(
+      APIGatewayV2HTTPEvent event, @Nullable Context context) {
     try {
       return doHandleRequest(event);
     } catch (Exception e) {
@@ -96,7 +100,7 @@ public class SearchHandler
       return httpResponseFactory.ok(new SearchResponse(List.of()));
     }
 
-    var qRomaji = romajiNormaliser.normalise(q);
+    var qRomaji = Objects.requireNonNull(romajiNormaliser.normalise(q));
 
     var candidates = runParallelQueries(q, qRomaji);
     var topSequences = rankTopN(candidates, q, qRomaji, RESULT_LIMIT);
@@ -161,8 +165,7 @@ public class SearchHandler
     var ranked = new ArrayList<>(dedup.values());
     ranked.sort(
         Comparator.<TermItem, Integer>comparing(item -> isExactMatch(item, q, qRomaji) ? 0 : 1)
-            .thenComparing(
-                TermItem::getFrequencyRank, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(SearchHandler::compareFrequencyRank)
             .thenComparing(TermItem::getSequence));
 
     var top = new ArrayList<Long>(Math.min(limit, ranked.size()));
@@ -170,6 +173,15 @@ public class SearchHandler
       top.add(ranked.get(i).getSequence());
     }
     return top;
+  }
+
+  private static int compareFrequencyRank(TermItem left, TermItem right) {
+    var leftRank = left.getFrequencyRank();
+    var rightRank = right.getFrequencyRank();
+    if (leftRank == null) {
+      return rightRank == null ? 0 : 1;
+    }
+    return rightRank == null ? -1 : Integer.compare(leftRank, rightRank);
   }
 
   private static boolean isExactMatch(TermItem item, String q, String qRomaji) {
@@ -220,9 +232,9 @@ public class SearchHandler
     var glossaryNode = raw == null ? objectMapper.nullNode() : objectMapper.readTree(raw);
     return new SearchResult(
         item.getSequence(),
-        item.getExpression(),
-        item.getReading(),
-        item.getReadingRomaji(),
+        Objects.requireNonNull(item.getExpression()),
+        Objects.requireNonNull(item.getReading()),
+        Objects.requireNonNull(item.getReadingRomaji()),
         item.getFrequencyRank(),
         item.getPitch(),
         glossaryNode);

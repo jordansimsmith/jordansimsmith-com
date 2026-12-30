@@ -43,6 +43,7 @@ package_group(
         "//anki_backup_api",
         "//auth_api",
         "//book_tracker_api",
+        "//japanese_dictionary_api",
         "//lib/dynamodb",
         "//lib/http",
         "//lib/json",

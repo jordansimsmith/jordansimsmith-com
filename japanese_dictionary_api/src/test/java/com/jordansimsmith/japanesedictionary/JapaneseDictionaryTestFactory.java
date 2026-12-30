@@ -10,6 +10,7 @@ import dagger.Component;
 import java.net.URI;
 import javax.inject.Named;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 
 @Singleton
 @Component(
@@ -20,6 +21,7 @@ import javax.inject.Singleton;
       RequestContextModule.class,
       JapaneseDictionaryModule.class
     })
+@NullMarked
 public interface JapaneseDictionaryTestFactory extends JapaneseDictionaryFactory {
   FakeClock fakeClock();
 

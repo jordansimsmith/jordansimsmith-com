@@ -6,7 +6,9 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
+import java.util.ArrayList;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +18,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 
 @Testcontainers
+@NullMarked
 public class SearchHandlerIntegrationTest {
   private ObjectMapper objectMapper;
   private DynamoDbTable<TermItem> termTable;
@@ -201,7 +204,10 @@ public class SearchHandlerIntegrationTest {
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
 
-    var ranks = body.results().stream().map(SearchHandler.SearchResult::frequencyRank).toList();
+    var ranks = new ArrayList<@Nullable Integer>();
+    for (var result : body.results()) {
+      ranks.add(result.frequencyRank());
+    }
     assertThat(ranks).containsExactly(null, 200, 1000, 12000, 15000, 18472);
   }
 
