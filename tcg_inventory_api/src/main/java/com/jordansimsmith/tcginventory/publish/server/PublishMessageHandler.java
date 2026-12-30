@@ -87,8 +87,6 @@ public class PublishMessageHandler {
   private PublishItem requirePublish(String user) {
     var publish = publishRepository.get(user);
     if (publish == null
-        || publish.getUser() == null
-        || !publish.getUser().equals(user)
         || publish.getPublishId() == null
         || publish.getPublishId().isBlank()
         || publish.getStatus() == null

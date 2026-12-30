@@ -69,7 +69,6 @@ public class GetScanService {
 
   private ScanRow toRow(RequestContext ctx, ScanItem scan, ScanRowItem row)
       throws ServiceException {
-    var sizeBytes = row.getSizeBytes() == null ? 0 : row.getSizeBytes();
     var uploaded = true;
     if ("uploading".equals(scan.getStatus())) {
       uploaded = scanUploadVerifier.isUploaded(row);
@@ -99,9 +98,9 @@ public class GetScanService {
       status = ScanRowStatus.NEEDS_REVIEW;
     }
     return new ScanRow(
-        row.getScanPosition() == null ? 0 : row.getScanPosition(),
+        row.getScanPosition(),
         row.getFilename(),
-        sizeBytes,
+        row.getSizeBytes(),
         uploaded,
         status,
         Boolean.TRUE.equals(row.getNeedsReview()) || status == ScanRowStatus.NEEDS_REVIEW,

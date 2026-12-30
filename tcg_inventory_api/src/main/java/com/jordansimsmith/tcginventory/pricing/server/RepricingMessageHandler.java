@@ -83,8 +83,6 @@ public class RepricingMessageHandler {
   private RepricingItem requireRun(String user) {
     var run = repricingRepository.get(user);
     if (run == null
-        || run.getUser() == null
-        || !run.getUser().equals(user)
         || run.getRepricingId() == null
         || run.getRepricingId().isBlank()
         || run.getStatus() == null

@@ -62,8 +62,8 @@ public class FindScansService {
         ScanStatus.valueOf(item.getStatus().toUpperCase(Locale.ROOT)),
         item.getCondition(),
         item.getFinish(),
-        item.getRowCount() == null ? 0 : item.getRowCount(),
+        item.getRowCount(),
         item.getImportId(),
-        item.getCreatedAt() == null ? 0 : item.getCreatedAt().getEpochSecond());
+        item.getCreatedAt().getEpochSecond());
   }
 }

@@ -67,7 +67,7 @@ public class GetOrderService {
     return new GetOrderResponse(
         order.getOrderId(),
         OrderState.valueOf(order.getStatus().toUpperCase(Locale.ROOT)),
-        order.getCreatedAt() == null ? 0 : order.getCreatedAt().getEpochSecond(),
+        order.getCreatedAt().getEpochSecond(),
         toDeliveryMode(order.getDeliveryMode()),
         order.getBuyerName(),
         order.getDeliveryInstructions(),
