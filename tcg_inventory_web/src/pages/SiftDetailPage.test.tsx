@@ -39,18 +39,37 @@ describe('SiftDetailPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('loads a directly opened sift and displays metadata with an inclusive threshold', async () => {
-    renderDetail();
+  it.each([
+    ['0.25', '0.25'],
+    ['0.3', '0.30'],
+    ['1.50', '1.50'],
+    ['0', '0.00'],
+  ])(
+    'loads a directly opened sift and displays metadata with an inclusive threshold of %s',
+    async (threshold, formattedThreshold) => {
+      // arrange
+      const detail = await createFakeClient().getSift('fake-sift-1');
+      vi.mocked(apiClient.getSift).mockResolvedValueOnce({
+        ...detail,
+        price_threshold: threshold,
+      });
 
-    expect(screen.getByLabelText('Loading collection')).toBeDefined();
-    expect(
-      await screen.findByRole('heading', { name: 'manabox-all-below.csv' }),
-    ).toBeDefined();
-    expect(screen.getByText(/Starfall · Created/)).toBeDefined();
-    expect(screen.getByText('3')).toBeDefined();
-    expect(screen.getByText('USD 0.25 or above')).toBeDefined();
-    expect(apiClient.getSift).toHaveBeenCalledWith('fake-sift-1');
-  });
+      // act
+      renderDetail();
+
+      // assert
+      expect(screen.getByLabelText('Loading collection')).toBeDefined();
+      expect(
+        await screen.findByRole('heading', { name: 'manabox-all-below.csv' }),
+      ).toBeDefined();
+      expect(screen.getByText(/Starfall · Created/)).toBeDefined();
+      expect(screen.getByText('3')).toBeDefined();
+      expect(
+        screen.getByText(`USD ${formattedThreshold} or above`),
+      ).toBeDefined();
+      expect(apiClient.getSift).toHaveBeenCalledWith('fake-sift-1');
+    },
+  );
 
   it('uses the sift ID when no filename is available and provides back navigation', async () => {
     const user = userEvent.setup();

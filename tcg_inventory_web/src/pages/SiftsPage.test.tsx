@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -9,17 +10,26 @@ import {
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { Notifications, notifications } from '@mantine/notifications';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import type { CreateSiftResponse, Game } from '../api/client';
 import { createFakeClient } from '../api/fake-client';
 import { GamesProvider } from '../GamesProvider';
 import { SiftsPage } from './SiftsPage';
-import { SiftDetailPage } from './SiftDetailPage';
 
 const CSV = 'Name,Purchase price\nGlimpse,0.25';
 let games: Game[];
+
+function SiftDetailStub() {
+  const { siftId } = useParams<{ siftId: string }>();
+  return (
+    <>
+      <h1>Sift detail {siftId}</h1>
+      <Link to="/sifts">Back to sifts</Link>
+    </>
+  );
+}
 
 function renderPage(registeredGames = games) {
   return render(
@@ -29,7 +39,7 @@ function renderPage(registeredGames = games) {
         <MemoryRouter initialEntries={['/sifts']}>
           <Routes>
             <Route path="/sifts" element={<SiftsPage />} />
-            <Route path="/sifts/:siftId" element={<SiftDetailPage />} />
+            <Route path="/sifts/:siftId" element={<SiftDetailStub />} />
           </Routes>
         </MemoryRouter>
       </GamesProvider>
@@ -55,7 +65,6 @@ describe('SiftsPage', () => {
     });
     vi.spyOn(apiClient, 'findSifts').mockImplementation(fake.findSifts);
     vi.spyOn(apiClient, 'createSift').mockImplementation(fake.createSift);
-    vi.spyOn(apiClient, 'getSift').mockImplementation(fake.getSift);
   });
 
   afterEach(() => {
@@ -197,6 +206,7 @@ describe('SiftsPage', () => {
   ])(
     'creates a sift at threshold %s and opens its detail page',
     async (threshold, formattedThreshold) => {
+      // arrange
       const user = userEvent.setup();
       renderPage();
       await screen.findByRole('link', { name: 'manabox-mixed-prices.csv' });
@@ -207,10 +217,13 @@ describe('SiftsPage', () => {
       fireEvent.change(screen.getByLabelText('Minimum price (USD)'), {
         target: { value: threshold },
       });
+
+      // act
       await user.click(screen.getByRole('button', { name: 'Create sift' }));
 
+      // assert
       expect(
-        await screen.findByRole('heading', { name: 'bulk.csv' }),
+        await screen.findByRole('heading', { name: 'Sift detail fake-sift-3' }),
       ).toBeDefined();
       expect(apiClient.createSift).toHaveBeenCalledWith(
         expect.any(String),
@@ -219,10 +232,6 @@ describe('SiftsPage', () => {
         CSV,
         threshold,
       );
-      expect(apiClient.getSift).toHaveBeenCalledWith('fake-sift-3');
-      expect(
-        screen.getByText(`USD ${formattedThreshold} or above`),
-      ).toBeDefined();
       await user.click(screen.getByRole('link', { name: 'Back to sifts' }));
       expect(
         await screen.findByRole('link', { name: 'bulk.csv' }),
@@ -233,9 +242,10 @@ describe('SiftsPage', () => {
   );
 
   it('disables submission without a file or threshold and locks the form during creation', async () => {
+    // arrange
     const user = userEvent.setup();
     let finish!: (value: CreateSiftResponse) => void;
-    vi.mocked(apiClient.createSift).mockReturnValue(
+    vi.mocked(apiClient.createSift).mockReturnValueOnce(
       new Promise((resolve) => {
         finish = resolve;
       }),
@@ -259,8 +269,12 @@ describe('SiftsPage', () => {
     fireEvent.change(screen.getByLabelText('Minimum price (USD)'), {
       target: { value: '0.25' },
     });
+
+    // act
     await user.click(screen.getByRole('button', { name: 'Create sift' }));
     await waitFor(() => expect(apiClient.createSift).toHaveBeenCalledTimes(1));
+
+    // assert
     expect(screen.getByRole('textbox', { name: 'Game' })).toHaveProperty(
       'disabled',
       true,
@@ -277,9 +291,9 @@ describe('SiftsPage', () => {
       'disabled',
       true,
     );
-    finish({ sift_id: 'fake-sift-1' });
+    await act(async () => finish({ sift_id: 'created-sift' }));
     expect(
-      await screen.findByRole('heading', { name: 'manabox-all-below.csv' }),
+      screen.getByRole('heading', { name: 'Sift detail created-sift' }),
     ).toBeDefined();
   });
 
@@ -401,12 +415,15 @@ describe('SiftsPage', () => {
   it.each(['row', 'cell', 'link', 'keyboard'])(
     'opens history by activating the %s',
     async (target) => {
+      // arrange
       const user = userEvent.setup();
       renderPage();
       const link = await screen.findByRole('link', {
         name: 'manabox-mixed-prices.csv',
       });
       const row = link.closest('tr')!;
+
+      // act
       if (target === 'keyboard') {
         link.focus();
         await user.keyboard('{Enter}');
@@ -419,9 +436,11 @@ describe('SiftsPage', () => {
               : link,
         );
       }
+
+      // assert
       expect(
         await screen.findByRole('heading', {
-          name: 'manabox-mixed-prices.csv',
+          name: 'Sift detail fake-sift-2',
         }),
       ).toBeDefined();
     },
