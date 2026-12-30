@@ -2,6 +2,9 @@ package com.jordansimsmith.ankibackup;
 
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
@@ -9,6 +12,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class AnkiBackupItem {
   public static final String DELIMITER = "#";
   public static final String USER_PREFIX = "USER" + DELIMITER;
@@ -33,26 +37,26 @@ public class AnkiBackupItem {
   public static final String STATUS_PENDING = "PENDING";
   public static final String STATUS_COMPLETED = "COMPLETED";
 
-  private String pk;
-  private String sk;
-  private String backupId;
-  private String status;
-  private String profileId;
-  private String s3Bucket;
-  private String s3Key;
-  private String uploadId;
-  private Long partSizeBytes;
-  private Long sizeBytes;
-  private String sha256;
-  private Instant createdAt;
-  private Instant completedAt;
-  private Instant expiresAt;
-  private Long ttl;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String backupId;
+  private @Nullable String status;
+  private @Nullable String profileId;
+  private @Nullable String s3Bucket;
+  private @Nullable String s3Key;
+  private @Nullable String uploadId;
+  private @Nullable Long partSizeBytes;
+  private @Nullable Long sizeBytes;
+  private @Nullable String sha256;
+  private @Nullable Instant createdAt;
+  private @Nullable Instant completedAt;
+  private @Nullable Instant expiresAt;
+  private @Nullable Long ttl;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -62,7 +66,7 @@ public class AnkiBackupItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -71,7 +75,7 @@ public class AnkiBackupItem {
 
   @DynamoDbAttribute(BACKUP_ID)
   public String getBackupId() {
-    return backupId;
+    return Objects.requireNonNull(backupId);
   }
 
   public void setBackupId(String backupId) {
@@ -80,7 +84,7 @@ public class AnkiBackupItem {
 
   @DynamoDbAttribute(STATUS)
   public String getStatus() {
-    return status;
+    return Objects.requireNonNull(status);
   }
 
   public void setStatus(String status) {
@@ -89,7 +93,7 @@ public class AnkiBackupItem {
 
   @DynamoDbAttribute(PROFILE_ID)
   public String getProfileId() {
-    return profileId;
+    return Objects.requireNonNull(profileId);
   }
 
   public void setProfileId(String profileId) {
@@ -98,7 +102,7 @@ public class AnkiBackupItem {
 
   @DynamoDbAttribute(S3_BUCKET)
   public String getS3Bucket() {
-    return s3Bucket;
+    return Objects.requireNonNull(s3Bucket);
   }
 
   public void setS3Bucket(String s3Bucket) {
@@ -107,7 +111,7 @@ public class AnkiBackupItem {
 
   @DynamoDbAttribute(S3_KEY)
   public String getS3Key() {
-    return s3Key;
+    return Objects.requireNonNull(s3Key);
   }
 
   public void setS3Key(String s3Key) {
@@ -116,7 +120,7 @@ public class AnkiBackupItem {
 
   @DynamoDbAttribute(UPLOAD_ID)
   public String getUploadId() {
-    return uploadId;
+    return Objects.requireNonNull(uploadId);
   }
 
   public void setUploadId(String uploadId) {
@@ -125,7 +129,7 @@ public class AnkiBackupItem {
 
   @DynamoDbAttribute(PART_SIZE_BYTES)
   public Long getPartSizeBytes() {
-    return partSizeBytes;
+    return Objects.requireNonNull(partSizeBytes);
   }
 
   public void setPartSizeBytes(Long partSizeBytes) {
@@ -134,7 +138,7 @@ public class AnkiBackupItem {
 
   @DynamoDbAttribute(SIZE_BYTES)
   public Long getSizeBytes() {
-    return sizeBytes;
+    return Objects.requireNonNull(sizeBytes);
   }
 
   public void setSizeBytes(Long sizeBytes) {
@@ -143,7 +147,7 @@ public class AnkiBackupItem {
 
   @DynamoDbAttribute(SHA256)
   public String getSha256() {
-    return sha256;
+    return Objects.requireNonNull(sha256);
   }
 
   public void setSha256(String sha256) {
@@ -153,7 +157,7 @@ public class AnkiBackupItem {
   @DynamoDbAttribute(CREATED_AT)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getCreatedAt() {
-    return createdAt;
+    return Objects.requireNonNull(createdAt);
   }
 
   public void setCreatedAt(Instant createdAt) {
@@ -162,18 +166,18 @@ public class AnkiBackupItem {
 
   @DynamoDbAttribute(COMPLETED_AT)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
-  public Instant getCompletedAt() {
+  public @Nullable Instant getCompletedAt() {
     return completedAt;
   }
 
-  public void setCompletedAt(Instant completedAt) {
+  public void setCompletedAt(@Nullable Instant completedAt) {
     this.completedAt = completedAt;
   }
 
   @DynamoDbAttribute(EXPIRES_AT)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getExpiresAt() {
-    return expiresAt;
+    return Objects.requireNonNull(expiresAt);
   }
 
   public void setExpiresAt(Instant expiresAt) {
@@ -182,7 +186,7 @@ public class AnkiBackupItem {
 
   @DynamoDbAttribute(TTL)
   public Long getTtl() {
-    return ttl;
+    return Objects.requireNonNull(ttl);
   }
 
   public void setTtl(Long ttl) {

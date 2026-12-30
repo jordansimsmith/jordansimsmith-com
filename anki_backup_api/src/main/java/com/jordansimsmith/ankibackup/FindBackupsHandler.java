@@ -11,6 +11,7 @@ import com.jordansimsmith.http.RequestContextFactory;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +22,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
+@NullMarked
 public class FindBackupsHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
@@ -58,7 +60,8 @@ public class FindBackupsHandler
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+  public APIGatewayV2HTTPResponse handleRequest(
+      APIGatewayV2HTTPEvent event, @Nullable Context context) {
     try {
       return doHandleRequest(event);
     } catch (Exception e) {
@@ -96,18 +99,20 @@ public class FindBackupsHandler
             .stream()
             .sorted(Comparator.comparing(AnkiBackupItem::getCreatedAt).reversed())
             .map(
-                item ->
-                    new BackupResponse(
-                        item.getBackupId(),
-                        item.getProfileId(),
-                        item.getStatus(),
-                        item.getCreatedAt().toString(),
-                        item.getCompletedAt() != null ? item.getCompletedAt().toString() : null,
-                        item.getSizeBytes(),
-                        item.getSha256(),
-                        item.getExpiresAt().toString(),
-                        null,
-                        null))
+                item -> {
+                  var completedAt = item.getCompletedAt();
+                  return new BackupResponse(
+                      item.getBackupId(),
+                      item.getProfileId(),
+                      item.getStatus(),
+                      item.getCreatedAt().toString(),
+                      completedAt != null ? completedAt.toString() : null,
+                      item.getSizeBytes(),
+                      item.getSha256(),
+                      item.getExpiresAt().toString(),
+                      null,
+                      null);
+                })
             .toList();
 
     return httpResponseFactory.ok(new FindBackupsResponse(items));

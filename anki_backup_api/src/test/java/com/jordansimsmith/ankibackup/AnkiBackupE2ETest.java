@@ -12,6 +12,8 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
@@ -24,6 +26,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.UploadPartRequest;
 
 @Testcontainers
+@NullMarked
 public class AnkiBackupE2ETest {
 
   @Container private static final AnkiBackupContainer container = new AnkiBackupContainer();
@@ -105,9 +108,9 @@ public class AnkiBackupE2ETest {
                                 "sk", AttributeValue.builder().s("BACKUP#" + backupId).build())))
             .item();
 
-    var bucket = item.get("s3_bucket").s();
-    var s3Key = item.get("s3_key").s();
-    var uploadId = item.get("upload_id").s();
+    var bucket = Objects.requireNonNull(item.get("s3_bucket")).s();
+    var s3Key = Objects.requireNonNull(item.get("s3_key")).s();
+    var uploadId = Objects.requireNonNull(item.get("upload_id")).s();
 
     s3Client.uploadPart(
         UploadPartRequest.builder()

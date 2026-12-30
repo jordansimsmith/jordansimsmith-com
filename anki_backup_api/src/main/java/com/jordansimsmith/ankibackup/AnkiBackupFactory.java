@@ -11,6 +11,7 @@ import com.jordansimsmith.time.Clock;
 import com.jordansimsmith.time.ClockModule;
 import dagger.Component;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
@@ -25,6 +26,7 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
       S3Module.class,
       AnkiBackupModule.class
     })
+@NullMarked
 public interface AnkiBackupFactory {
   Clock clock();
 

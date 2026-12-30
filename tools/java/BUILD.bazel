@@ -40,6 +40,7 @@ java_package_configuration(
 package_group(
     name = "null-marked-packages",
     packages = [
+        "//anki_backup_api",
         "//auth_api",
         "//lib/dynamodb",
         "//lib/http",
