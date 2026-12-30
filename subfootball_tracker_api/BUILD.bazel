@@ -22,6 +22,7 @@ java_library(
         "//third_party/dagger",
         "@maven//:com_google_guava_guava",
         "@maven//:org_jsoup_jsoup",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:software_amazon_awssdk_dynamodb",
         "@maven//:software_amazon_awssdk_dynamodb_enhanced",
     ],
@@ -43,6 +44,7 @@ java_binary(
         "@maven//:com_amazonaws_aws_lambda_java_core",
         "@maven//:com_amazonaws_aws_lambda_java_events",
         "@maven//:com_google_guava_guava",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_slf4j_slf4j_api",
         "@maven//:software_amazon_awssdk_dynamodb_enhanced",
     ],
@@ -53,6 +55,7 @@ java_binary(
     testonly = True,
     srcs = ["src/test/java/com/jordansimsmith/subfootballtracker/SubfootballWebsiteStubServer.java"],
     create_executable = False,
+    deps = ["@maven//:org_jspecify_jspecify"],
 )
 
 java_library(
@@ -82,6 +85,7 @@ java_library(
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_google_guava_guava",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_slf4j_slf4j_api",
         "@maven//:org_testcontainers_junit_jupiter",
         "@maven//:org_testcontainers_testcontainers",
@@ -116,6 +120,7 @@ java_test_suite(
         "@maven//:com_amazonaws_aws_lambda_java_core",
         "@maven//:com_amazonaws_aws_lambda_java_events",
         "@maven//:org_assertj_assertj_core",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
         "@maven//:org_testcontainers_junit_jupiter",
         "@maven//:software_amazon_awssdk_dynamodb",
@@ -160,6 +165,7 @@ java_test_suite(
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:org_assertj_assertj_core",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
         "@maven//:org_slf4j_slf4j_api",
         "@maven//:org_testcontainers_junit_jupiter",

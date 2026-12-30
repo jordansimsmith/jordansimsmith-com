@@ -3,10 +3,13 @@ package com.jordansimsmith.subfootballtracker;
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
 
 @DynamoDbBean
+@NullMarked
 public class SubfootballTrackerItem {
   public enum Page {
     REGISTRATION
@@ -23,17 +26,17 @@ public class SubfootballTrackerItem {
   private static final String CONTENT = "content";
   private static final String VERSION = "version";
 
-  private String pk;
-  private String sk;
-  private Page page;
-  private Instant timestamp;
-  private String content;
-  private Long version;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable Page page;
+  private @Nullable Instant timestamp;
+  private @Nullable String content;
+  private @Nullable Long version;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -43,7 +46,7 @@ public class SubfootballTrackerItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -52,7 +55,7 @@ public class SubfootballTrackerItem {
 
   @DynamoDbAttribute(PAGE)
   public Page getPage() {
-    return page;
+    return Objects.requireNonNull(page);
   }
 
   public void setPage(Page page) {
@@ -62,7 +65,7 @@ public class SubfootballTrackerItem {
   @DynamoDbAttribute(TIMESTAMP)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getTimestamp() {
-    return timestamp;
+    return Objects.requireNonNull(timestamp);
   }
 
   public void setTimestamp(Instant timestamp) {
@@ -71,7 +74,7 @@ public class SubfootballTrackerItem {
 
   @DynamoDbAttribute(CONTENT)
   public String getContent() {
-    return content;
+    return Objects.requireNonNull(content);
   }
 
   public void setContent(String content) {
@@ -80,11 +83,11 @@ public class SubfootballTrackerItem {
 
   @DynamoDbVersionAttribute
   @DynamoDbAttribute(VERSION)
-  public Long getVersion() {
+  public @Nullable Long getVersion() {
     return version;
   }
 
-  public void setVersion(Long version) {
+  public void setVersion(@Nullable Long version) {
     this.version = version;
   }
 
@@ -111,7 +114,7 @@ public class SubfootballTrackerItem {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     if (o == null || getClass() != o.getClass()) return false;
     SubfootballTrackerItem that = (SubfootballTrackerItem) o;
     return Objects.equals(pk, that.pk)

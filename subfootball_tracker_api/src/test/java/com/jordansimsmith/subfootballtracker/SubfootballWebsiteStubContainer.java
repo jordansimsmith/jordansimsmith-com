@@ -1,7 +1,9 @@
 package com.jordansimsmith.subfootballtracker;
 
 import com.jordansimsmith.http.HttpStubContainer;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class SubfootballWebsiteStubContainer
     extends HttpStubContainer<SubfootballWebsiteStubContainer> {
 

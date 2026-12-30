@@ -1,11 +1,16 @@
 package com.jordansimsmith.subfootballtracker;
 
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+
+@NullMarked
 public class FakeSubfootballClient implements SubfootballClient {
-  private String registrationContent;
+  private @Nullable String registrationContent;
 
   @Override
   public String getRegistrationContent() {
-    return registrationContent;
+    return Objects.requireNonNull(registrationContent);
   }
 
   public void setRegistrationContent(String registrationContent) {

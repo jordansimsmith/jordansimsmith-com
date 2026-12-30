@@ -61,6 +61,7 @@ package_group(
         "//lib/time",
         "//lib/ulid",
         "//price_tracker_api",
+        "//subfootball_tracker_api",
     ],
 )
 

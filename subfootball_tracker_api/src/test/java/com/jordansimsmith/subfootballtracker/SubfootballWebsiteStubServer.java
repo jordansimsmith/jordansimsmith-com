@@ -3,7 +3,9 @@ package com.jordansimsmith.subfootballtracker;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public final class SubfootballWebsiteStubServer {
   private static final String REGISTER_HTML =
       """

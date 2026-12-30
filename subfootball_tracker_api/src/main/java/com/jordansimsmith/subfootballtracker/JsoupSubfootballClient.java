@@ -3,12 +3,14 @@ package com.jordansimsmith.subfootballtracker;
 import com.google.common.base.Preconditions;
 import java.net.URI;
 import org.jsoup.Jsoup;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class JsoupSubfootballClient implements SubfootballClient {
   private final URI baseUri;
 
   public JsoupSubfootballClient(URI baseUri) {
-    this.baseUri = Preconditions.checkNotNull(baseUri);
+    this.baseUri = baseUri;
   }
 
   @Override

@@ -7,6 +7,8 @@ import com.google.common.annotations.VisibleForTesting;
 import com.jordansimsmith.notifications.NotificationPublisher;
 import com.jordansimsmith.time.Clock;
 import java.util.StringJoiner;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
@@ -14,6 +16,7 @@ import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 
+@NullMarked
 public class UpdatePageContentHandler implements RequestHandler<ScheduledEvent, Void> {
   private static final Logger LOGGER = LoggerFactory.getLogger(UpdatePageContentHandler.class);
   @VisibleForTesting static final String TOPIC = "subfootball_tracker_api_page_content_updates";
@@ -36,7 +39,7 @@ public class UpdatePageContentHandler implements RequestHandler<ScheduledEvent, 
   }
 
   @Override
-  public Void handleRequest(ScheduledEvent event, Context context) {
+  public @Nullable Void handleRequest(ScheduledEvent event, @Nullable Context context) {
     try {
       return doHandleRequest();
     } catch (Exception e) {
@@ -45,7 +48,7 @@ public class UpdatePageContentHandler implements RequestHandler<ScheduledEvent, 
     }
   }
 
-  private Void doHandleRequest() {
+  private @Nullable Void doHandleRequest() {
     var now = clock.now();
 
     var content = subfootballClient.getRegistrationContent();

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import com.jordansimsmith.queue.QueueUtils;
 import java.time.Instant;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,7 @@ import software.amazon.awssdk.services.lambda.model.InvokeRequest;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
 
+@NullMarked
 public class SubfootballTrackerE2ETest {
   private static final Network NETWORK = Network.newNetwork();
 
@@ -145,9 +147,8 @@ public class SubfootballTrackerE2ETest {
             .items()
             .stream()
             .findFirst()
-            .orElse(null);
+            .orElseThrow();
 
-    assertThat(latestSnapshot).isNotNull();
     assertThat(latestSnapshot.getTimestamp()).isAfter(previousSnapshot.getTimestamp());
     assertThat(latestSnapshot.getContent()).contains("Turf League registrations are now open.");
     assertThat(latestSnapshot.getContent()).contains("Auckland Grammar Turf, Normanby Rd, Mt Eden");

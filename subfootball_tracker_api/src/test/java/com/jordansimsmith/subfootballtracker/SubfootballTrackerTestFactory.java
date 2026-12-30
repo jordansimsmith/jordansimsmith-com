@@ -10,6 +10,7 @@ import dagger.Component;
 import java.net.URI;
 import javax.inject.Named;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 @Singleton
@@ -20,6 +21,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
       NotificationTestModule.class,
       SubfootballTrackerTestModule.class
     })
+@NullMarked
 public interface SubfootballTrackerTestFactory extends SubfootballTrackerFactory {
   FakeClock fakeClock();
 
