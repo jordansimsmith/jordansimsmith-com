@@ -17,6 +17,7 @@
     "com.google.googlejavaformat:google-java-format": -1055777895,
     "com.google.guava:guava": -1528933390,
     "com.google.j2objc:j2objc-annotations": 2003271689,
+    "com.uber.nullaway:nullaway": 1270940884,
     "net.sf.biweekly:biweekly": -637597406,
     "org.apache.httpcomponents.core5:httpcore5": -143305063,
     "org.assertj:assertj-core": -1145412507,
@@ -74,6 +75,7 @@
     "com.google.j2objc:j2objc-annotations": -2074422376,
     "com.squareup:javapoet": -453036143,
     "com.squareup:kotlinpoet": 1094512449,
+    "com.uber.nullaway:nullaway": -39033672,
     "commons-codec:commons-codec": -835030550,
     "commons-io:commons-io": -1021273518,
     "jakarta.inject:jakarta.inject-api": -1569563684,
@@ -93,6 +95,8 @@
     "org.assertj:assertj-core": 542888103,
     "org.awaitility:awaitility": 977572681,
     "org.checkerframework:checker-compat-qual": 205736368,
+    "org.checkerframework:checker-qual": -1467660257,
+    "org.checkerframework:dataflow-nullaway": 134771160,
     "org.commonmark:commonmark": 127068869,
     "org.commonmark:commonmark-ext-gfm-tables": -2040303003,
     "org.hamcrest:hamcrest": 1473804130,
@@ -321,6 +325,12 @@
       },
       "version": "1.11.0"
     },
+    "com.uber.nullaway:nullaway": {
+      "shasums": {
+        "jar": "98c2efffc689fe6061b62da5390f6bbd53ddd88445b22d46e8946665669044ed"
+      },
+      "version": "0.14.4"
+    },
     "commons-codec:commons-codec": {
       "shasums": {
         "jar": "5c3881e4f556855e9c532927ee0c9dfde94cc66760d5805c031a59887070af5f"
@@ -434,6 +444,18 @@
         "jar": "d76b9afea61c7c082908023f0cbc1427fab9abd2df915c8b8a3e7a509bccbc6d"
       },
       "version": "2.5.3"
+    },
+    "org.checkerframework:checker-qual": {
+      "shasums": {
+        "jar": "66c061a19e20fb005c173169534aba7bf78e904a8a6da6fe8c6e97d277f6d347"
+      },
+      "version": "4.3.1"
+    },
+    "org.checkerframework:dataflow-nullaway": {
+      "shasums": {
+        "jar": "dc7b9ceddc9a68a1ffa9d66b5d62967ca3843712a671127c5a6c184f23a4f940"
+      },
+      "version": "4.3.1"
     },
     "org.commonmark:commonmark": {
       "shasums": {
@@ -905,6 +927,11 @@
       "org.jetbrains.kotlin:kotlin-reflect",
       "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
     ],
+    "com.uber.nullaway:nullaway": [
+      "com.google.guava:guava",
+      "org.checkerframework:dataflow-nullaway",
+      "org.jspecify:jspecify"
+    ],
     "net.sf.biweekly:biweekly": [
       "com.fasterxml.jackson.core:jackson-core",
       "com.github.mangstadt:vinnie"
@@ -924,6 +951,9 @@
     ],
     "org.assertj:assertj-core": ["net.bytebuddy:byte-buddy"],
     "org.awaitility:awaitility": ["org.hamcrest:hamcrest"],
+    "org.checkerframework:dataflow-nullaway": [
+      "org.checkerframework:checker-qual"
+    ],
     "org.commonmark:commonmark-ext-gfm-tables": ["org.commonmark:commonmark"],
     "org.jetbrains.kotlin:kotlin-metadata-jvm": [
       "org.jetbrains.kotlin:kotlin-stdlib"
@@ -1662,6 +1692,26 @@
       "com.squareup.kotlinpoet.jvm",
       "com.squareup.kotlinpoet.tags"
     ],
+    "com.uber.nullaway:nullaway": [
+      "com.uber.nullaway",
+      "com.uber.nullaway.annotations",
+      "com.uber.nullaway.dataflow",
+      "com.uber.nullaway.dataflow.cfg",
+      "com.uber.nullaway.fixserialization",
+      "com.uber.nullaway.fixserialization.adapters",
+      "com.uber.nullaway.fixserialization.location",
+      "com.uber.nullaway.fixserialization.out",
+      "com.uber.nullaway.fixserialization.scanners",
+      "com.uber.nullaway.generics",
+      "com.uber.nullaway.handlers",
+      "com.uber.nullaway.handlers.contract",
+      "com.uber.nullaway.handlers.contract.fieldcontract",
+      "com.uber.nullaway.handlers.stream",
+      "com.uber.nullaway.handlers.temporary",
+      "com.uber.nullaway.jarinfer",
+      "com.uber.nullaway.libmodel",
+      "com.uber.nullaway.librarymodel"
+    ],
     "commons-codec:commons-codec": [
       "org.apache.commons.codec",
       "org.apache.commons.codec.binary",
@@ -1959,6 +2009,86 @@
     ],
     "org.checkerframework:checker-compat-qual": [
       "org.checkerframework.checker.nullness.compatqual"
+    ],
+    "org.checkerframework:checker-qual": [
+      "org.checkerframework.checker.builder.qual",
+      "org.checkerframework.checker.calledmethods.qual",
+      "org.checkerframework.checker.compilermsgs.qual",
+      "org.checkerframework.checker.fenum.qual",
+      "org.checkerframework.checker.formatter.qual",
+      "org.checkerframework.checker.guieffect.qual",
+      "org.checkerframework.checker.i18n.qual",
+      "org.checkerframework.checker.i18nformatter.qual",
+      "org.checkerframework.checker.index.qual",
+      "org.checkerframework.checker.initialization.qual",
+      "org.checkerframework.checker.interning.qual",
+      "org.checkerframework.checker.lock.qual",
+      "org.checkerframework.checker.modifiability.qual",
+      "org.checkerframework.checker.mustcall.qual",
+      "org.checkerframework.checker.nonempty.qual",
+      "org.checkerframework.checker.nullness.qual",
+      "org.checkerframework.checker.optional.qual",
+      "org.checkerframework.checker.propkey.qual",
+      "org.checkerframework.checker.regex.qual",
+      "org.checkerframework.checker.signature.qual",
+      "org.checkerframework.checker.signedness.qual",
+      "org.checkerframework.checker.sqlquotes.qual",
+      "org.checkerframework.checker.tainting.qual",
+      "org.checkerframework.checker.units.qual",
+      "org.checkerframework.common.aliasing.qual",
+      "org.checkerframework.common.initializedfields.qual",
+      "org.checkerframework.common.reflection.qual",
+      "org.checkerframework.common.returnsreceiver.qual",
+      "org.checkerframework.common.subtyping.qual",
+      "org.checkerframework.common.util.count.report.qual",
+      "org.checkerframework.common.value.qual",
+      "org.checkerframework.dataflow.qual",
+      "org.checkerframework.framework.qual"
+    ],
+    "org.checkerframework:dataflow-nullaway": [
+      "javax.annotation",
+      "javax.annotation.concurrent",
+      "javax.annotation.meta",
+      "org.checkerframework.nullaway.com.google.common.annotations",
+      "org.checkerframework.nullaway.com.google.common.base",
+      "org.checkerframework.nullaway.com.google.common.base.internal",
+      "org.checkerframework.nullaway.com.google.common.cache",
+      "org.checkerframework.nullaway.com.google.common.collect",
+      "org.checkerframework.nullaway.com.google.common.escape",
+      "org.checkerframework.nullaway.com.google.common.eventbus",
+      "org.checkerframework.nullaway.com.google.common.graph",
+      "org.checkerframework.nullaway.com.google.common.hash",
+      "org.checkerframework.nullaway.com.google.common.html",
+      "org.checkerframework.nullaway.com.google.common.io",
+      "org.checkerframework.nullaway.com.google.common.math",
+      "org.checkerframework.nullaway.com.google.common.net",
+      "org.checkerframework.nullaway.com.google.common.primitives",
+      "org.checkerframework.nullaway.com.google.common.reflect",
+      "org.checkerframework.nullaway.com.google.common.util.concurrent",
+      "org.checkerframework.nullaway.com.google.common.util.concurrent.internal",
+      "org.checkerframework.nullaway.com.google.common.xml",
+      "org.checkerframework.nullaway.com.google.errorprone.annotations",
+      "org.checkerframework.nullaway.com.google.errorprone.annotations.concurrent",
+      "org.checkerframework.nullaway.com.google.j2objc.annotations",
+      "org.checkerframework.nullaway.com.google.thirdparty.publicsuffix",
+      "org.checkerframework.nullaway.dataflow.analysis",
+      "org.checkerframework.nullaway.dataflow.busyexpr",
+      "org.checkerframework.nullaway.dataflow.cfg",
+      "org.checkerframework.nullaway.dataflow.cfg.block",
+      "org.checkerframework.nullaway.dataflow.cfg.builder",
+      "org.checkerframework.nullaway.dataflow.cfg.node",
+      "org.checkerframework.nullaway.dataflow.cfg.playground",
+      "org.checkerframework.nullaway.dataflow.cfg.visualize",
+      "org.checkerframework.nullaway.dataflow.constantpropagation",
+      "org.checkerframework.nullaway.dataflow.expression",
+      "org.checkerframework.nullaway.dataflow.livevariable",
+      "org.checkerframework.nullaway.dataflow.reachingdef",
+      "org.checkerframework.nullaway.dataflow.util",
+      "org.checkerframework.nullaway.javacutil",
+      "org.checkerframework.nullaway.javacutil.trees",
+      "org.checkerframework.nullaway.org.plumelib.javacparse",
+      "org.checkerframework.nullaway.org.plumelib.reflection",
+      "org.checkerframework.nullaway.org.plumelib.util"
     ],
     "org.commonmark:commonmark": [
       "org.commonmark",
@@ -3220,6 +3350,7 @@
       "com.google.j2objc:j2objc-annotations",
       "com.squareup:javapoet",
       "com.squareup:kotlinpoet",
+      "com.uber.nullaway:nullaway",
       "commons-codec:commons-codec",
       "commons-io:commons-io",
       "jakarta.inject:jakarta.inject-api",
@@ -3239,6 +3370,8 @@
       "org.assertj:assertj-core",
       "org.awaitility:awaitility",
       "org.checkerframework:checker-compat-qual",
+      "org.checkerframework:checker-qual",
+      "org.checkerframework:dataflow-nullaway",
       "org.commonmark:commonmark",
       "org.commonmark:commonmark-ext-gfm-tables",
       "org.hamcrest:hamcrest",
@@ -3348,6 +3481,13 @@
       ],
       "javax.tools.Tool": [
         "com.google.googlejavaformat.java.GoogleJavaFormatTool"
+      ]
+    },
+    "com.uber.nullaway:nullaway": {
+      "com.google.errorprone.bugpatterns.BugChecker": [
+        "com.uber.nullaway.JSpecifyUnrecognizedAnnotationLocation",
+        "com.uber.nullaway.NullAway",
+        "com.uber.nullaway.RequireExplicitNullMarking"
       ]
     },
     "org.jetbrains.kotlin:kotlin-metadata-jvm": {

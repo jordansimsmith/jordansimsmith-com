@@ -1,7 +1,12 @@
-load("@rules_java//java:defs.bzl", "java_package_configuration")
+load("@rules_java//java:defs.bzl", "java_package_configuration", "java_plugin")
 load("@rules_java//toolchains:default_java_toolchain.bzl", "default_java_toolchain")
 
 package(default_visibility = ["//visibility:public"])
+
+java_plugin(
+    name = "nullaway",
+    deps = ["@maven//:com_uber_nullaway_nullaway"],
+)
 
 package_group(
     name = "error_prone_packages",
@@ -17,6 +22,7 @@ java_package_configuration(
         "-Xep:CheckedExceptionNotThrown:ERROR",
         "-Xep:InterruptedExceptionSwallowed:ERROR",
         "-Xep:NonFinalStaticField:ERROR",
+        "-Xep:NullAway:ERROR",
         "-Xep:RedundantNullCheck:ERROR",
         "-Xep:RemoveUnusedImports:ERROR",
         "-Xep:UnnecessarilyFullyQualified:ERROR",
@@ -31,10 +37,32 @@ java_package_configuration(
     packages = [":error_prone_packages"],
 )
 
+package_group(
+    name = "null-marked-packages",
+    packages = [],
+)
+
+java_package_configuration(
+    name = "null-marked-config",
+    javacopts = [
+        "-Xep:AddNullMarkedToClass:ERROR",
+        "-XepOpt:RedundantNullCheck:CheckRequireNonNull=true",
+    ],
+    packages = [":null-marked-packages"],
+)
+
 default_java_toolchain(
     name = "custom_java_toolchain_impl",
     java_runtime = "@rules_java//toolchains:remotejdk_25",
-    package_configuration = [":error_prone_config"],
+    javacopts = [
+        "-XepOpt:NullAway:OnlyNullMarked=true",
+        "-XepOpt:NullAway:JSpecifyMode=true",
+        "-XepOpt:NullAway:JSpecifyJDKModels=true",
+    ],
+    package_configuration = [
+        ":error_prone_config",
+        ":null-marked-config",
+    ],
     source_version = "21",
     target_version = "21",
     visibility = ["//visibility:public"],

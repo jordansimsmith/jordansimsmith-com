@@ -6,6 +6,8 @@ common --tool_java_runtime_version=remotejdk_25
 # disable android sdk discovery for transitive android rules
 common --repo_env=ANDROID_HOME=
 
+build --plugin=//tools/java:nullaway
+
 test --test_output=errors
 test --test_summary=short
 test --verbose_failures
