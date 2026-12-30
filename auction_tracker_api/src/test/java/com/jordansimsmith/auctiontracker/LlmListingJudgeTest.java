@@ -8,9 +8,11 @@ import com.jordansimsmith.llm.FakeLlmClient;
 import com.jordansimsmith.llm.LlmMessage;
 import com.jordansimsmith.prompts.ClasspathPromptRegistry;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class LlmListingJudgeTest {
   private static final SearchFactory.Judge JUDGE =
       new SearchFactory.Judge(

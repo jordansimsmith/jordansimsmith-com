@@ -8,9 +8,11 @@ import java.math.BigDecimal;
 import java.net.URI;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class JsoupTradeMeClientTest {
   private static final String BASE_URL =
       "https://www.trademe.co.nz/a/marketplace/sports/golf/wedges-chippers/search";

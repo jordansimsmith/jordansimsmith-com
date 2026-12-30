@@ -1,7 +1,9 @@
 package com.jordansimsmith.auctiontracker;
 
 import com.jordansimsmith.http.HttpStubContainer;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class TradeMeWebsiteStubContainer extends HttpStubContainer<TradeMeWebsiteStubContainer> {
   public TradeMeWebsiteStubContainer() {
     super(

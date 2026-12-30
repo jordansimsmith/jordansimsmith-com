@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.util.List;
 import java.util.function.Predicate;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public interface TradeMeClient {
   record TradeMeItem(
       String url,

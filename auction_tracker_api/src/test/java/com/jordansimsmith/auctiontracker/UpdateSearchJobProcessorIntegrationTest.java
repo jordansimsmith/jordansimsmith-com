@@ -12,6 +12,7 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 
 @Testcontainers
+@NullMarked
 public class UpdateSearchJobProcessorIntegrationTest {
   private static final BigDecimal START_PRICE = new BigDecimal("100");
   private static final BigDecimal BUY_NOW_PRICE = new BigDecimal("150");
@@ -134,8 +136,7 @@ public class UpdateSearchJobProcessorIntegrationTest {
                     item.getUrl()
                         .equals("https://www.trademe.co.nz/a/marketplace/sports/golf/listing/123"))
             .findFirst()
-            .orElse(null);
-    assertThat(item1).isNotNull();
+            .orElseThrow();
     assertThat(item1.getTitle()).isEqualTo("Titleist Wedge");
     assertThat(item1.getPk()).isEqualTo("SEARCH#" + expectedSearchUrl);
     assertThat(item1.getSk()).startsWith("TIMESTAMP#0000003000");
@@ -167,8 +168,7 @@ public class UpdateSearchJobProcessorIntegrationTest {
                     item.getUrl()
                         .equals("https://www.trademe.co.nz/a/marketplace/sports/golf/listing/456"))
             .findFirst()
-            .orElse(null);
-    assertThat(item2).isNotNull();
+            .orElseThrow();
     assertThat(item2.getTitle()).isEqualTo("Cleveland Wedge");
   }
 
@@ -512,10 +512,16 @@ public class UpdateSearchJobProcessorIntegrationTest {
     // act & assert
     var event = new SQSEvent();
     var message = new SQSEvent.SQSMessage();
-    message.setBody("{\"job_type\":\"not_a_job\",\"scheduled_at\":\"2026-09-25T09:00:00Z\"}");
     event.setRecords(List.of(message));
-    assertThatThrownBy(() -> jobsHandler.handleRequest(event, null))
-        .hasRootCauseInstanceOf(IllegalArgumentException.class);
+    for (var body :
+        List.of(
+            "{\"job_type\":\"not_a_job\",\"scheduled_at\":\"2026-09-25T09:00:00Z\"}",
+            "{\"scheduled_at\":\"2026-09-25T09:00:00Z\"}",
+            "{\"job_type\":\"send_digest\"}")) {
+      message.setBody(body);
+      assertThatThrownBy(() -> jobsHandler.handleRequest(event, null))
+          .hasRootCauseInstanceOf(IllegalArgumentException.class);
+    }
   }
 
   @Test

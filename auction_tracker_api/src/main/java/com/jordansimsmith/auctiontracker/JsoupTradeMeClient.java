@@ -10,15 +10,18 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class JsoupTradeMeClient implements TradeMeClient {
   private static final Logger LOGGER = LoggerFactory.getLogger(JsoupTradeMeClient.class);
 
@@ -117,12 +120,15 @@ public class JsoupTradeMeClient implements TradeMeClient {
     if (titleElements.isEmpty()) {
       throw new RuntimeException("Could not find title element on page: " + url);
     }
-    var title = titleElements.first().text().trim();
+    var title = Objects.requireNonNull(titleElements.first()).text().trim();
 
     // check if reserve has been met - skip items with unmet reserves
     var reserveElements = itemPage.select(".tm-koru-auction__reserve-state");
     if (!reserveElements.isEmpty()
-        && reserveElements.first().text().trim().contains("Reserve not met")) {
+        && Objects.requireNonNull(reserveElements.first())
+            .text()
+            .trim()
+            .contains("Reserve not met")) {
       LOGGER.info("Skipping item with unmet reserve: {}", url);
       return null;
     }
@@ -136,8 +142,7 @@ public class JsoupTradeMeClient implements TradeMeClient {
     }
 
     var description =
-        descriptionElements
-            .first()
+        Objects.requireNonNull(descriptionElements.first())
             .text()
             .lines()
             .filter(line -> !line.trim().isEmpty())
@@ -147,7 +152,7 @@ public class JsoupTradeMeClient implements TradeMeClient {
       description = description.substring(0, 1000) + "...";
     }
 
-    var path = new URI(url).getPath();
+    var path = Objects.requireNonNull(new URI(url).getPath());
     var listingId = path.substring(path.lastIndexOf('/') + 1);
 
     var stateElement = itemPage.selectFirst("script#frend-state[type=application/json]");

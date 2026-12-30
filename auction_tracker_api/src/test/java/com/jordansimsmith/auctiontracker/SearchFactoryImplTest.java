@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class SearchFactoryImplTest {
   @Test
   void findSearchesShouldResolveSearchPathsAgainstConfiguredBaseUrl() {
@@ -47,9 +50,10 @@ public class SearchFactoryImplTest {
     assertThat(judged)
         .allSatisfy(
             search -> {
-              assertThat(search.judge().model()).isEqualTo("gpt-5.4-mini");
-              assertThat(search.judge().reasoningEffort()).isEqualTo("none");
-              assertThat(search.judge().criteria())
+              var judge = Objects.requireNonNull(search.judge());
+              assertThat(judge.model()).isEqualTo("gpt-5.4-mini");
+              assertThat(judge.reasoningEffort()).isEqualTo("none");
+              assertThat(judge.criteria())
                   .containsExactly(
                       "mtg_cards", "bulk_scale", "not_basic_lands", "fixed_collection");
               assertThat(search.maxPrice()).isEqualTo(200.0);
@@ -81,9 +85,10 @@ public class SearchFactoryImplTest {
     assertThat(judged)
         .allSatisfy(
             search -> {
-              assertThat(search.judge().model()).isEqualTo("gpt-6-luna");
-              assertThat(search.judge().reasoningEffort()).isEqualTo("low");
-              assertThat(search.judge().criteria())
+              var judge = Objects.requireNonNull(search.judge());
+              assertThat(judge.model()).isEqualTo("gpt-6-luna");
+              assertThat(judge.reasoningEffort()).isEqualTo("low");
+              assertThat(judge.criteria())
                   .containsExactly(
                       "trident_z_family",
                       "ddr4",
@@ -122,9 +127,10 @@ public class SearchFactoryImplTest {
     assertThat(judged)
         .allSatisfy(
             search -> {
-              assertThat(search.judge().model()).isEqualTo("gpt-6-luna");
-              assertThat(search.judge().reasoningEffort()).isEqualTo("none");
-              assertThat(search.judge().criteria())
+              var judge = Objects.requireNonNull(search.judge());
+              assertThat(judge.model()).isEqualTo("gpt-6-luna");
+              assertThat(judge.reasoningEffort()).isEqualTo("none");
+              assertThat(judge.criteria())
                   .containsExactly(
                       "pokemon_cards",
                       "bulk_scale",

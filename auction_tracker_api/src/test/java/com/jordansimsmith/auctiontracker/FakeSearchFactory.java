@@ -2,7 +2,9 @@ package com.jordansimsmith.auctiontracker;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeSearchFactory implements SearchFactory {
   private final List<Search> searches = new ArrayList<>();
 

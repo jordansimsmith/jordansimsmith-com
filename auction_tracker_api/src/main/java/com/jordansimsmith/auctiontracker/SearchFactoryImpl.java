@@ -2,7 +2,9 @@ package com.jordansimsmith.auctiontracker;
 
 import java.net.URI;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class SearchFactoryImpl implements SearchFactory {
   private static final Judge MTG_JUDGE =
       new Judge(

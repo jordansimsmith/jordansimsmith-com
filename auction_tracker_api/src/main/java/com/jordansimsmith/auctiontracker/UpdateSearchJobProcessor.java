@@ -2,6 +2,8 @@ package com.jordansimsmith.auctiontracker;
 
 import com.jordansimsmith.time.Clock;
 import java.util.Locale;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbIndex;
@@ -10,6 +12,7 @@ import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 
+@NullMarked
 public class UpdateSearchJobProcessor {
   private static final Logger LOGGER = LoggerFactory.getLogger(UpdateSearchJobProcessor.class);
 
@@ -42,7 +45,7 @@ public class UpdateSearchJobProcessor {
     this.gsi2 = auctionTrackerTable.index("gsi2");
   }
 
-  public void process(String searchId) {
+  public void process(@Nullable String searchId) {
     if (searchId == null || searchId.isBlank()) {
       throw new IllegalArgumentException("update_search message is missing search_id");
     }

@@ -11,7 +11,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public final class TradeMeWebsiteStubServer {
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -21,7 +25,7 @@ public final class TradeMeWebsiteStubServer {
     server.createContext(
         "/",
         exchange -> {
-          var path = exchange.getRequestURI().getPath();
+          var path = Objects.requireNonNull(exchange.getRequestURI().getPath());
           if (path.equals("/v1/search/general.json")) {
             respond(exchange, 200, searchResponse(exchange.getRequestURI()), "application/json");
           } else if (path.matches("/v1/listings/[0-9]+\\.json")) {
@@ -56,12 +60,12 @@ public final class TradeMeWebsiteStubServer {
     return response;
   }
 
-  private static Map<String, Object> searchListing(long id, String category) {
+  private static Map<String, Object> searchListing(long id, @Nullable String category) {
     var path = category + "/listing/" + id;
     return Map.of("ListingId", id, "CanonicalPath", path);
   }
 
-  private static Object listingResponse(String id) {
+  private static @Nullable Object listingResponse(String id) {
     var root = MAPPER.createObjectNode();
     var path =
         "/marketplace/gaming/trading-cards/"
@@ -120,7 +124,7 @@ public final class TradeMeWebsiteStubServer {
 
   private static Map<String, String> queryParameters(URI uri) {
     var parameters = new LinkedHashMap<String, String>();
-    for (var part : uri.getRawQuery().split("&")) {
+    for (var part : Objects.requireNonNull(uri.getRawQuery()).split("&")) {
       var pair = part.split("=", 2);
       var key = URLDecoder.decode(pair[0], StandardCharsets.UTF_8);
       var value = pair.length == 2 ? URLDecoder.decode(pair[1], StandardCharsets.UTF_8) : "";

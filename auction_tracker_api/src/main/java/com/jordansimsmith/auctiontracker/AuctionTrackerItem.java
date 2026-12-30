@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.AttributeConverter;
 import software.amazon.awssdk.enhanced.dynamodb.AttributeValueType;
@@ -14,6 +15,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @DynamoDbBean
+@NullMarked
 public class AuctionTrackerItem {
   public enum Judgment {
     PASS,
@@ -62,24 +64,24 @@ public class AuctionTrackerItem {
   public static final String GSI2PK = "gsi2pk";
   public static final String GSI2SK = "gsi2sk";
 
-  private String pk;
-  private String sk;
-  private String title;
-  private Instant timestamp;
-  private String url;
-  private String fingerprint;
-  private Judgment judgment;
-  private Long ttl;
-  private Long version;
-  private String gsi1pk;
-  private String gsi1sk;
-  private String gsi2pk;
-  private String gsi2sk;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String title;
+  private @Nullable Instant timestamp;
+  private @Nullable String url;
+  private @Nullable String fingerprint;
+  private @Nullable Judgment judgment;
+  private @Nullable Long ttl;
+  private @Nullable Long version;
+  private @Nullable String gsi1pk;
+  private @Nullable String gsi1sk;
+  private @Nullable String gsi2pk;
+  private @Nullable String gsi2sk;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -89,7 +91,7 @@ public class AuctionTrackerItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -98,7 +100,7 @@ public class AuctionTrackerItem {
 
   @DynamoDbAttribute(TITLE)
   public String getTitle() {
-    return title;
+    return Objects.requireNonNull(title);
   }
 
   public void setTitle(String title) {
@@ -108,7 +110,7 @@ public class AuctionTrackerItem {
   @DynamoDbAttribute(TIMESTAMP)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getTimestamp() {
-    return timestamp;
+    return Objects.requireNonNull(timestamp);
   }
 
   public void setTimestamp(Instant timestamp) {
@@ -117,7 +119,7 @@ public class AuctionTrackerItem {
 
   @DynamoDbAttribute(URL)
   public String getUrl() {
-    return url;
+    return Objects.requireNonNull(url);
   }
 
   public void setUrl(String url) {
@@ -147,7 +149,7 @@ public class AuctionTrackerItem {
 
   @DynamoDbAttribute(TTL)
   public Long getTtl() {
-    return ttl;
+    return Objects.requireNonNull(ttl);
   }
 
   public void setTtl(Long ttl) {
@@ -156,18 +158,18 @@ public class AuctionTrackerItem {
 
   @DynamoDbVersionAttribute
   @DynamoDbAttribute(VERSION)
-  public Long getVersion() {
+  public @Nullable Long getVersion() {
     return version;
   }
 
-  public void setVersion(Long version) {
+  public void setVersion(@Nullable Long version) {
     this.version = version;
   }
 
   @DynamoDbSecondaryPartitionKey(indexNames = "gsi1")
   @DynamoDbAttribute(GSI1PK)
   public String getGsi1pk() {
-    return gsi1pk;
+    return Objects.requireNonNull(gsi1pk);
   }
 
   public void setGsi1pk(String gsi1pk) {
@@ -177,7 +179,7 @@ public class AuctionTrackerItem {
   @DynamoDbSecondarySortKey(indexNames = "gsi1")
   @DynamoDbAttribute(GSI1SK)
   public String getGsi1sk() {
-    return gsi1sk;
+    return Objects.requireNonNull(gsi1sk);
   }
 
   public void setGsi1sk(String gsi1sk) {
@@ -252,7 +254,7 @@ public class AuctionTrackerItem {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     if (o == null || getClass() != o.getClass()) return false;
     AuctionTrackerItem auctionTrackerItem = (AuctionTrackerItem) o;
     return Objects.equals(pk, auctionTrackerItem.pk)

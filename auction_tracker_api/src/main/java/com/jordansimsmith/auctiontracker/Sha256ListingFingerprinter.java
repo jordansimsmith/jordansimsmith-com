@@ -3,6 +3,9 @@ package com.jordansimsmith.auctiontracker;
 import static com.google.common.hash.Hashing.sha256;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
 public final class Sha256ListingFingerprinter implements ListingFingerprinter {
   @Override
   public String create(TradeMeClient.TradeMeItem item) {

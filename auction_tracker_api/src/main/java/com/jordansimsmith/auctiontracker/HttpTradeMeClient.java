@@ -20,10 +20,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class HttpTradeMeClient implements TradeMeClient {
   private static final Logger LOGGER = LoggerFactory.getLogger(HttpTradeMeClient.class);
   private static final int PAGE_SIZE = 56;
@@ -47,31 +49,31 @@ public class HttpTradeMeClient implements TradeMeClient {
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record SearchResponse(
-      @JsonProperty("List") List<SearchListing> listings,
-      @JsonProperty("TotalCount") Long totalCount,
-      @JsonProperty("Page") Integer page,
-      @JsonProperty("PageSize") Integer pageSize,
+      @JsonProperty("List") @Nullable List<@Nullable SearchListing> listings,
+      @JsonProperty("TotalCount") @Nullable Long totalCount,
+      @JsonProperty("Page") @Nullable Integer page,
+      @JsonProperty("PageSize") @Nullable Integer pageSize,
       @Nullable @JsonProperty("ErrorDescription") String errorDescription) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record SearchListing(
-      @JsonProperty("ListingId") Long listingId,
-      @JsonProperty("CanonicalPath") String canonicalPath) {}
+      @JsonProperty("ListingId") @Nullable Long listingId,
+      @JsonProperty("CanonicalPath") @Nullable String canonicalPath) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record ListingResponse(
-      @JsonProperty("ListingId") Long listingId,
-      @JsonProperty("CanonicalPath") String canonicalPath,
-      @JsonProperty("Title") String title,
-      @JsonProperty("Body") String body,
-      @JsonProperty("Member") Member member,
-      @JsonProperty("StartPrice") BigDecimal startPrice,
+      @JsonProperty("ListingId") @Nullable Long listingId,
+      @JsonProperty("CanonicalPath") @Nullable String canonicalPath,
+      @JsonProperty("Title") @Nullable String title,
+      @JsonProperty("Body") @Nullable String body,
+      @JsonProperty("Member") @Nullable Member member,
+      @JsonProperty("StartPrice") @Nullable BigDecimal startPrice,
       @Nullable @JsonProperty("BuyNowPrice") BigDecimal buyNowPrice,
       @Nullable @JsonProperty("ReserveState") Integer reserveState,
       @Nullable @JsonProperty("ErrorDescription") String errorDescription) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  private record Member(@JsonProperty("Nickname") String nickname) {}
+  private record Member(@JsonProperty("Nickname") @Nullable String nickname) {}
 
   @Override
   public List<TradeMeItem> searchItems(
@@ -100,7 +102,11 @@ public class HttpTradeMeClient implements TradeMeClient {
       Predicate<String> shouldFetchItem)
       throws IOException, InterruptedException, URISyntaxException {
     var searchUrl = buildSearchUrl(baseUrl, searchTerm, minPrice, maxPrice, condition);
-    var categoryPath = baseUrl.getPath().replaceFirst("^/a/", "/");
+    var path = baseUrl.getPath();
+    if (path == null) {
+      throw new IllegalArgumentException("Invalid Trade Me search path: " + baseUrl);
+    }
+    var categoryPath = path.replaceFirst("^/a/", "/");
     if (!categoryPath.startsWith("/marketplace/") || !categoryPath.endsWith("/search")) {
       throw new IllegalArgumentException("Invalid Trade Me search path: " + baseUrl);
     }
@@ -274,6 +280,9 @@ public class HttpTradeMeClient implements TradeMeClient {
       throw new IOException("Invalid Trade Me canonical path: " + canonicalPath);
     }
     var path = canonicalPath.getPath();
+    if (path == null) {
+      throw new IOException("Invalid Trade Me canonical path: " + canonicalPath);
+    }
     if (!path.startsWith("/a/")) {
       path = "/a" + path;
     }

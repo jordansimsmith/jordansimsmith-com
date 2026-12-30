@@ -41,6 +41,7 @@ package_group(
     name = "null-marked-packages",
     packages = [
         "//anki_backup_api",
+        "//auction_tracker_api",
         "//auth_api",
         "//book_tracker_api",
         "//event_calendar_api",

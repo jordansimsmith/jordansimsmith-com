@@ -9,7 +9,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +23,7 @@ import software.amazon.awssdk.services.sqs.model.Message;
 import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
 import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
 
+@NullMarked
 public class AuctionTrackerE2ETest {
   // union of the configured judges' criteria so the one stubbed response satisfies each judge
   private static final String PASS_JUDGMENT =
@@ -152,7 +155,7 @@ public class AuctionTrackerE2ETest {
             .build();
     var storedTitles =
         dynamoDbClient.scan(b -> b.tableName("auction_tracker")).items().stream()
-            .map(item -> item.get("title").s())
+            .map(item -> Objects.requireNonNull(item.get("title")).s())
             .toList();
     assertThat(storedTitles)
         .contains("Titleist iron set", "Pokemon bulk collection")

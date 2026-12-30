@@ -3,8 +3,10 @@ package com.jordansimsmith.auctiontracker;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class Sha256ListingFingerprinterTest {
   private final ListingFingerprinter fingerprinter = new Sha256ListingFingerprinter();
 

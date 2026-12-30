@@ -2,7 +2,9 @@ package com.jordansimsmith.auctiontracker;
 
 import java.util.HashSet;
 import java.util.Set;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeExcludedSellerUsernameFactory implements ExcludedSellerUsernameFactory {
   private final Set<String> excludedSellerUsernames = new HashSet<>();
 

@@ -20,9 +20,12 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class HttpTradeMeClientTest {
   private static final URI API_ORIGIN = URI.create("https://api.trademe.test");
   private static final URI SEARCH_URL =
@@ -238,8 +241,9 @@ public class HttpTradeMeClientTest {
             "UnknownSearchProperty", true));
   }
 
-  private Map<String, Object> detailResponse(long id, String canonicalPath, Object reserveState) {
-    var detail = new LinkedHashMap<String, Object>();
+  private Map<String, @Nullable Object> detailResponse(
+      long id, String canonicalPath, @Nullable Object reserveState) {
+    var detail = new LinkedHashMap<String, @Nullable Object>();
     detail.put("ListingId", id);
     detail.put("CanonicalPath", canonicalPath);
     detail.put("Title", " Pokémon collection ");
@@ -301,7 +305,7 @@ public class HttpTradeMeClientTest {
   private record ReserveCapture(
       String listingId,
       String title,
-      Integer reserveState,
+      @Nullable Integer reserveState,
       String reserveLabel,
       boolean buyNowPresent,
       boolean shouldSkip) {}

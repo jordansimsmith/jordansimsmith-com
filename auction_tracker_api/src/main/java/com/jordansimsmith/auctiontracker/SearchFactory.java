@@ -2,8 +2,10 @@ package com.jordansimsmith.auctiontracker;
 
 import java.net.URI;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public interface SearchFactory {
   enum Condition {
     ALL,

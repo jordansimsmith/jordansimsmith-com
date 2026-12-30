@@ -7,9 +7,11 @@ import com.jordansimsmith.llm.LlmMessage;
 import com.jordansimsmith.llm.LlmRequest;
 import com.jordansimsmith.prompts.PromptRegistry;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class LlmListingJudge implements ListingJudge {
   private static final Logger LOGGER = LoggerFactory.getLogger(LlmListingJudge.class);
 
