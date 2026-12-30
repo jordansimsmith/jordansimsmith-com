@@ -3,9 +3,12 @@ package com.jordansimsmith.packinglist;
 import com.google.common.base.Preconditions;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class FakeTemplatesFactory implements TemplatesFactory {
-  private BaseTemplate baseTemplate;
+  private @Nullable BaseTemplate baseTemplate;
   private final List<Variation> variations = new ArrayList<>();
 
   @Override

@@ -1,7 +1,9 @@
 package com.jordansimsmith.packinglist;
 
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class TemplatesFactoryImpl implements TemplatesFactory {
   private static final BaseTemplate BASE_TEMPLATE = createBaseTemplate();
   private static final List<Variation> VARIATIONS = createVariations();

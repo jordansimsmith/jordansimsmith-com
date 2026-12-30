@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Base64;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 
 @Testcontainers
+@NullMarked
 public class CreateTripHandlerIntegrationTest {
   private FakeClock fakeClock;
   private ObjectMapper objectMapper;
@@ -72,7 +74,6 @@ public class CreateTripHandlerIntegrationTest {
               "name": "toothbrush",
               "category": "toiletries",
               "quantity": 1,
-              "tags": [],
               "status": "unpacked"
             }
           ]
@@ -107,6 +108,7 @@ public class CreateTripHandlerIntegrationTest {
     assertThat(responseBody.trip().createdAt()).isEqualTo(1700000000);
     assertThat(responseBody.trip().updatedAt()).isEqualTo(1700000000);
     assertThat(responseBody.trip().items()).hasSize(2);
+    assertThat(responseBody.trip().items().get(1).tags()).isNull();
 
     // verify stored in DynamoDB
     var items = packingListTable.scan().items().stream().toList();
@@ -125,6 +127,7 @@ public class CreateTripHandlerIntegrationTest {
     assertThat(storedItem.getGsi1sk())
         .isEqualTo("DEPARTURE#2026-01-12#TRIP#" + responseBody.trip().tripId());
     assertThat(storedItem.getItems()).hasSize(2);
+    assertThat(storedItem.getItems().get(1).getTags()).isEmpty();
   }
 
   @Test

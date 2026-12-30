@@ -2,11 +2,14 @@ package com.jordansimsmith.packinglist;
 
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
 
 @DynamoDbBean
+@NullMarked
 public class TripItem {
   public static final String NAME = "name";
   public static final String CATEGORY = "category";
@@ -14,15 +17,15 @@ public class TripItem {
   public static final String TAGS = "tags";
   public static final String STATUS = "status";
 
-  private String name;
-  private String category;
+  private @Nullable String name;
+  private @Nullable String category;
   private int quantity;
-  private List<String> tags;
-  private TripItemStatus status;
+  private @Nullable List<String> tags;
+  private @Nullable TripItemStatus status;
 
   @DynamoDbAttribute(NAME)
   public String getName() {
-    return name;
+    return Objects.requireNonNull(name);
   }
 
   public void setName(String name) {
@@ -31,7 +34,7 @@ public class TripItem {
 
   @DynamoDbAttribute(CATEGORY)
   public String getCategory() {
-    return category;
+    return Objects.requireNonNull(category);
   }
 
   public void setCategory(String category) {
@@ -49,7 +52,7 @@ public class TripItem {
 
   @DynamoDbAttribute(TAGS)
   public List<String> getTags() {
-    return tags;
+    return Objects.requireNonNull(tags);
   }
 
   public void setTags(List<String> tags) {
@@ -59,7 +62,7 @@ public class TripItem {
   @DynamoDbAttribute(STATUS)
   @DynamoDbConvertedBy(TripItemStatusConverter.class)
   public TripItemStatus getStatus() {
-    return status;
+    return Objects.requireNonNull(status);
   }
 
   public void setStatus(TripItemStatus status) {
@@ -67,7 +70,7 @@ public class TripItem {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     if (this == o) return true;
     if (o == null || getClass() != o.getClass()) return false;
     TripItem tripItem = (TripItem) o;

@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class TripValidatorTest {
 
   private TripValidator tripValidator;
@@ -20,15 +22,12 @@ public class TripValidatorTest {
   void validateShouldPassForValidTrip() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "2026-01-12",
             "2026-01-26",
-            List.of(new Trip.Item("passport", "travel", 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", "travel", 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatCode(() -> tripValidator.validate(trip)).doesNotThrowAnyException();
@@ -38,15 +37,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenNameIsNull() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             null,
             "Tokyo",
             "2026-01-12",
             "2026-01-26",
-            List.of(new Trip.Item("passport", "travel", 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", "travel", 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -58,15 +54,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenNameIsBlank() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "   ",
             "Tokyo",
             "2026-01-12",
             "2026-01-26",
-            List.of(new Trip.Item("passport", "travel", 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", "travel", 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -78,15 +71,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenDestinationIsNull() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             null,
             "2026-01-12",
             "2026-01-26",
-            List.of(new Trip.Item("passport", "travel", 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", "travel", 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -98,15 +88,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenDepartureDateIsNull() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             null,
             "2026-01-26",
-            List.of(new Trip.Item("passport", "travel", 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", "travel", 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -118,15 +105,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenReturnDateIsNull() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "2026-01-12",
             null,
-            List.of(new Trip.Item("passport", "travel", 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", "travel", 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -138,15 +122,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenDepartureDateIsInvalidFormat() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "01-12-2026",
             "2026-01-26",
-            List.of(new Trip.Item("passport", "travel", 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", "travel", 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -158,15 +139,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenReturnDateIsInvalidFormat() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "2026-01-12",
             "invalid-date",
-            List.of(new Trip.Item("passport", "travel", 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", "travel", 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -177,16 +155,7 @@ public class TripValidatorTest {
   @Test
   void validateShouldThrowWhenItemsIsNull() {
     // arrange
-    var trip =
-        new Trip(
-            "trip-123",
-            "Japan 2026",
-            "Tokyo",
-            "2026-01-12",
-            "2026-01-26",
-            null,
-            1700000000,
-            1700000000);
+    var trip = new CreateTripRequest("Japan 2026", "Tokyo", "2026-01-12", "2026-01-26", null);
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -197,16 +166,7 @@ public class TripValidatorTest {
   @Test
   void validateShouldThrowWhenItemsIsEmpty() {
     // arrange
-    var trip =
-        new Trip(
-            "trip-123",
-            "Japan 2026",
-            "Tokyo",
-            "2026-01-12",
-            "2026-01-26",
-            List.of(),
-            1700000000,
-            1700000000);
+    var trip = new CreateTripRequest("Japan 2026", "Tokyo", "2026-01-12", "2026-01-26", List.of());
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -218,15 +178,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenItemNameIsNull() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "2026-01-12",
             "2026-01-26",
-            List.of(new Trip.Item(null, "travel", 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem(null, "travel", 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -238,15 +195,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenItemCategoryIsNull() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "2026-01-12",
             "2026-01-26",
-            List.of(new Trip.Item("passport", null, 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", null, 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -258,15 +212,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenItemQuantityIsZero() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "2026-01-12",
             "2026-01-26",
-            List.of(new Trip.Item("passport", "travel", 0, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", "travel", 0, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -278,15 +229,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenItemStatusIsNull() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "2026-01-12",
             "2026-01-26",
-            List.of(new Trip.Item("passport", "travel", 1, List.of(), null)),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", "travel", 1, List.of(), null)));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -298,15 +246,12 @@ public class TripValidatorTest {
   void validateShouldThrowWhenItemStatusIsInvalid() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "2026-01-12",
             "2026-01-26",
-            List.of(new Trip.Item("passport", "travel", 1, List.of(), "invalid")),
-            1700000000,
-            1700000000);
+            List.of(new TripRequestItem("passport", "travel", 1, List.of(), "invalid")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -318,17 +263,14 @@ public class TripValidatorTest {
   void validateShouldThrowWhenDuplicateItemNames() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "2026-01-12",
             "2026-01-26",
             List.of(
-                new Trip.Item("passport", "travel", 1, List.of(), "unpacked"),
-                new Trip.Item("passport", "documents", 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+                new TripRequestItem("passport", "travel", 1, List.of(), "unpacked"),
+                new TripRequestItem("passport", "documents", 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -340,17 +282,14 @@ public class TripValidatorTest {
   void validateShouldThrowWhenDuplicateItemNamesCaseInsensitive() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "2026-01-12",
             "2026-01-26",
             List.of(
-                new Trip.Item("Passport", "travel", 1, List.of(), "unpacked"),
-                new Trip.Item("PASSPORT", "documents", 1, List.of(), "unpacked")),
-            1700000000,
-            1700000000);
+                new TripRequestItem("Passport", "travel", 1, List.of(), "unpacked"),
+                new TripRequestItem("PASSPORT", "documents", 1, List.of(), "unpacked")));
 
     // act & assert
     assertThatThrownBy(() -> tripValidator.validate(trip))
@@ -362,18 +301,16 @@ public class TripValidatorTest {
   void validateShouldPassForAllValidStatuses() {
     // arrange
     var trip =
-        new Trip(
-            "trip-123",
+        new CreateTripRequest(
             "Japan 2026",
             "Tokyo",
             "2026-01-12",
             "2026-01-26",
             List.of(
-                new Trip.Item("passport", "travel", 1, List.of(), "unpacked"),
-                new Trip.Item("toothbrush", "toiletries", 1, List.of(), "packed"),
-                new Trip.Item("phone charger", "electronics", 1, List.of(), "pack-just-in-time")),
-            1700000000,
-            1700000000);
+                new TripRequestItem("passport", "travel", 1, List.of(), "unpacked"),
+                new TripRequestItem("toothbrush", "toiletries", 1, List.of(), "packed"),
+                new TripRequestItem(
+                    "phone charger", "electronics", 1, List.of(), "pack-just-in-time")));
 
     // act & assert
     assertThatCode(() -> tripValidator.validate(trip)).doesNotThrowAnyException();

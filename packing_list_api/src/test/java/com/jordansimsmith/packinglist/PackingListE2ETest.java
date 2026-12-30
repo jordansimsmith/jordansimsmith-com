@@ -12,6 +12,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
@@ -19,6 +20,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 @Testcontainers
+@NullMarked
 public class PackingListE2ETest {
 
   @Container
@@ -50,17 +52,17 @@ public class PackingListE2ETest {
 
     // create trip
     var createRequest =
-        new CreateTripHandler.CreateTripRequest(
+        new CreateTripRequest(
             "Beach Vacation",
             "Hawaii",
             "2025-03-15",
             "2025-03-22",
             List.of(
-                new Trip.Item("Sunscreen", "Toiletries", 2, List.of("essential"), "unpacked"),
-                new Trip.Item("Swimsuit", "Clothing", 1, List.of(), "unpacked"),
-                new Trip.Item(
+                new TripRequestItem("Sunscreen", "Toiletries", 2, List.of("essential"), "unpacked"),
+                new TripRequestItem("Swimsuit", "Clothing", 1, List.of(), "unpacked"),
+                new TripRequestItem(
                     "Passport", "Documents", 1, List.of("important"), "pack-just-in-time"),
-                new Trip.Item("Sandals", "Footwear", 1, List.of(), "packed")));
+                new TripRequestItem("Sandals", "Footwear", 1, List.of(), "packed")));
 
     var createHttpRequest =
         HttpRequest.newBuilder()
@@ -127,17 +129,18 @@ public class PackingListE2ETest {
 
     // update trip
     var updateRequest =
-        new UpdateTripHandler.UpdateTripRequest(
+        new UpdateTripRequest(
             tripId,
             "Beach Vacation Updated",
             "Maui",
             "2025-03-16",
             "2025-03-23",
             List.of(
-                new Trip.Item("Sunscreen SPF 50", "Toiletries", 3, List.of("essential"), "packed"),
-                new Trip.Item("Swimsuit", "Clothing", 2, List.of("beach"), "packed"),
-                new Trip.Item("Passport", "Documents", 1, List.of("important"), "packed"),
-                new Trip.Item("Beach Towel", "Beach Gear", 2, List.of(), "unpacked")));
+                new TripRequestItem(
+                    "Sunscreen SPF 50", "Toiletries", 3, List.of("essential"), "packed"),
+                new TripRequestItem("Swimsuit", "Clothing", 2, List.of("beach"), "packed"),
+                new TripRequestItem("Passport", "Documents", 1, List.of("important"), "packed"),
+                new TripRequestItem("Beach Towel", "Beach Gear", 2, List.of(), "unpacked")));
 
     var updateHttpRequest =
         HttpRequest.newBuilder()

@@ -1,7 +1,9 @@
 package com.jordansimsmith.packinglist;
 
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public enum TripItemStatus {
   UNPACKED("unpacked"),
   PACKED("packed"),

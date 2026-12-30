@@ -60,6 +60,7 @@ package_group(
         "//lib/testcontainers",
         "//lib/time",
         "//lib/ulid",
+        "//packing_list_api",
         "//price_tracker_api",
         "//subfootball_tracker_api",
     ],

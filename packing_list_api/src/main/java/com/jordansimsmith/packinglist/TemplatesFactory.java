@@ -1,7 +1,9 @@
 package com.jordansimsmith.packinglist;
 
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public interface TemplatesFactory {
   record TemplateItem(String name, String category, int quantity, List<String> tags) {}
 

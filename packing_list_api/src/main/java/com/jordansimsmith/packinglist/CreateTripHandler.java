@@ -12,23 +12,19 @@ import com.jordansimsmith.http.RequestContextFactory;
 import com.jordansimsmith.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 
+@NullMarked
 public class CreateTripHandler
     implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(CreateTripHandler.class);
-
-  @VisibleForTesting
-  record CreateTripRequest(
-      @JsonProperty("name") String name,
-      @JsonProperty("destination") String destination,
-      @JsonProperty("departure_date") String departureDate,
-      @JsonProperty("return_date") String returnDate,
-      @JsonProperty("items") List<Trip.Item> items) {}
 
   @VisibleForTesting
   record CreateTripResponse(@JsonProperty("trip") Trip trip) {}
@@ -58,7 +54,8 @@ public class CreateTripHandler
   }
 
   @Override
-  public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
+  public APIGatewayV2HTTPResponse handleRequest(
+      APIGatewayV2HTTPEvent event, @Nullable Context context) {
     try {
       return doHandleRequest(event);
     } catch (Exception e) {
@@ -75,28 +72,19 @@ public class CreateTripHandler
     var now = clock.now();
     var epochSeconds = now.getEpochSecond();
 
-    var trip =
-        new Trip(
-            tripId,
-            request.name(),
-            request.destination(),
-            request.departureDate(),
-            request.returnDate(),
-            request.items() != null ? request.items() : List.of(),
-            epochSeconds,
-            epochSeconds);
-
+    TripValidator.ValidatedTrip validatedTrip;
     try {
-      tripValidator.validate(trip);
+      validatedTrip = tripValidator.validate(request);
     } catch (TripValidator.ValidationException e) {
-      return httpResponseFactory.badRequest(new ErrorResponse(e.getMessage()));
+      return httpResponseFactory.badRequest(
+          new ErrorResponse(Objects.requireNonNull(e.getMessage())));
     }
 
-    var departureDate = LocalDate.parse(trip.departureDate());
-    var returnDate = LocalDate.parse(trip.returnDate());
+    var departureDate = LocalDate.parse(validatedTrip.departureDate());
+    var returnDate = LocalDate.parse(validatedTrip.returnDate());
 
     var tripItems =
-        trip.items().stream()
+        validatedTrip.items().stream()
             .map(
                 item ->
                     TripItem.create(
@@ -111,8 +99,8 @@ public class CreateTripHandler
         PackingListItem.create(
             user,
             tripId,
-            trip.name(),
-            trip.destination(),
+            validatedTrip.name(),
+            validatedTrip.destination(),
             departureDate,
             returnDate,
             tripItems,
@@ -120,6 +108,17 @@ public class CreateTripHandler
             now);
 
     packingListTable.putItem(packingListItem);
+
+    var trip =
+        new Trip(
+            tripId,
+            validatedTrip.name(),
+            validatedTrip.destination(),
+            validatedTrip.departureDate(),
+            validatedTrip.returnDate(),
+            validatedTrip.items(),
+            epochSeconds,
+            epochSeconds);
 
     var response = new CreateTripResponse(trip);
 

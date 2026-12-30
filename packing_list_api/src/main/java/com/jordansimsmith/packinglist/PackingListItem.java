@@ -6,6 +6,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
@@ -15,6 +17,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class PackingListItem {
   public static final String DELIMITER = "#";
   public static final String USER_PREFIX = "USER" + DELIMITER;
@@ -38,24 +41,24 @@ public class PackingListItem {
   public static final String CREATED_AT = "created_at";
   public static final String UPDATED_AT = "updated_at";
 
-  private String pk;
-  private String sk;
-  private String gsi1pk;
-  private String gsi1sk;
-  private String user;
-  private String tripId;
-  private String name;
-  private String destination;
-  private LocalDate departureDate;
-  private LocalDate returnDate;
-  private List<TripItem> items;
-  private Instant createdAt;
-  private Instant updatedAt;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String gsi1pk;
+  private @Nullable String gsi1sk;
+  private @Nullable String user;
+  private @Nullable String tripId;
+  private @Nullable String name;
+  private @Nullable String destination;
+  private @Nullable LocalDate departureDate;
+  private @Nullable LocalDate returnDate;
+  private @Nullable List<TripItem> items;
+  private @Nullable Instant createdAt;
+  private @Nullable Instant updatedAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -65,7 +68,7 @@ public class PackingListItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -75,7 +78,7 @@ public class PackingListItem {
   @DynamoDbSecondaryPartitionKey(indexNames = GSI1_NAME)
   @DynamoDbAttribute(GSI1PK)
   public String getGsi1pk() {
-    return gsi1pk;
+    return Objects.requireNonNull(gsi1pk);
   }
 
   public void setGsi1pk(String gsi1pk) {
@@ -85,7 +88,7 @@ public class PackingListItem {
   @DynamoDbSecondarySortKey(indexNames = GSI1_NAME)
   @DynamoDbAttribute(GSI1SK)
   public String getGsi1sk() {
-    return gsi1sk;
+    return Objects.requireNonNull(gsi1sk);
   }
 
   public void setGsi1sk(String gsi1sk) {
@@ -94,7 +97,7 @@ public class PackingListItem {
 
   @DynamoDbAttribute(USER)
   public String getUser() {
-    return user;
+    return Objects.requireNonNull(user);
   }
 
   public void setUser(String user) {
@@ -103,7 +106,7 @@ public class PackingListItem {
 
   @DynamoDbAttribute(TRIP_ID)
   public String getTripId() {
-    return tripId;
+    return Objects.requireNonNull(tripId);
   }
 
   public void setTripId(String tripId) {
@@ -112,7 +115,7 @@ public class PackingListItem {
 
   @DynamoDbAttribute(NAME)
   public String getName() {
-    return name;
+    return Objects.requireNonNull(name);
   }
 
   public void setName(String name) {
@@ -121,7 +124,7 @@ public class PackingListItem {
 
   @DynamoDbAttribute(DESTINATION)
   public String getDestination() {
-    return destination;
+    return Objects.requireNonNull(destination);
   }
 
   public void setDestination(String destination) {
@@ -131,7 +134,7 @@ public class PackingListItem {
   @DynamoDbAttribute(DEPARTURE_DATE)
   @DynamoDbConvertedBy(LocalDateConverter.class)
   public LocalDate getDepartureDate() {
-    return departureDate;
+    return Objects.requireNonNull(departureDate);
   }
 
   public void setDepartureDate(LocalDate departureDate) {
@@ -141,7 +144,7 @@ public class PackingListItem {
   @DynamoDbAttribute(RETURN_DATE)
   @DynamoDbConvertedBy(LocalDateConverter.class)
   public LocalDate getReturnDate() {
-    return returnDate;
+    return Objects.requireNonNull(returnDate);
   }
 
   public void setReturnDate(LocalDate returnDate) {
@@ -150,7 +153,7 @@ public class PackingListItem {
 
   @DynamoDbAttribute(ITEMS)
   public List<TripItem> getItems() {
-    return items;
+    return Objects.requireNonNull(items);
   }
 
   public void setItems(List<TripItem> items) {
@@ -160,7 +163,7 @@ public class PackingListItem {
   @DynamoDbAttribute(CREATED_AT)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getCreatedAt() {
-    return createdAt;
+    return Objects.requireNonNull(createdAt);
   }
 
   public void setCreatedAt(Instant createdAt) {
@@ -170,7 +173,7 @@ public class PackingListItem {
   @DynamoDbAttribute(UPDATED_AT)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   public Instant getUpdatedAt() {
-    return updatedAt;
+    return Objects.requireNonNull(updatedAt);
   }
 
   public void setUpdatedAt(Instant updatedAt) {
@@ -178,7 +181,7 @@ public class PackingListItem {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     if (this == o) return true;
     if (o == null || getClass() != o.getClass()) return false;
     PackingListItem that = (PackingListItem) o;

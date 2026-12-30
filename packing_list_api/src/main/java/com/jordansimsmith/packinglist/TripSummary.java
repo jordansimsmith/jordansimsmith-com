@@ -1,7 +1,9 @@
 package com.jordansimsmith.packinglist;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public record TripSummary(
     @JsonProperty("trip_id") String tripId,
     @JsonProperty("name") String name,

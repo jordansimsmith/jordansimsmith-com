@@ -2,7 +2,10 @@ package com.jordansimsmith.packinglist;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public record Trip(
     @JsonProperty("trip_id") String tripId,
     @JsonProperty("name") String name,
@@ -17,6 +20,6 @@ public record Trip(
       @JsonProperty("name") String name,
       @JsonProperty("category") String category,
       @JsonProperty("quantity") int quantity,
-      @JsonProperty("tags") List<String> tags,
+      @JsonProperty("tags") @Nullable List<String> tags,
       @JsonProperty("status") String status) {}
 }

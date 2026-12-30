@@ -2,11 +2,16 @@ package com.jordansimsmith.packinglist;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 @Singleton
+@NullMarked
 public class TripValidator {
 
   public static class ValidationException extends RuntimeException {
@@ -15,34 +20,65 @@ public class TripValidator {
     }
   }
 
+  public record ValidatedTrip(
+      String name,
+      String destination,
+      String departureDate,
+      String returnDate,
+      List<Trip.Item> items) {}
+
   @Inject
   TripValidator() {}
 
-  public void validate(Trip trip) {
-    if (trip.name() == null || trip.name().isBlank()) {
+  public ValidatedTrip validate(CreateTripRequest request) {
+    return validate(
+        request.name(),
+        request.destination(),
+        request.departureDate(),
+        request.returnDate(),
+        request.items());
+  }
+
+  public ValidatedTrip validate(UpdateTripRequest request) {
+    return validate(
+        request.name(),
+        request.destination(),
+        request.departureDate(),
+        request.returnDate(),
+        request.items());
+  }
+
+  private ValidatedTrip validate(
+      @Nullable String name,
+      @Nullable String destination,
+      @Nullable String departureDate,
+      @Nullable String returnDate,
+      @Nullable List<TripRequestItem> items) {
+    if (name == null || name.isBlank()) {
       throw new ValidationException("name is required");
     }
-    if (trip.destination() == null || trip.destination().isBlank()) {
+    if (destination == null || destination.isBlank()) {
       throw new ValidationException("destination is required");
     }
-    if (trip.departureDate() == null || trip.departureDate().isBlank()) {
+    if (departureDate == null || departureDate.isBlank()) {
       throw new ValidationException("departure_date is required");
     }
-    if (trip.returnDate() == null || trip.returnDate().isBlank()) {
+    if (returnDate == null || returnDate.isBlank()) {
       throw new ValidationException("return_date is required");
     }
-    if (!isValidLocalDate(trip.departureDate())) {
+    if (!isValidLocalDate(departureDate)) {
       throw new ValidationException("departure_date must be in YYYY-MM-DD format");
     }
-    if (!isValidLocalDate(trip.returnDate())) {
+    if (!isValidLocalDate(returnDate)) {
       throw new ValidationException("return_date must be in YYYY-MM-DD format");
     }
-    if (trip.items() == null || trip.items().isEmpty()) {
+    if (items == null || items.isEmpty()) {
       throw new ValidationException("items is required");
     }
 
     var normalizedNames = new HashSet<String>();
-    for (var item : trip.items()) {
+    var validatedItems = new ArrayList<Trip.Item>();
+    for (var item : items) {
       if (item.name() == null || item.name().isBlank()) {
         throw new ValidationException("item name is required");
       }
@@ -66,7 +102,11 @@ public class TripValidator {
         throw new ValidationException("duplicate item name: " + item.name());
       }
       normalizedNames.add(normalizedName);
+      validatedItems.add(
+          new Trip.Item(item.name(), item.category(), item.quantity(), item.tags(), item.status()));
     }
+    return new ValidatedTrip(
+        name, destination, departureDate, returnDate, List.copyOf(validatedItems));
   }
 
   private boolean isValidLocalDate(String date) {
