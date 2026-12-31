@@ -132,33 +132,93 @@
   padding-left: 0.5rem;
 }
 
-.distributionList {
-  padding-top: 0.25rem;
+.priceHeader > :first-child {
+  flex: 1;
+  min-width: 0;
 }
 
-.distributionRow {
-  display: grid;
-  grid-template-columns: minmax(5.75rem, auto) minmax(2rem, 1fr) 2.5rem;
-  align-items: center;
-  gap: 0.625rem;
-}
-
-.distributionTrack {
-  height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--mantine-color-gray-2);
-}
-
-.distributionFill {
-  height: 100%;
-  border-radius: inherit;
-  background: var(--mantine-color-gray-6);
-}
-
-.distributionCount {
-  text-align: right;
+.priceTable {
+  width: 100%;
   font-variant-numeric: tabular-nums;
+}
+
+.priceTable thead th {
+  color: var(--mantine-color-gray-7);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+
+.priceTable tbody td {
+  text-align: right;
+}
+
+.priceTable [data-field='tier'] {
+  text-align: left;
+}
+
+.priceTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 48em) {
+  .priceTable,
+  .priceTable tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .priceTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .priceTable tbody tr {
+    display: grid;
+    grid-template-areas:
+      'tier rate'
+      'stock sold';
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.375rem 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--mantine-color-gray-2);
+  }
+
+  .priceTable tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .priceTable tbody td {
+    padding: 0;
+    border: 0;
+  }
+
+  .priceTable [data-field='tier'] {
+    grid-area: tier;
+  }
+
+  .priceTable [data-field='rate'] {
+    grid-area: rate;
+  }
+
+  .priceTable [data-field='stock'] {
+    grid-area: stock;
+    text-align: left;
+  }
+
+  .priceTable [data-field='sold'] {
+    grid-area: sold;
+  }
+
+  .priceTable [data-label]::before {
+    content: attr(data-label);
+    margin-right: 0.375rem;
+    color: var(--mantine-color-gray-6);
+    font-size: var(--mantine-font-size-xs);
+  }
 }
 
 .topHitsTable {

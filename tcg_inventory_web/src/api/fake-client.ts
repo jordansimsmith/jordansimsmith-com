@@ -2629,7 +2629,23 @@ export function createFakeClient(): ApiClient {
           )
           .map((sku) => sku.name),
       ).size;
+      const generatedDate = new Date(reportGeneratedAt * 1000);
+      const aucklandMonth = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Pacific/Auckland',
+        year: 'numeric',
+        month: '2-digit',
+      }).formatToParts(generatedDate);
+      const year = Number(
+        aucklandMonth.find((part) => part.type === 'year')!.value,
+      );
+      const month = Number(
+        aucklandMonth.find((part) => part.type === 'month')!.value,
+      );
+      const sellThroughMonth = new Date(Date.UTC(year, month - 2, 1))
+        .toISOString()
+        .slice(0, 7);
       const report: Report = {
+        sell_through_month: sellThroughMonth,
         totals: {
           inventory_value: '2894.35',
           in_stock_units: 94,
@@ -2705,12 +2721,42 @@ export function createFakeClient(): ApiClient {
               },
             ],
             price_buckets: [
-              { label: '$0.25-$0.50', in_stock_units: 38 },
-              { label: '$0.50-$1', in_stock_units: 24 },
-              { label: '$1-$2', in_stock_units: 15 },
-              { label: '$2-$5', in_stock_units: 9 },
-              { label: '$5-$10', in_stock_units: 5 },
-              { label: '$10+', in_stock_units: 3 },
+              {
+                label: 'Under $0.50',
+                in_stock_units: 38,
+                sold_units: 2,
+                sell_through_percentage: '4.00',
+              },
+              {
+                label: '$0.50–under $1',
+                in_stock_units: 24,
+                sold_units: 0,
+                sell_through_percentage: '0.00',
+              },
+              {
+                label: '$1–under $2',
+                in_stock_units: 15,
+                sold_units: 2,
+                sell_through_percentage: '11.76',
+              },
+              {
+                label: '$2–under $5',
+                in_stock_units: 9,
+                sold_units: 1,
+                sell_through_percentage: '10.00',
+              },
+              {
+                label: '$5–under $10',
+                in_stock_units: 5,
+                sold_units: 2,
+                sell_through_percentage: '28.57',
+              },
+              {
+                label: '$10+',
+                in_stock_units: 3,
+                sold_units: 1,
+                sell_through_percentage: '25.00',
+              },
             ],
             top_hits: [
               {

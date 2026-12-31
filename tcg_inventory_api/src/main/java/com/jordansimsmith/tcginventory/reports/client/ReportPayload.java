@@ -8,6 +8,7 @@ public record ReportPayload(
     @JsonProperty("totals") Totals totals,
     @JsonProperty("revenue_by_month") List<RevenueByMonth> revenueByMonth,
     @JsonProperty("intake_vs_sales_by_month") List<IntakeVsSalesByMonth> intakeVsSalesByMonth,
+    @JsonProperty("sell_through_month") String sellThroughMonth,
     @JsonProperty("games") List<GameReport> games) {
 
   public record GameReport(
@@ -34,7 +35,10 @@ public record ReportPayload(
       @JsonProperty("in_stock_units") int inStockUnits) {}
 
   public record PriceBucket(
-      @JsonProperty("label") String label, @JsonProperty("in_stock_units") int inStockUnits) {}
+      @JsonProperty("label") String label,
+      @JsonProperty("in_stock_units") int inStockUnits,
+      @JsonProperty("sold_units") int soldUnits,
+      @JsonProperty("sell_through_percentage") @Nullable String sellThroughPercentage) {}
 
   public record TopHit(
       @JsonProperty("sku_id") String skuId,

@@ -1,4 +1,11 @@
-import { render, screen, cleanup, act, within } from '@testing-library/react';
+import {
+  render,
+  screen,
+  cleanup,
+  act,
+  within,
+  fireEvent,
+} from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -83,12 +90,42 @@ const baseGameReport: ReportGame = {
     { label: '180+ days', in_stock_units: 12 },
   ],
   price_buckets: [
-    { label: '$0.25-$0.50', in_stock_units: 38 },
-    { label: '$0.50-$1', in_stock_units: 24 },
-    { label: '$1-$2', in_stock_units: 15 },
-    { label: '$2-$5', in_stock_units: 9 },
-    { label: '$5-$10', in_stock_units: 5 },
-    { label: '$10+', in_stock_units: 3 },
+    {
+      label: 'Under $0.50',
+      in_stock_units: 38,
+      sold_units: 2,
+      sell_through_percentage: '4.00',
+    },
+    {
+      label: '$0.50–under $1',
+      in_stock_units: 24,
+      sold_units: 0,
+      sell_through_percentage: '0.00',
+    },
+    {
+      label: '$1–under $2',
+      in_stock_units: 15,
+      sold_units: 2,
+      sell_through_percentage: '11.76',
+    },
+    {
+      label: '$2–under $5',
+      in_stock_units: 9,
+      sold_units: 1,
+      sell_through_percentage: '10.00',
+    },
+    {
+      label: '$5–under $10',
+      in_stock_units: 5,
+      sold_units: 2,
+      sell_through_percentage: '28.57',
+    },
+    {
+      label: '$10+',
+      in_stock_units: 3,
+      sold_units: 1,
+      sell_through_percentage: '25.00',
+    },
   ],
 };
 
@@ -102,6 +139,7 @@ const baseReport: ReportResponse = {
     finished_at: Math.floor(Date.now() / 1000) - 3600,
   },
   report: {
+    sell_through_month: '2026-12',
     totals: baseTotals,
     revenue_by_month: [
       { month: '2026-03', revenue: '124.50', order_count: 8 },
@@ -312,7 +350,7 @@ describe('ReportsPage', () => {
     expect(screen.getByText('No priced cards in stock.')).toBeDefined();
     expect(screen.getByText('No sets with cards in stock.')).toBeDefined();
     expect(screen.getByText('No cards in stock.')).toBeDefined();
-    expect(screen.getByText('No in-stock cards have a price.')).toBeDefined();
+    expect(screen.getByText('No priced inventory data.')).toBeDefined();
   });
 
   it('shouldShowTopSetsEmptyMessageWhenEmpty', async () => {
@@ -327,25 +365,73 @@ describe('ReportsPage', () => {
     expect(screen.getByText('No sets with cards in stock.')).toBeDefined();
   });
 
-  it('shouldRenderPriceBucketsChart', async () => {
+  it('renders last completed month sales and sell-through alongside current stock', async () => {
+    // arrange
+    vi.useRealTimers();
     vi.spyOn(clientModule.apiClient, 'getReport').mockResolvedValue(
       reportWithOverrides({
         price_buckets: [
-          { label: '$0.25-$0.50', in_stock_units: 38 },
-          { label: '$0.50-$1', in_stock_units: 24 },
-          { label: '$1-$2', in_stock_units: 15 },
-          { label: '$2-$5', in_stock_units: 9 },
-          { label: '$5-$10', in_stock_units: 5 },
-          { label: '$10+', in_stock_units: 3 },
+          {
+            label: 'Under $0.50',
+            in_stock_units: 0,
+            sold_units: 3,
+            sell_through_percentage: '100.00',
+          },
+          {
+            label: '$0.50–under $1',
+            in_stock_units: 24,
+            sold_units: 0,
+            sell_through_percentage: '0.00',
+          },
+          {
+            label: '$1–under $2',
+            in_stock_units: 5,
+            sold_units: 0,
+            sell_through_percentage: null,
+          },
         ],
       }),
     );
 
+    // act
     renderReportsPage();
     await act(async () => {});
+    const table = screen.getByRole('table', {
+      name: 'Stock and sell-through by price',
+    });
 
-    expect(screen.getByText('Stock by price')).toBeDefined();
-    expect(screen.queryByText('No in-stock cards have a price.')).toBeNull();
+    // assert
+    expect(
+      screen.getByText('December 2026 · Last completed month · Prices in NZD'),
+    ).toBeDefined();
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['Price tier', 'In stock now', 'Sold', 'Sell-through']);
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      ),
+    ).toEqual([
+      ['Under $0.50', '0', '3', '100.00%'],
+      ['$0.50–under $1', '24', '0', '0.00%'],
+      ['$1–under $2', '5', '0', '—'],
+    ]);
+
+    // act
+    screen
+      .getByRole('button', { name: 'How sell-through is calculated' })
+      .focus();
+
+    // assert
+    expect(await screen.findByRole('tooltip')).toHaveProperty(
+      'textContent',
+      expect.stringContaining('opening inventory plus cards added'),
+    );
   });
 
   it('shouldShowPriceBucketsEmptyMessageWhenEmpty', async () => {
@@ -356,8 +442,48 @@ describe('ReportsPage', () => {
     renderReportsPage();
     await act(async () => {});
 
-    expect(screen.getByText('Stock by price')).toBeDefined();
-    expect(screen.getByText('No in-stock cards have a price.')).toBeDefined();
+    expect(screen.getByText('Stock and sell-through by price')).toBeDefined();
+    expect(screen.getByText('No priced inventory data.')).toBeDefined();
+  });
+
+  it('shows the selected game stock and sales for the same completed month', async () => {
+    // arrange
+    vi.spyOn(clientModule.apiClient, 'getReport').mockResolvedValue({
+      ...baseReport,
+      report: {
+        ...baseReport.report,
+        games: [
+          baseGameReport,
+          {
+            ...baseGameReport,
+            game: 'pokemon_cn',
+            price_buckets: [
+              {
+                label: '$10+',
+                in_stock_units: 77,
+                sold_units: 4,
+                sell_through_percentage: '25.00',
+              },
+            ],
+          },
+        ],
+      },
+    });
+    renderReportsPage([...REGISTERED_GAMES, POKEMON_CN_GAME]);
+    await act(async () => {});
+
+    // act
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Pokémon (CN)' }));
+    });
+
+    // assert
+    const table = screen.getByRole('table', {
+      name: 'Stock and sell-through by price',
+    });
+    expect(within(table).getByText('77')).toBeDefined();
+    expect(within(table).getByText('4')).toBeDefined();
+    expect(within(table).getByText('25.00%')).toBeDefined();
   });
 
   it('shouldRenderTopHitsTable', async () => {

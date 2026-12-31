@@ -7,6 +7,7 @@ import com.jordansimsmith.tcginventory.orders.client.OrderState;
 import com.jordansimsmith.tcginventory.orders.client.OrderSummary;
 import com.jordansimsmith.tcginventory.reports.client.ReportPayload;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -18,6 +19,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -36,7 +38,7 @@ public class ReportAccumulator {
   private static final BigDecimal BUCKET_10 = new BigDecimal("10");
 
   private static final String[] BUCKET_LABELS = {
-    "$0.25-$0.50", "$0.50-$1", "$1-$2", "$2-$5", "$5-$10", "$10+"
+    "Under $0.50", "$0.50–under $1", "$1–under $2", "$2–under $5", "$5–under $10", "$10+"
   };
 
   private static final String[] AGING_LABELS = {
@@ -44,6 +46,9 @@ public class ReportAccumulator {
   };
 
   private final LocalDate generationDate;
+  private final YearMonth sellThroughMonth;
+  private final Instant sellThroughStart;
+  private final Instant sellThroughEnd;
 
   private BigDecimal inventoryValue = BigDecimal.ZERO;
   private int inStockUnits = 0;
@@ -54,6 +59,8 @@ public class ReportAccumulator {
   private int unpricedUnits = 0;
 
   private final int[] priceBucketCounts = new int[6];
+  private final int[] priceBucketAvailableCounts = new int[6];
+  private final int[] priceBucketSoldCounts = new int[6];
   private final int[] agingBandCounts = new int[4];
   private final Map<String, SetAccumulator> setMap = new HashMap<>();
   private final Set<String> inStockCardNames = new HashSet<>();
@@ -64,6 +71,10 @@ public class ReportAccumulator {
 
   public ReportAccumulator(Instant generationTime) {
     this.generationDate = generationTime.atZone(AUCKLAND).toLocalDate();
+    this.sellThroughMonth = YearMonth.from(generationDate).minusMonths(1);
+    this.sellThroughStart = sellThroughMonth.atDay(1).atStartOfDay(AUCKLAND).toInstant();
+    this.sellThroughEnd =
+        sellThroughMonth.plusMonths(1).atDay(1).atStartOfDay(AUCKLAND).toInstant();
   }
 
   public void addSku(Sku sku, List<Unit> units) {
@@ -81,6 +92,9 @@ public class ReportAccumulator {
       var createdAt = Instant.ofEpochSecond(unit.createdAt());
       var month = YearMonth.from(createdAt.atZone(AUCKLAND));
       addedByMonth.merge(month, 1, Integer::sum);
+      if (price != null) {
+        addPriceBucketUnit(price, unit, createdAt);
+      }
 
       switch (status) {
         case IN_STOCK -> {
@@ -186,9 +200,42 @@ public class ReportAccumulator {
   public List<ReportPayload.PriceBucket> toPriceBuckets() {
     var buckets = new ArrayList<ReportPayload.PriceBucket>(BUCKET_LABELS.length);
     for (int i = 0; i < BUCKET_LABELS.length; i++) {
-      buckets.add(new ReportPayload.PriceBucket(BUCKET_LABELS[i], priceBucketCounts[i]));
+      var available = priceBucketAvailableCounts[i];
+      var sold = priceBucketSoldCounts[i];
+      var percentage =
+          available == 0
+              ? null
+              : BigDecimal.valueOf(sold)
+                  .multiply(BigDecimal.valueOf(100))
+                  .divide(BigDecimal.valueOf(available), 2, RoundingMode.HALF_UP)
+                  .toPlainString();
+      buckets.add(
+          new ReportPayload.PriceBucket(BUCKET_LABELS[i], priceBucketCounts[i], sold, percentage));
     }
     return buckets;
+  }
+
+  public String getSellThroughMonth() {
+    return sellThroughMonth.toString();
+  }
+
+  private void addPriceBucketUnit(BigDecimal price, Unit unit, Instant createdAt) {
+    if (!createdAt.isBefore(sellThroughEnd)) {
+      return;
+    }
+    var index = bucketIndex(price);
+    if (unit.status() == UnitStatus.SOLD) {
+      var soldAt =
+          Instant.ofEpochSecond(
+              Objects.requireNonNull(unit.updatedAt(), "Sold inventory unit has no updated_at"));
+      if (soldAt.isBefore(sellThroughStart)) {
+        return;
+      }
+      if (soldAt.isBefore(sellThroughEnd)) {
+        priceBucketSoldCounts[index]++;
+      }
+    }
+    priceBucketAvailableCounts[index]++;
   }
 
   public List<ReportPayload.AgingBand> toAgingBands() {

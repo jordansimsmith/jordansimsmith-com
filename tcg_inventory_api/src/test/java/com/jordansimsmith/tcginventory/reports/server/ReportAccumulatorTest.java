@@ -16,6 +16,8 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 public class ReportAccumulatorTest {
   private static final ZoneId AUCKLAND = ZoneId.of("Pacific/Auckland");
@@ -405,7 +407,7 @@ public class ReportAccumulatorTest {
 
     // assert
     assertThat(buckets).hasSize(6);
-    assertThat(buckets.get(0).label()).isEqualTo("$0.25-$0.50");
+    assertThat(buckets.get(0).label()).isEqualTo("Under $0.50");
     assertThat(buckets.get(0).inStockUnits()).isEqualTo(1);
     assertThat(buckets.get(1).inStockUnits()).isEqualTo(0);
   }
@@ -421,7 +423,7 @@ public class ReportAccumulatorTest {
 
     // assert
     assertThat(buckets.get(0).inStockUnits()).isEqualTo(0);
-    assertThat(buckets.get(1).label()).isEqualTo("$0.50-$1");
+    assertThat(buckets.get(1).label()).isEqualTo("$0.50–under $1");
     assertThat(buckets.get(1).inStockUnits()).isEqualTo(1);
   }
 
@@ -450,14 +452,16 @@ public class ReportAccumulatorTest {
 
     // assert
     assertThat(buckets).hasSize(6);
-    assertThat(buckets.get(0).label()).isEqualTo("$0.25-$0.50");
-    assertThat(buckets.get(1).label()).isEqualTo("$0.50-$1");
-    assertThat(buckets.get(2).label()).isEqualTo("$1-$2");
-    assertThat(buckets.get(3).label()).isEqualTo("$2-$5");
-    assertThat(buckets.get(4).label()).isEqualTo("$5-$10");
+    assertThat(buckets.get(0).label()).isEqualTo("Under $0.50");
+    assertThat(buckets.get(1).label()).isEqualTo("$0.50–under $1");
+    assertThat(buckets.get(2).label()).isEqualTo("$1–under $2");
+    assertThat(buckets.get(3).label()).isEqualTo("$2–under $5");
+    assertThat(buckets.get(4).label()).isEqualTo("$5–under $10");
     assertThat(buckets.get(5).label()).isEqualTo("$10+");
     for (var bucket : buckets) {
       assertThat(bucket.inStockUnits()).isEqualTo(0);
+      assertThat(bucket.soldUnits()).isZero();
+      assertThat(bucket.sellThroughPercentage()).isNull();
     }
   }
 
@@ -499,6 +503,66 @@ public class ReportAccumulatorTest {
     assertThat(buckets.get(3).inStockUnits()).isEqualTo(1);
     assertThat(buckets.get(4).inStockUnits()).isEqualTo(1);
     assertThat(buckets.get(5).inStockUnits()).isEqualTo(1);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "2026-12-31T10:59:59Z, 2026-11",
+    "2026-12-31T11:00:00Z, 2026-12",
+    "2027-01-31T10:59:59Z, 2026-12",
+    "2027-01-31T11:00:00Z, 2027-01",
+    "2026-09-30T10:59:59Z, 2026-08",
+    "2026-09-30T11:00:00Z, 2026-09"
+  })
+  void getSellThroughMonthShouldUseLastCompletedAucklandMonth(
+      String generationTime, String expectedMonth) {
+    // arrange
+    var accumulator = new ReportAccumulator(Instant.parse(generationTime));
+
+    // act
+    var month = accumulator.getSellThroughMonth();
+
+    // assert
+    assertThat(month).isEqualTo(expectedMonth);
+  }
+
+  @Test
+  void toPriceBucketsShouldCalculateSellThroughFromOpeningInventoryAndMonthlyIntake() {
+    // arrange
+    var accumulator = new ReportAccumulator(Instant.parse("2027-01-05T00:00:00Z"));
+    var openingCreatedAt = Instant.parse("2026-10-01T00:00:00Z");
+    var decemberStart = Instant.parse("2026-11-30T11:00:00Z");
+    var januaryStart = Instant.parse("2026-12-31T11:00:00Z");
+    accumulator.addSku(
+        createSku("sku1", "0.40"),
+        List.of(
+            createUnit("in_stock", openingCreatedAt),
+            createUnit("reserved", openingCreatedAt),
+            createUnit("sold", openingCreatedAt, decemberStart),
+            createUnit("sold", decemberStart, januaryStart.minusSeconds(1)),
+            createUnit("sold", openingCreatedAt, januaryStart),
+            createUnit("sold", openingCreatedAt, decemberStart.minusSeconds(1)),
+            createUnit("in_stock", decemberStart),
+            createUnit("in_stock", januaryStart),
+            createUnit("removed", openingCreatedAt)));
+    accumulator.addSku(
+        createSku("sku2", "0.50"), List.of(createUnit("reserved", openingCreatedAt)));
+    accumulator.addSku(createSku("sku3", "1.00"), List.of(createUnit("in_stock", januaryStart)));
+    accumulator.addSku(
+        createSku("unpriced", null),
+        List.of(
+            createUnit("in_stock", openingCreatedAt),
+            createUnit("sold", openingCreatedAt, decemberStart)));
+
+    // act
+    var buckets = accumulator.toPriceBuckets();
+
+    // assert
+    assertThat(buckets.get(0))
+        .isEqualTo(new ReportPayload.PriceBucket("Under $0.50", 3, 2, "33.33"));
+    assertThat(buckets.get(1))
+        .isEqualTo(new ReportPayload.PriceBucket("$0.50–under $1", 0, 0, "0.00"));
+    assertThat(buckets.get(2)).isEqualTo(new ReportPayload.PriceBucket("$1–under $2", 1, 0, null));
   }
 
   @Test

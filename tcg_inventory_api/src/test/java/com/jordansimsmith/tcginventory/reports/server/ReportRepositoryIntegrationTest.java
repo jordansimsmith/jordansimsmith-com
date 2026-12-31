@@ -269,7 +269,24 @@ class ReportRepositoryIntegrationTest {
     inventory.seedUnits(
         user,
         sku.skuId(),
-        List.of(new Unit(0, "A0-0", UnitStatus.IN_STOCK, List.of(), 1_700_000_000, null, null)));
+        List.of(
+            new Unit(0, "A0-0", UnitStatus.IN_STOCK, List.of(), 1_700_000_000, null, null),
+            new Unit(
+                1,
+                "A0-1",
+                UnitStatus.IN_STOCK,
+                List.of(),
+                Instant.parse("2023-10-01T00:00:00Z").getEpochSecond(),
+                null,
+                null),
+            new Unit(
+                2,
+                "A0-2",
+                UnitStatus.SOLD,
+                List.of(),
+                Instant.parse("2023-10-01T00:00:00Z").getEpochSecond(),
+                Instant.parse("2023-10-15T00:00:00Z").getEpochSecond(),
+                "order-1")));
     var pokemonSku =
         new Sku(
             "pokemon-sku-1",
@@ -289,7 +306,16 @@ class ReportRepositoryIntegrationTest {
     inventory.seedUnits(
         user,
         pokemonSku.skuId(),
-        List.of(new Unit(0, "A0-0", UnitStatus.IN_STOCK, List.of(), 1_700_000_000, null, null)));
+        List.of(
+            new Unit(0, "A0-0", UnitStatus.IN_STOCK, List.of(), 1_700_000_000, null, null),
+            new Unit(
+                1,
+                "A0-1",
+                UnitStatus.SOLD,
+                List.of(),
+                Instant.parse("2023-10-01T00:00:00Z").getEpochSecond(),
+                Instant.parse("2023-10-15T00:00:00Z").getEpochSecond(),
+                "order-2")));
     var orderService = mock(OrderService.class);
     when(orderService.findOrders(any(), any()))
         .thenReturn(
@@ -332,13 +358,20 @@ class ReportRepositoryIntegrationTest {
     assertThat(completed.getUpdatedAt()).isEqualTo(Instant.ofEpochSecond(1_700_000_010));
     assertThat(completed.getGenerationFinishedAt()).isEqualTo(Instant.ofEpochSecond(1_700_000_020));
     var payload = new ObjectMapper().readTree(completed.getReport());
-    assertThat(payload.at("/totals/inventory_value").asText()).isEqualTo("3.75");
+    assertThat(payload.at("/totals/inventory_value").asText()).isEqualTo("6.25");
+    assertThat(payload.at("/sell_through_month").asText()).isEqualTo("2023-10");
     assertThat(payload.at("/totals/revenue_to_date").asText()).isEqualTo("5.00");
     assertThat(payload.at("/games/0/game").asText()).isEqualTo("mtg");
-    assertThat(payload.at("/games/0/totals/inventory_value").asText()).isEqualTo("2.50");
+    assertThat(payload.at("/games/0/totals/inventory_value").asText()).isEqualTo("5.00");
+    assertThat(payload.at("/games/0/price_buckets/3/sold_units").asInt()).isEqualTo(1);
+    assertThat(payload.at("/games/0/price_buckets/3/sell_through_percentage").asText())
+        .isEqualTo("50.00");
     assertThat(payload.at("/games/0/totals/revenue_to_date").asText()).isEqualTo("3.50");
     assertThat(payload.at("/games/1/game").asText()).isEqualTo("pokemon");
     assertThat(payload.at("/games/1/totals/inventory_value").asText()).isEqualTo("1.25");
+    assertThat(payload.at("/games/1/price_buckets/2/sold_units").asInt()).isEqualTo(1);
+    assertThat(payload.at("/games/1/price_buckets/2/sell_through_percentage").asText())
+        .isEqualTo("100.00");
     assertThat(payload.at("/games/1/totals/revenue_to_date").asText()).isEqualTo("1.50");
   }
 
@@ -737,7 +770,11 @@ class ReportRepositoryIntegrationTest {
 
   private ReportPayload emptyPayload() {
     return new ReportPayload(
-        new ReportPayload.Totals("0.00", 0, 0, 0, 0, "0.00", 0), List.of(), List.of(), List.of());
+        new ReportPayload.Totals("0.00", 0, 0, 0, 0, "0.00", 0),
+        List.of(),
+        List.of(),
+        "2023-10",
+        List.of());
   }
 
   private Map<String, AttributeValue> getRaw(String user) {

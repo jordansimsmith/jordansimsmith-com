@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActionIcon,
   ColorSwatch,
   Group,
   Loader,
@@ -11,8 +12,10 @@ import {
   Tabs,
   Table,
   Text,
+  Tooltip,
 } from '@mantine/core';
 import { LineChart } from '@mantine/charts';
+import { IconInfoCircle } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { AppShellLayout } from '../layouts/AppShellLayout';
@@ -441,45 +444,89 @@ function TopSetsList({ topSets }: { topSets: ReportTopSet[] }) {
   );
 }
 
-function PriceBucketsChart({
+function PriceBucketsTable({
   priceBuckets,
+  sellThroughMonth,
 }: {
   priceBuckets: ReportPriceBucket[];
+  sellThroughMonth: string;
 }) {
-  const highestCount = Math.max(
-    ...priceBuckets.map((bucket) => bucket.in_stock_units),
-    0,
-  );
+  const monthLabel = dayjs(`${sellThroughMonth}-01`).format('MMMM YYYY');
 
   return (
-    <Paper p="md" radius="md" withBorder>
-      <FigureTitle
-        title="Stock by price"
-        subtitle="In-stock units · unit price in NZD"
-      />
-      {highestCount === 0 ? (
+    <Paper
+      component="section"
+      aria-label="Stock and sell-through by price"
+      p="md"
+      radius="md"
+      withBorder
+    >
+      <Group
+        className={classes.priceHeader}
+        justify="space-between"
+        align="flex-start"
+        gap="xs"
+        wrap="nowrap"
+      >
+        <FigureTitle
+          title="Stock and sell-through by price"
+          subtitle={`${monthLabel} · Last completed month · Prices in NZD`}
+        />
+        <Tooltip
+          label="Sell-through is cards sold during the month divided by opening inventory plus cards added during that month. Reserved cards count as inventory, not sales. Tiers use current SKU prices; unpriced cards are excluded."
+          multiline
+          w={300}
+          withArrow
+          events={{ hover: true, focus: true, touch: true }}
+        >
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            aria-label="How sell-through is calculated"
+          >
+            <IconInfoCircle size={16} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
+      {priceBuckets.length === 0 ? (
         <Text size="sm" c="dimmed">
-          No in-stock cards have a price.
+          No priced inventory data.
         </Text>
       ) : (
-        <Stack gap="sm" className={classes.distributionList}>
-          {priceBuckets.map((bucket) => (
-            <div className={classes.distributionRow} key={bucket.label}>
-              <Text size="sm">{bucket.label}</Text>
-              <div className={classes.distributionTrack} aria-hidden="true">
-                <div
-                  className={classes.distributionFill}
-                  style={{
-                    width: `${(bucket.in_stock_units / highestCount) * 100}%`,
-                  }}
-                />
-              </div>
-              <Text size="sm" className={classes.distributionCount}>
-                {bucket.in_stock_units.toLocaleString()}
-              </Text>
-            </div>
-          ))}
-        </Stack>
+        <Table
+          aria-label="Stock and sell-through by price"
+          className={classes.priceTable}
+          verticalSpacing="sm"
+          horizontalSpacing="sm"
+        >
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Price tier</Table.Th>
+              <Table.Th ta="right">In stock now</Table.Th>
+              <Table.Th ta="right">Sold</Table.Th>
+              <Table.Th ta="right">Sell-through</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {priceBuckets.map((bucket) => (
+              <Table.Tr key={bucket.label}>
+                <Table.Td data-field="tier">{bucket.label}</Table.Td>
+                <Table.Td data-field="stock" data-label="In stock now">
+                  {bucket.in_stock_units.toLocaleString()}
+                </Table.Td>
+                <Table.Td data-field="sold" data-label="Sold">
+                  {bucket.sold_units.toLocaleString()}
+                </Table.Td>
+                <Table.Td data-field="rate" fw={600}>
+                  {bucket.sell_through_percentage === null
+                    ? '—'
+                    : `${bucket.sell_through_percentage}%`}
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
       )}
     </Paper>
   );
@@ -545,7 +592,13 @@ function GameSummary({ gameReport }: { gameReport: ReportGame }) {
   );
 }
 
-function GameBreakdown({ gameReport }: { gameReport: ReportGame }) {
+function GameBreakdown({
+  gameReport,
+  sellThroughMonth,
+}: {
+  gameReport: ReportGame;
+  sellThroughMonth: string;
+}) {
   const { getGame } = useGames();
 
   return (
@@ -554,14 +607,15 @@ function GameBreakdown({ gameReport }: { gameReport: ReportGame }) {
       aria-label={`${getGame(gameReport.game).display_name} report`}
     >
       <GameSummary gameReport={gameReport} />
+      <PriceBucketsTable
+        priceBuckets={gameReport.price_buckets}
+        sellThroughMonth={sellThroughMonth}
+      />
       <SimpleGrid cols={{ base: 1, xl: 2 }} spacing="md">
         <TopHitsTable game={gameReport.game} topHits={gameReport.top_hits} />
         <TopSetsList topSets={gameReport.top_sets} />
       </SimpleGrid>
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-        <StockAgingFigure agingBands={gameReport.aging_bands} />
-        <PriceBucketsChart priceBuckets={gameReport.price_buckets} />
-      </SimpleGrid>
+      <StockAgingFigure agingBands={gameReport.aging_bands} />
     </Stack>
   );
 }
@@ -728,7 +782,10 @@ export function ReportsPage() {
                   emptyGameReport(game.id);
                 return (
                   <Tabs.Panel key={game.id} value={game.id} pt="md">
-                    <GameBreakdown gameReport={gameReport} />
+                    <GameBreakdown
+                      gameReport={gameReport}
+                      sellThroughMonth={report.report.sell_through_month}
+                    />
                   </Tabs.Panel>
                 );
               })}

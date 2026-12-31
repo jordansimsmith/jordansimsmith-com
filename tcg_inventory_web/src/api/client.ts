@@ -498,6 +498,8 @@ export interface ReportTopSet {
 export interface ReportPriceBucket {
   label: string;
   in_stock_units: number;
+  sold_units: number;
+  sell_through_percentage: string | null;
 }
 
 export interface ReportAgingBand {
@@ -540,6 +542,7 @@ export interface ReportGame {
 }
 
 export interface Report {
+  sell_through_month: string;
   totals: ReportTotals;
   revenue_by_month: ReportRevenueByMonth[];
   intake_vs_sales_by_month: ReportIntakeVsSales[];

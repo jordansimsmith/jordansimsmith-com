@@ -189,6 +189,7 @@ public class ReportMessageHandler {
         accumulator.toTotals(),
         accumulator.toRevenueByMonth(),
         accumulator.toIntakeVsSalesByMonth(),
+        accumulator.getSellThroughMonth(),
         games.stream()
             .map(
                 game -> {
