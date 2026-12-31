@@ -2,6 +2,8 @@ package com.jordansimsmith.tcgaccounting.imports.server;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
@@ -11,6 +13,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 
+@NullMarked
 public class ImportsRepository {
   public record Page<T>(List<T> items, @Nullable Map<String, AttributeValue> lastEvaluatedKey) {}
 
@@ -74,7 +77,8 @@ public class ImportsRepository {
                                 .expressionAttributeValues(
                                     Map.of(
                                         ":id",
-                                        AttributeValue.fromS(settings.getActiveImportId()),
+                                        AttributeValue.fromS(
+                                            Objects.requireNonNull(settings.getActiveImportId())),
                                         ":user",
                                         AttributeValue.fromS(settings.getUser()))))
                     .build()));
@@ -110,7 +114,7 @@ public class ImportsRepository {
                 .expressionAttributeValues(
                     Map.of(
                         ":account",
-                        AttributeValue.fromS(item.getBankAccount()),
+                        AttributeValue.fromS(Objects.requireNonNull(item.getBankAccount())),
                         ":user",
                         AttributeValue.fromS(item.getUser()))));
   }

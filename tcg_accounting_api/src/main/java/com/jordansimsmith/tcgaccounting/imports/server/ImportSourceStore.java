@@ -2,9 +2,11 @@ package com.jordansimsmith.tcgaccounting.imports.server;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 
+@NullMarked
 public class ImportSourceStore {
   private final S3Client client;
   private final String bucket;

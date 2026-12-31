@@ -10,7 +10,9 @@ import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcgaccounting.imports.client.FindImportRowsRequest;
 import com.jordansimsmith.tcgaccounting.imports.client.FindImportRowsResponse;
 import com.jordansimsmith.tcgaccounting.imports.client.ImportRow;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FindImportRowsService {
   private final ImportsRepository repository;
   private final ObjectMapper mapper;

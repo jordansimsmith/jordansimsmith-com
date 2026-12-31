@@ -17,9 +17,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.NullMarked;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class ProcessImportMessageHandler {
   private static final Logger LOGGER = LoggerFactory.getLogger(ProcessImportMessageHandler.class);
   private final ImportsRepository repository;
@@ -90,6 +92,9 @@ public class ProcessImportMessageHandler {
       throws ServiceException {
     var unique = findUniqueTransactions(statement);
     var settings = repository.getSettings(ctx.user());
+    if (settings == null) {
+      throw new NotFoundException("Import settings not found");
+    }
     settings.setBankAccount(statement.bankAccount());
     repository.bindBankAccount(settings);
     var cutoffTransactionId = settings.getCutoffTransactionId();

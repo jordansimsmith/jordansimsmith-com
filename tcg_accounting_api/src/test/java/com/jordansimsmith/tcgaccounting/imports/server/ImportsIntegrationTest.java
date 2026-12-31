@@ -37,11 +37,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,6 +63,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Testcontainers
+@NullMarked
 public class ImportsIntegrationTest {
   @Container private static final DynamoDbContainer DATABASE = new DynamoDbContainer();
   @Container private static final S3Container STORAGE = new S3Container();
@@ -163,9 +166,13 @@ public class ImportsIntegrationTest {
         .isInstanceOf(TransactionCanceledException.class);
     assertThat(sources.get(ctx.user(), created.importId()))
         .isEqualTo(source.getBytes(StandardCharsets.UTF_8));
-    assertThat(repository.getImport(ctx.user(), created.importId()).getFilename())
+    assertThat(
+            Objects.requireNonNull(repository.getImport(ctx.user(), created.importId()))
+                .getFilename())
         .isEqualTo("bank.csv");
-    assertThat(repository.getImport(ctx.user(), created.importId()).getStatus())
+    assertThat(
+            Objects.requireNonNull(repository.getImport(ctx.user(), created.importId()))
+                .getStatus())
         .isEqualTo("queued");
     assertThatThrownBy(
             () ->
@@ -197,7 +204,9 @@ public class ImportsIntegrationTest {
     // assert
     assertThatThrownBy(() -> process.handleMessage(ctx, queue.getMessages().getFirst()))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThat(repository.getImport(ctx.user(), created.importId()).getStatus())
+    assertThat(
+            Objects.requireNonNull(repository.getImport(ctx.user(), created.importId()))
+                .getStatus())
         .isEqualTo("processing");
     assertThat(findImports.findImports(ctx, new FindImportsRequest(null, null)).activeImportId())
         .isEqualTo(created.importId());
@@ -230,7 +239,7 @@ public class ImportsIntegrationTest {
     // act
     process.handleMessage(ctx, queue.getMessages().getFirst());
     process.handleMessage(ctx, queue.getMessages().getFirst());
-    var metadata = repository.getImport(ctx.user(), created.importId());
+    var metadata = Objects.requireNonNull(repository.getImport(ctx.user(), created.importId()));
     var rows =
         findRows
             .findImportRows(ctx, new FindImportRowsRequest(created.importId(), 100, null))
@@ -280,7 +289,9 @@ public class ImportsIntegrationTest {
     process.handleMessage(ctx, queue.getMessages().getFirst());
 
     // assert
-    assertThat(repository.getImport(ctx.user(), created.importId()).getExcludedRowCount())
+    assertThat(
+            Objects.requireNonNull(repository.getImport(ctx.user(), created.importId()))
+                .getExcludedRowCount())
         .isEqualTo(2);
     assertThat(
             findRows
@@ -288,7 +299,7 @@ public class ImportsIntegrationTest {
                 .rows())
         .extracting(value -> value.bankTransactionId())
         .containsExactly("2026090201", "2026090102");
-    var settings = repository.getSettings(ctx.user());
+    var settings = Objects.requireNonNull(repository.getSettings(ctx.user()));
     assertThat(settings.getCutoffTransactionId()).isEqualTo("2026090102");
     assertThat(settings.getBankAccount()).isEqualTo(ACCOUNT);
     assertThat(settings.getActiveImportId()).isEqualTo(created.importId());
@@ -322,7 +333,9 @@ public class ImportsIntegrationTest {
     // act
     process.handleMessage(ctx, queue.getMessages().getFirst());
     // assert
-    assertThat(repository.getImport(ctx.user(), created.importId()).getDuplicateRowCount())
+    assertThat(
+            Objects.requireNonNull(repository.getImport(ctx.user(), created.importId()))
+                .getDuplicateRowCount())
         .isEqualTo(1);
     assertThat(
             findRows
@@ -369,9 +382,10 @@ public class ImportsIntegrationTest {
     // act / assert
     assertThatThrownBy(() -> process.handleMessage(ctx, queue.getMessages().getFirst()))
         .isInstanceOf(ConditionalCheckFailedException.class);
-    assertThat(repository.getSettings(ctx.user()).getActiveImportId())
+    assertThat(Objects.requireNonNull(repository.getSettings(ctx.user())).getActiveImportId())
         .isEqualTo(created.importId());
-    assertThat(repository.getSettings(ctx.user()).getBankAccount()).isEqualTo("98-0001-0000123-00");
+    assertThat(Objects.requireNonNull(repository.getSettings(ctx.user())).getBankAccount())
+        .isEqualTo("98-0001-0000123-00");
   }
 
   @Test
@@ -391,13 +405,17 @@ public class ImportsIntegrationTest {
     process.handleMessage(ctx, queue.getMessages().get(0));
     process.handleMessage(other, queue.getMessages().get(1));
     // assert
-    assertThat(repository.getImport(ctx.user(), empty.importId()).getStatus()).isEqualTo("review");
+    assertThat(
+            Objects.requireNonNull(repository.getImport(ctx.user(), empty.importId())).getStatus())
+        .isEqualTo("review");
     assertThat(
             findRows
                 .findImportRows(ctx, new FindImportRowsRequest(empty.importId(), null, null))
                 .rows())
         .isEmpty();
-    assertThat(repository.getImport(other.user(), partial.importId()).getNewRowCount())
+    assertThat(
+            Objects.requireNonNull(repository.getImport(other.user(), partial.importId()))
+                .getNewRowCount())
         .isEqualTo(1);
   }
 
@@ -410,7 +428,7 @@ public class ImportsIntegrationTest {
       source.append(row("2026/09/01", "202609%04d".formatted(i), "1"));
     }
     var created = create.createImport(ctx, new CreateImportRequest("bank.csv", source.toString()));
-    var processing = repository.getImport(ctx.user(), created.importId());
+    var processing = Objects.requireNonNull(repository.getImport(ctx.user(), created.importId()));
     processing.setStatus("processing");
     processing.setUpdatedAt(clock.now().getEpochSecond());
     repository.updateStatus(processing, "queued");
@@ -475,7 +493,9 @@ public class ImportsIntegrationTest {
     // assert
     assertThat(page.rows()).hasSize(100);
     assertThat(next.rows()).hasSize(25);
-    assertThat(repository.getImport(ctx.user(), created.importId()).getWrittenRowCount())
+    assertThat(
+            Objects.requireNonNull(repository.getImport(ctx.user(), created.importId()))
+                .getWrittenRowCount())
         .isEqualTo(125);
     assertThatThrownBy(() -> repository.update(checkpoint, 50))
         .isInstanceOf(ConditionalCheckFailedException.class);
@@ -537,7 +557,9 @@ public class ImportsIntegrationTest {
     assertThatThrownBy(() -> worker.handleRequest(event, null))
         .isInstanceOf(RuntimeException.class)
         .hasCauseInstanceOf(IllegalArgumentException.class);
-    assertThat(repository.getImport(ctx.user(), created.importId()).getStatus())
+    assertThat(
+            Objects.requireNonNull(repository.getImport(ctx.user(), created.importId()))
+                .getStatus())
         .isEqualTo("processing");
     event.setRecords(List.of(record, record));
     assertThatThrownBy(() -> worker.handleRequest(event, null))
@@ -616,7 +638,7 @@ public class ImportsIntegrationTest {
 
     // act
     process.handleMessage(ctx, queue.getMessages().getFirst());
-    var metadata = repository.getImport(ctx.user(), created.importId());
+    var metadata = Objects.requireNonNull(repository.getImport(ctx.user(), created.importId()));
 
     // assert
     assertThat(metadata.getStatus()).isEqualTo("review");

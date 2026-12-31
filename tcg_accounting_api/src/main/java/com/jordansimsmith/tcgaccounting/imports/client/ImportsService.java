@@ -2,7 +2,9 @@ package com.jordansimsmith.tcgaccounting.imports.client;
 
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public interface ImportsService {
   CreateImportResponse createImport(RequestContext ctx, CreateImportRequest request)
       throws ServiceException;

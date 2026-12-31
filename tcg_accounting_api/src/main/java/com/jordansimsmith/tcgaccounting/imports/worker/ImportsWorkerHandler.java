@@ -10,9 +10,12 @@ import com.jordansimsmith.tcgaccounting.TcgAccountingFactory;
 import com.jordansimsmith.tcgaccounting.imports.server.ImportMessage;
 import com.jordansimsmith.tcgaccounting.imports.server.ProcessImportMessageHandler;
 import java.io.IOException;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class ImportsWorkerHandler implements RequestHandler<SQSEvent, Void> {
   private static final Logger LOGGER = LoggerFactory.getLogger(ImportsWorkerHandler.class);
   private final ObjectMapper mapper;
@@ -32,7 +35,7 @@ public class ImportsWorkerHandler implements RequestHandler<SQSEvent, Void> {
   }
 
   @Override
-  public Void handleRequest(SQSEvent event, Context context) {
+  public @Nullable Void handleRequest(SQSEvent event, @Nullable Context context) {
     try {
       doHandleRequest(event);
       return null;

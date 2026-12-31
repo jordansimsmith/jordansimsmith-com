@@ -1,5 +1,7 @@
 package com.jordansimsmith.tcgaccounting.imports.server;
 
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
@@ -7,6 +9,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class ImportSettingsItem {
   public static final String PK = "pk";
   public static final String SK = "sk";
@@ -15,17 +18,17 @@ public class ImportSettingsItem {
   public static final String CUTOFF_TRANSACTION_ID = "cutoff_transaction_id";
   public static final String ACTIVE_IMPORT_ID = "active_import_id";
 
-  private String pk;
-  private String sk;
-  private String user;
-  private String bankAccount;
-  private String activeImportId;
-  private String cutoffTransactionId;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String user;
+  private @Nullable String bankAccount;
+  private @Nullable String activeImportId;
+  private @Nullable String cutoffTransactionId;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -35,7 +38,7 @@ public class ImportSettingsItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -44,7 +47,7 @@ public class ImportSettingsItem {
 
   @DynamoDbAttribute(USER)
   public String getUser() {
-    return user;
+    return Objects.requireNonNull(user);
   }
 
   public void setUser(String user) {
@@ -73,7 +76,7 @@ public class ImportSettingsItem {
 
   @DynamoDbAttribute(CUTOFF_TRANSACTION_ID)
   public String getCutoffTransactionId() {
-    return cutoffTransactionId;
+    return Objects.requireNonNull(cutoffTransactionId);
   }
 
   public void setCutoffTransactionId(String cutoffTransactionId) {

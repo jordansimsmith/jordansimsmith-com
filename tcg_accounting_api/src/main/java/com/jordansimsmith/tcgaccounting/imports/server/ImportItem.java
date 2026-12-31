@@ -1,5 +1,7 @@
 package com.jordansimsmith.tcgaccounting.imports.server;
 
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
@@ -7,6 +9,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class ImportItem {
   public static final String PK = "pk";
   public static final String SK = "sk";
@@ -24,26 +27,26 @@ public class ImportItem {
   public static final String CREATED_AT = "created_at";
   public static final String UPDATED_AT = "updated_at";
 
-  private String pk;
-  private String sk;
-  private String user;
-  private String importId;
-  private String filename;
-  private Integer sourceByteCount;
-  private String bankAccount;
-  private String status;
-  private Integer sourceRowCount;
-  private Integer duplicateRowCount;
-  private Integer excludedRowCount;
-  private Integer newRowCount;
-  private Integer writtenRowCount;
-  private Long createdAt;
-  private Long updatedAt;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String user;
+  private @Nullable String importId;
+  private @Nullable String filename;
+  private @Nullable Integer sourceByteCount;
+  private @Nullable String bankAccount;
+  private @Nullable String status;
+  private @Nullable Integer sourceRowCount;
+  private @Nullable Integer duplicateRowCount;
+  private @Nullable Integer excludedRowCount;
+  private @Nullable Integer newRowCount;
+  private @Nullable Integer writtenRowCount;
+  private @Nullable Long createdAt;
+  private @Nullable Long updatedAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -53,7 +56,7 @@ public class ImportItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -62,7 +65,7 @@ public class ImportItem {
 
   @DynamoDbAttribute(USER)
   public String getUser() {
-    return user;
+    return Objects.requireNonNull(user);
   }
 
   public void setUser(String user) {
@@ -71,7 +74,7 @@ public class ImportItem {
 
   @DynamoDbAttribute(IMPORT_ID)
   public String getImportId() {
-    return importId;
+    return Objects.requireNonNull(importId);
   }
 
   public void setImportId(String importId) {
@@ -80,7 +83,7 @@ public class ImportItem {
 
   @DynamoDbAttribute(FILENAME)
   public String getFilename() {
-    return filename;
+    return Objects.requireNonNull(filename);
   }
 
   public void setFilename(String filename) {
@@ -89,7 +92,7 @@ public class ImportItem {
 
   @DynamoDbAttribute(SOURCE_BYTE_COUNT)
   public Integer getSourceByteCount() {
-    return sourceByteCount;
+    return Objects.requireNonNull(sourceByteCount);
   }
 
   public void setSourceByteCount(Integer sourceByteCount) {
@@ -108,7 +111,7 @@ public class ImportItem {
 
   @DynamoDbAttribute(STATUS)
   public String getStatus() {
-    return status;
+    return Objects.requireNonNull(status);
   }
 
   public void setStatus(String status) {
@@ -157,7 +160,7 @@ public class ImportItem {
 
   @DynamoDbAttribute(WRITTEN_ROW_COUNT)
   public Integer getWrittenRowCount() {
-    return writtenRowCount;
+    return Objects.requireNonNull(writtenRowCount);
   }
 
   public void setWrittenRowCount(Integer writtenRowCount) {
@@ -166,7 +169,7 @@ public class ImportItem {
 
   @DynamoDbAttribute(CREATED_AT)
   public Long getCreatedAt() {
-    return createdAt;
+    return Objects.requireNonNull(createdAt);
   }
 
   public void setCreatedAt(Long createdAt) {
@@ -175,7 +178,7 @@ public class ImportItem {
 
   @DynamoDbAttribute(UPDATED_AT)
   public Long getUpdatedAt() {
-    return updatedAt;
+    return Objects.requireNonNull(updatedAt);
   }
 
   public void setUpdatedAt(Long updatedAt) {

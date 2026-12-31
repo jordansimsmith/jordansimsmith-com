@@ -18,7 +18,10 @@ import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class BankStatementCsvParser {
   public static final int DEFAULT_MAX_SOURCE_BYTES = 1024 * 1024;
   public static final int DEFAULT_MAX_TRANSACTION_ROWS = 5000;
@@ -120,9 +123,9 @@ public class BankStatementCsvParser {
         bankAccount = parseBankAccount(line, sourceRowNumber);
         continue;
       }
-      validateHeader(line, bankAccount, sourceRowNumber);
+      var validatedAccount = validateHeader(line, bankAccount, sourceRowNumber);
       reader.reset();
-      return new BankStatementPreamble(bankAccount, sourceRowNumber - 1);
+      return new BankStatementPreamble(validatedAccount, sourceRowNumber - 1);
     }
   }
 
@@ -135,7 +138,8 @@ public class BankStatementCsvParser {
     return String.join("-", account.group(1), account.group(2), account.group(3), account.group(4));
   }
 
-  private static void validateHeader(String line, String bankAccount, int sourceRowNumber) {
+  private static String validateHeader(
+      String line, @Nullable String bankAccount, int sourceRowNumber) {
     if (!line.contains(",")) {
       throw new IllegalArgumentException(
           "row " + sourceRowNumber + ": unsupported statement metadata or header");
@@ -144,6 +148,7 @@ public class BankStatementCsvParser {
       throw new IllegalArgumentException(
           "row " + sourceRowNumber + ": bank account metadata is missing");
     }
+    return bankAccount;
   }
 
   private List<BankStatementTransaction> parseTransactions(

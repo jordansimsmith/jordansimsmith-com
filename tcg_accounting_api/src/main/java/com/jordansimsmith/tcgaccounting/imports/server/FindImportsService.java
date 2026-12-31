@@ -10,7 +10,9 @@ import com.jordansimsmith.tcgaccounting.imports.client.FindImportsResponse;
 import com.jordansimsmith.tcgaccounting.imports.client.ImportStatus;
 import com.jordansimsmith.tcgaccounting.imports.client.ImportSummary;
 import java.util.Locale;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FindImportsService {
   private final ImportsRepository repository;
   private final ObjectMapper mapper;

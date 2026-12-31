@@ -1,11 +1,15 @@
 package com.jordansimsmith.tcgaccounting.imports.server;
 
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class ImportRowItem {
   public static final String PK = "pk";
   public static final String SK = "sk";
@@ -24,27 +28,27 @@ public class ImportRowItem {
   public static final String CATEGORY = "category";
   public static final String VERSION = "version";
 
-  private String pk;
-  private String sk;
-  private String user;
-  private String importId;
-  private String rowId;
-  private Integer sourceRowNumber;
-  private String bankTransactionId;
-  private String date;
-  private Integer financialYear;
-  private String transactionType;
-  private String chequeNumber;
-  private String payee;
-  private String memo;
-  private String amount;
-  private String category;
-  private Integer version;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String user;
+  private @Nullable String importId;
+  private @Nullable String rowId;
+  private @Nullable Integer sourceRowNumber;
+  private @Nullable String bankTransactionId;
+  private @Nullable String date;
+  private @Nullable Integer financialYear;
+  private @Nullable String transactionType;
+  private @Nullable String chequeNumber;
+  private @Nullable String payee;
+  private @Nullable String memo;
+  private @Nullable String amount;
+  private @Nullable String category;
+  private @Nullable Integer version;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -54,7 +58,7 @@ public class ImportRowItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -63,7 +67,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(USER)
   public String getUser() {
-    return user;
+    return Objects.requireNonNull(user);
   }
 
   public void setUser(String user) {
@@ -72,7 +76,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(IMPORT_ID)
   public String getImportId() {
-    return importId;
+    return Objects.requireNonNull(importId);
   }
 
   public void setImportId(String importId) {
@@ -81,7 +85,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(ROW_ID)
   public String getRowId() {
-    return rowId;
+    return Objects.requireNonNull(rowId);
   }
 
   public void setRowId(String rowId) {
@@ -90,7 +94,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(SOURCE_ROW_NUMBER)
   public Integer getSourceRowNumber() {
-    return sourceRowNumber;
+    return Objects.requireNonNull(sourceRowNumber);
   }
 
   public void setSourceRowNumber(Integer sourceRowNumber) {
@@ -99,7 +103,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(BANK_TRANSACTION_ID)
   public String getBankTransactionId() {
-    return bankTransactionId;
+    return Objects.requireNonNull(bankTransactionId);
   }
 
   public void setBankTransactionId(String bankTransactionId) {
@@ -108,7 +112,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(DATE)
   public String getDate() {
-    return date;
+    return Objects.requireNonNull(date);
   }
 
   public void setDate(String date) {
@@ -117,7 +121,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(FINANCIAL_YEAR)
   public Integer getFinancialYear() {
-    return financialYear;
+    return Objects.requireNonNull(financialYear);
   }
 
   public void setFinancialYear(Integer financialYear) {
@@ -126,7 +130,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(TRANSACTION_TYPE)
   public String getTransactionType() {
-    return transactionType;
+    return Objects.requireNonNull(transactionType);
   }
 
   public void setTransactionType(String transactionType) {
@@ -135,7 +139,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(CHEQUE_NUMBER)
   public String getChequeNumber() {
-    return chequeNumber;
+    return Objects.requireNonNull(chequeNumber);
   }
 
   public void setChequeNumber(String chequeNumber) {
@@ -144,7 +148,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(PAYEE)
   public String getPayee() {
-    return payee;
+    return Objects.requireNonNull(payee);
   }
 
   public void setPayee(String payee) {
@@ -153,7 +157,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(MEMO)
   public String getMemo() {
-    return memo;
+    return Objects.requireNonNull(memo);
   }
 
   public void setMemo(String memo) {
@@ -162,7 +166,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(AMOUNT)
   public String getAmount() {
-    return amount;
+    return Objects.requireNonNull(amount);
   }
 
   public void setAmount(String amount) {
@@ -171,7 +175,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(CATEGORY)
   public String getCategory() {
-    return category;
+    return Objects.requireNonNull(category);
   }
 
   public void setCategory(String category) {
@@ -180,7 +184,7 @@ public class ImportRowItem {
 
   @DynamoDbAttribute(VERSION)
   public Integer getVersion() {
-    return version;
+    return Objects.requireNonNull(version);
   }
 
   public void setVersion(Integer version) {

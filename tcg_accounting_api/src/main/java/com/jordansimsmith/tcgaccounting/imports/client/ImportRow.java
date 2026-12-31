@@ -1,7 +1,9 @@
 package com.jordansimsmith.tcgaccounting.imports.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public record ImportRow(
     @JsonProperty("row_id") String rowId,
     @JsonProperty("source_row_number") int sourceRowNumber,

@@ -7,7 +7,9 @@ import com.jordansimsmith.tcgaccounting.imports.client.GetImportRequest;
 import com.jordansimsmith.tcgaccounting.imports.client.GetImportResponse;
 import com.jordansimsmith.tcgaccounting.imports.client.ImportStatus;
 import java.util.Locale;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class GetImportService {
   private final ImportsRepository repository;
 

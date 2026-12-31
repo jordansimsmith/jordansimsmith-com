@@ -10,7 +10,9 @@ import com.jordansimsmith.tcgaccounting.imports.client.CreateImportResponse;
 import com.jordansimsmith.time.Clock;
 import com.jordansimsmith.ulid.UlidGenerator;
 import java.nio.charset.StandardCharsets;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class CreateImportService {
   private final ImportsRepository repository;
   private final ImportSourceStore sources;
@@ -70,12 +72,10 @@ public class CreateImportService {
   }
 
   private void checkRequest(CreateImportRequest request) throws BadRequestException {
-    if (request.filename() == null
-        || request.filename().isBlank()
-        || request.filename().length() > 255) {
+    if (request.filename().isBlank() || request.filename().length() > 255) {
       throw new BadRequestException("Filename is required and must be at most 255 characters");
     }
-    if (request.csv() == null || request.csv().isEmpty()) {
+    if (request.csv().isEmpty()) {
       throw new BadRequestException("CSV body is required");
     }
     if (request.csv().getBytes(StandardCharsets.UTF_8).length
