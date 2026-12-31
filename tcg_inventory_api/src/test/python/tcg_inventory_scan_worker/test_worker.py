@@ -19,6 +19,7 @@ from tcg_inventory_scan_worker.pokemon_japanese_scan_identifier import (
     PokemonJapaneseScanIdentifier,
 )
 from tcg_inventory_scan_worker.pokemon_scan_identifier import PokemonScanIdentifier
+from tcg_inventory_scan_worker.riftbound_scan_identifier import RiftboundScanIdentifier
 from tcg_inventory_scan_worker.scan_identification_message_handler import (
     RequestContext,
     ScanIdentificationMessage,
@@ -576,6 +577,38 @@ def test_japanese_pokemon_suggestions_keep_rank_and_cap_unique_products(finish):
     ]
 
 
+@pytest.mark.parametrize("finish", ["normal", "foil"])
+def test_riftbound_suggestions_keep_rank_and_cap_unique_products(finish):
+    darius = {"id": "652798", "name": "Darius, Trifarian", "score": 0.98}
+    records = [
+        darius,
+        {**darius, "face_index": 1, "score": 0.97},
+        {"id": "652799", "name": "Darius, Trifarian (Alternate Art)", "score": 0.96},
+        {"id": "653093", "name": "Kai'Sa (Overnumbered)", "score": 0.95},
+        {"id": "653094", "name": "Kai'Sa (Signature)", "score": 0.94},
+        {"id": "652771", "name": "Blazing Scorcher", "score": 0.93},
+        {"id": "728142", "name": "Bomb // Gold", "score": 0.92},
+    ]
+    store = FakeScanRepository(_scan_rows(1), game="riftbound", finish=finish)
+    identifier = RiftboundScanIdentifier(
+        FakeCatalog(records, version=30), FakeDetector()
+    )
+    handler = ScanIdentificationMessageHandler(
+        store, FakeImages(), FakeQueue(), lambda game: identifier
+    )
+
+    handler.handle_message(REQUEST_CONTEXT, SCAN_IDENTIFICATION_MESSAGE)
+
+    assert store.suggestions[1] == [
+        ScanSuggestion("652798", "Darius, Trifarian", 0.98),
+        ScanSuggestion("652799", "Darius, Trifarian (Alternate Art)", 0.96),
+        ScanSuggestion("653093", "Kai'Sa (Overnumbered)", 0.95),
+        ScanSuggestion("653094", "Kai'Sa (Signature)", 0.94),
+        ScanSuggestion("652771", "Blazing Scorcher", 0.93),
+    ]
+    assert store.transitions == [("reviewing", 30, None)]
+
+
 def test_runtime_lazily_reuses_all_identifiers_and_records_their_versions(
     monkeypatch, request
 ):
@@ -583,6 +616,7 @@ def test_runtime_lazily_reuses_all_identifiers_and_records_their_versions(
         "mtg": FakeCatalog(version=40),
         "pokemon": FakeCatalog([], version=60),
         "pokemon-japan": FakeCatalog([], version=20),
+        "riftbound": FakeCatalog([], version=30),
     }
     load_calls = []
     detector_calls = []
@@ -621,15 +655,23 @@ def test_runtime_lazily_reuses_all_identifiers_and_records_their_versions(
         pokemon_jp, FakeImages(), FakeQueue(), runtime._load_identifier
     ).handle_message(REQUEST_CONTEXT, SCAN_IDENTIFICATION_MESSAGE)
 
+    riftbound = FakeScanRepository(_scan_rows(1), game="riftbound")
+    ScanIdentificationMessageHandler(
+        riftbound, FakeImages(), FakeQueue(), runtime._load_identifier
+    ).handle_message(REQUEST_CONTEXT, SCAN_IDENTIFICATION_MESSAGE)
+
     magic_identifier = runtime._load_identifier("mtg")
     pokemon_identifier = runtime._load_identifier("pokemon")
     pokemon_jp_identifier = runtime._load_identifier("pokemon_jp")
+    riftbound_identifier = runtime._load_identifier("riftbound")
     assert magic_identifier is runtime._load_identifier("mtg")
     assert pokemon_identifier is runtime._load_identifier("pokemon")
     assert pokemon_jp_identifier is runtime._load_identifier("pokemon_jp")
+    assert riftbound_identifier is runtime._load_identifier("riftbound")
     assert isinstance(pokemon_jp_identifier, PokemonJapaneseScanIdentifier)
+    assert isinstance(riftbound_identifier, RiftboundScanIdentifier)
     assert detector_calls == ["cpu"]
-    assert detector.calls == 3
+    assert detector.calls == 4
     common = {"family": "milo1", "cache_dir": "/offline-cache", "offline": True}
     assert load_calls == [
         ("mtg", {**common, "source": "scryfall", "version": 40}),
@@ -638,6 +680,7 @@ def test_runtime_lazily_reuses_all_identifiers_and_records_their_versions(
             "pokemon-japan",
             {**common, "source": "tcgplayer", "version": 20},
         ),
+        ("riftbound", {**common, "source": "tcgplayer", "version": 30}),
     ]
     assert magic.transitions == [("reviewing", 40, None)]
     assert pokemon.transitions == [("reviewing", 60, None)]
@@ -646,6 +689,9 @@ def test_runtime_lazily_reuses_all_identifiers_and_records_their_versions(
     assert pokemon.suggestions[1] == []
     assert pokemon_jp.results == [(1, "needs_review")]
     assert pokemon_jp.suggestions[1] == []
+    assert riftbound.transitions == [("reviewing", 30, None)]
+    assert riftbound.results == [(1, "needs_review")]
+    assert riftbound.suggestions[1] == []
 
 
 def test_game_without_recognition_integration_fails_before_image_processing():

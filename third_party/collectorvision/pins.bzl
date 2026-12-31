@@ -96,6 +96,36 @@ CATALOGS = {
             ),
         },
     ),
+    "tcgplayer/riftbound": struct(
+        public_name = "tcgplayer-riftbound",
+        version = 30,
+        rows = 1701,
+        source_updated_at = "2026-12-07T20:06:16Z",
+        descriptor = {
+            "game": "riftbound",
+            "source": "tcgplayer",
+            "profile": "printings",
+            "description": "TCGplayer marketplace printing catalog.",
+            "result_identifier": "tcgplayer_product",
+            "recommended": True,
+        },
+        assets = {
+            "records": struct(
+                filename = "records.jsonl.gz",
+                repository = "collectorvision_riftbound_records",
+                url = "https://hanclinto.github.io/CollectorVisionCatalog/catalog-v2/tcgplayer-riftbound/version/30/base/records.jsonl.gz",
+                size = 30508,
+                sha256 = "f8003e6cc31d07b75263d523412c9b2f1b6734fddd89c2b94df51f7264db53b0",
+            ),
+            "embeddings": struct(
+                filename = "embeddings.f16.gz",
+                repository = "collectorvision_riftbound_embeddings",
+                url = "https://hanclinto.github.io/CollectorVisionCatalog/catalog-v2/tcgplayer-riftbound/version/30/base/embeddings.f16.gz",
+                size = 399731,
+                sha256 = "0dc910c09534939b56c26c2c46b419f810100a5095574a3039687f8986d34236",
+            ),
+        },
+    ),
 }
 
 MILO_URL = "https://raw.githubusercontent.com/HanClinto/CollectorVision/{}/collector_vision/weights/milo.onnx".format(COLLECTORVISION_COMMIT)

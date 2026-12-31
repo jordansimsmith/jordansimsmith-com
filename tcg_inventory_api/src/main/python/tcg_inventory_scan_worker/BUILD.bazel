@@ -8,6 +8,7 @@ SCAN_WORKER_SOURCES = [
     "pokemon_chinese_scan_identifier.py",
     "pokemon_japanese_scan_identifier.py",
     "pokemon_scan_identifier.py",
+    "riftbound_scan_identifier.py",
     "scan_identification_message_handler.py",
     "scan_identifier.py",
     "scan_image_store.py",

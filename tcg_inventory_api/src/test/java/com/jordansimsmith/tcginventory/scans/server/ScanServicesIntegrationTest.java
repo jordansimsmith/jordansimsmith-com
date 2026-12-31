@@ -30,6 +30,7 @@ import com.jordansimsmith.tcginventory.catalog.client.FakeCatalogService;
 import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
 import com.jordansimsmith.tcginventory.catalog.client.GetCardResponse;
 import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
+import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
 import com.jordansimsmith.tcginventory.games.client.Finish;
 import com.jordansimsmith.tcginventory.games.client.Game;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
@@ -250,6 +251,32 @@ class ScanServicesIntegrationTest {
       // assert
       var saved = scanTable.getItem(scanKey(finish, response.scanId()));
       assertThat(saved.getGame()).isEqualTo("pokemon_cn");
+      assertThat(saved.getFinish()).isEqualTo(finish);
+      assertThat(response.rows()).hasSize(1);
+    }
+  }
+
+  @Test
+  void createScanShouldAcceptRiftboundWithBothFinishes() throws Exception {
+    // arrange
+    var service =
+        new CreateScanService(
+            scanMutationRepository,
+            () -> CREATED_AT,
+            () -> "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+            s3Presigner,
+            new FakeGamesService(),
+            BUCKET);
+    for (var finish : List.of("normal", "foil")) {
+      var request =
+          new CreateScanRequest("riftbound", "NM", finish, List.of(new ScanFile("1.jpg", 5L)));
+
+      // act
+      var response = service.createScan(new RequestContext(finish), request);
+
+      // assert
+      var saved = scanTable.getItem(scanKey(finish, response.scanId()));
+      assertThat(saved.getGame()).isEqualTo("riftbound");
       assertThat(saved.getFinish()).isEqualTo(finish);
       assertThat(response.rows()).hasSize(1);
     }

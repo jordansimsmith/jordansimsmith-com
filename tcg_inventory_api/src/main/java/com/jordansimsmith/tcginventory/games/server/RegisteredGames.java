@@ -200,7 +200,7 @@ public class RegisteredGames {
           "Riftbound",
           "tcgplayer",
           Language.ENGLISH,
-          false,
+          true,
           false,
           false,
           null,

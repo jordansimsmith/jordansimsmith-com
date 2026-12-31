@@ -186,7 +186,7 @@ public class FakeGamesService implements GamesService {
           "Riftbound",
           "tcgplayer",
           Language.ENGLISH,
-          false,
+          true,
           false,
           false,
           null,

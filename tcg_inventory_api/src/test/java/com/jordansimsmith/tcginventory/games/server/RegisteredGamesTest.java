@@ -78,7 +78,7 @@ public class RegisteredGamesTest {
     assertThat(RegisteredGames.RIFTBOUND.displayName()).isEqualTo("Riftbound");
     assertThat(RegisteredGames.RIFTBOUND.externalSource()).isEqualTo("tcgplayer");
     assertThat(RegisteredGames.RIFTBOUND.language()).isEqualTo(Language.ENGLISH);
-    assertThat(RegisteredGames.RIFTBOUND.scanningEnabled()).isFalse();
+    assertThat(RegisteredGames.RIFTBOUND.scanningEnabled()).isTrue();
     assertThat(RegisteredGames.RIFTBOUND.csvImportEnabled()).isFalse();
     assertThat(RegisteredGames.RIFTBOUND.siftingEnabled()).isFalse();
     assertThat(RegisteredGames.RIFTBOUND.defaultSiftPriceThreshold()).isNull();
