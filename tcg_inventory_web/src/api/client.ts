@@ -512,7 +512,7 @@ export interface ReportRevenueByMonth {
 }
 
 export interface ReportIntakeVsSales {
-  week_start: string;
+  month: string;
   added_units: number;
   sold_units: number;
 }
@@ -542,7 +542,7 @@ export interface ReportGame {
 export interface Report {
   totals: ReportTotals;
   revenue_by_month: ReportRevenueByMonth[];
-  intake_vs_sales_by_week: ReportIntakeVsSales[];
+  intake_vs_sales_by_month: ReportIntakeVsSales[];
   games: ReportGame[];
 }
 

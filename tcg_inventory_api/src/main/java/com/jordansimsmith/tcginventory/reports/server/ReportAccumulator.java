@@ -7,13 +7,11 @@ import com.jordansimsmith.tcginventory.orders.client.OrderState;
 import com.jordansimsmith.tcginventory.orders.client.OrderSummary;
 import com.jordansimsmith.tcginventory.reports.client.ReportPayload;
 import java.math.BigDecimal;
-import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -25,6 +23,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 public class ReportAccumulator {
+  private static final int TREND_MONTHS_LIMIT = 12;
   private static final int TOP_SETS_LIMIT = 10;
   private static final int TOP_HITS_LIMIT = 10;
 
@@ -60,8 +59,8 @@ public class ReportAccumulator {
   private final Set<String> inStockCardNames = new HashSet<>();
   private final List<HitCandidate> hitCandidates = new ArrayList<>();
   private final TreeMap<YearMonth, MonthAccumulator> monthMap = new TreeMap<>();
-  private final TreeMap<LocalDate, Integer> addedByWeek = new TreeMap<>();
-  private final TreeMap<LocalDate, Integer> soldByWeek = new TreeMap<>();
+  private final TreeMap<YearMonth, Integer> addedByMonth = new TreeMap<>();
+  private final TreeMap<YearMonth, Integer> soldByMonth = new TreeMap<>();
 
   public ReportAccumulator(Instant generationTime) {
     this.generationDate = generationTime.atZone(AUCKLAND).toLocalDate();
@@ -80,8 +79,8 @@ public class ReportAccumulator {
       }
 
       var createdAt = Instant.ofEpochSecond(unit.createdAt());
-      var weekStart = weekStartOf(createdAt);
-      addedByWeek.merge(weekStart, 1, Integer::sum);
+      var month = YearMonth.from(createdAt.atZone(AUCKLAND));
+      addedByMonth.merge(month, 1, Integer::sum);
 
       switch (status) {
         case IN_STOCK -> {
@@ -99,8 +98,9 @@ public class ReportAccumulator {
         case SOLD -> {
           soldUnits++;
           if (unit.updatedAt() != null) {
-            var soldWeekStart = weekStartOf(Instant.ofEpochSecond(unit.updatedAt()));
-            soldByWeek.merge(soldWeekStart, 1, Integer::sum);
+            var soldMonth =
+                YearMonth.from(Instant.ofEpochSecond(unit.updatedAt()).atZone(AUCKLAND));
+            soldByMonth.merge(soldMonth, 1, Integer::sum);
           }
         }
         case REMOVED -> {}
@@ -227,7 +227,7 @@ public class ReportAccumulator {
     }
 
     var revenueByMonth = new ArrayList<ReportPayload.RevenueByMonth>();
-    var month = monthMap.firstKey();
+    var month = trendStartMonth(monthMap.firstKey());
     var lastMonth = YearMonth.from(generationDate);
     while (!month.isAfter(lastMonth)) {
       var accumulator = monthMap.get(month);
@@ -241,31 +241,31 @@ public class ReportAccumulator {
     return revenueByMonth;
   }
 
-  public List<ReportPayload.IntakeVsSalesByWeek> toIntakeVsSalesByWeek() {
-    var allWeeks = new TreeSet<LocalDate>();
-    allWeeks.addAll(addedByWeek.keySet());
-    allWeeks.addAll(soldByWeek.keySet());
-    if (allWeeks.isEmpty()) {
+  public List<ReportPayload.IntakeVsSalesByMonth> toIntakeVsSalesByMonth() {
+    var allMonths = new TreeSet<YearMonth>();
+    allMonths.addAll(addedByMonth.keySet());
+    allMonths.addAll(soldByMonth.keySet());
+    if (allMonths.isEmpty()) {
       return List.of();
     }
 
-    var intakeVsSalesByWeek = new ArrayList<ReportPayload.IntakeVsSalesByWeek>();
-    var week = allWeeks.first();
-    var lastWeek = generationDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-    while (!week.isAfter(lastWeek)) {
-      intakeVsSalesByWeek.add(
-          new ReportPayload.IntakeVsSalesByWeek(
-              week.toString(),
-              addedByWeek.getOrDefault(week, 0),
-              soldByWeek.getOrDefault(week, 0)));
-      week = week.plusWeeks(1);
+    var intakeVsSalesByMonth = new ArrayList<ReportPayload.IntakeVsSalesByMonth>();
+    var month = trendStartMonth(allMonths.first());
+    var lastMonth = YearMonth.from(generationDate);
+    while (!month.isAfter(lastMonth)) {
+      intakeVsSalesByMonth.add(
+          new ReportPayload.IntakeVsSalesByMonth(
+              month.toString(),
+              addedByMonth.getOrDefault(month, 0),
+              soldByMonth.getOrDefault(month, 0)));
+      month = month.plusMonths(1);
     }
-    return intakeVsSalesByWeek;
+    return intakeVsSalesByMonth;
   }
 
-  private LocalDate weekStartOf(Instant instant) {
-    var date = instant.atZone(AUCKLAND).toLocalDate();
-    return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+  private YearMonth trendStartMonth(YearMonth firstMonth) {
+    var earliestMonth = YearMonth.from(generationDate).minusMonths(TREND_MONTHS_LIMIT - 1);
+    return firstMonth.isBefore(earliestMonth) ? earliestMonth : firstMonth;
   }
 
   private static String setKey(Sku sku) {

@@ -192,7 +192,7 @@ function RevenueByMonthChart({
     <Paper p="md" radius="md" withBorder>
       <FigureTitle
         title="Monthly revenue"
-        subtitle="Paid orders · NZD, postage excluded"
+        subtitle="Last 12 months · NZD, postage excluded"
       />
       {data.length === 0 ? (
         <Text size="sm" c="dimmed">
@@ -236,7 +236,7 @@ function IntakeVsSalesChart({
   intakeVsSales: ReportIntakeVsSales[];
 }) {
   const data = intakeVsSales.map((entry) => ({
-    week: dayjs(entry.week_start).format('D MMM'),
+    month: dayjs(`${entry.month}-01`).format('MMM YYYY'),
     added_units: entry.added_units,
     sold_units: entry.sold_units,
   }));
@@ -244,8 +244,8 @@ function IntakeVsSalesChart({
   return (
     <Paper p="md" radius="md" withBorder>
       <FigureTitle
-        title="Weekly card movement"
-        subtitle="Cards added and sold"
+        title="Monthly card movement"
+        subtitle="Last 12 months · cards added and sold"
       />
       {data.length === 0 ? (
         <Text size="sm" c="dimmed">
@@ -255,7 +255,7 @@ function IntakeVsSalesChart({
         <LineChart
           h={300}
           data={data}
-          dataKey="week"
+          dataKey="month"
           series={[
             { name: 'added_units', label: 'Added', color: 'blue.6' },
             { name: 'sold_units', label: 'Sold', color: 'teal.6' },
@@ -696,7 +696,7 @@ export function ReportsPage() {
 
             <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
               <IntakeVsSalesChart
-                intakeVsSales={report.report.intake_vs_sales_by_week}
+                intakeVsSales={report.report.intake_vs_sales_by_month}
               />
               <RevenueByMonthChart
                 revenueByMonth={report.report.revenue_by_month}

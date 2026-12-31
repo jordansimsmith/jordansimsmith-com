@@ -612,13 +612,13 @@ public class TcgInventoryE2ETest {
       assertThat(entry.get("order_count").asInt()).isGreaterThan(0);
     }
 
-    // assert - intake vs sales by week (intake happened during imports)
-    var intakeVsSales = report.get("intake_vs_sales_by_week");
+    // assert - intake vs sales by month (intake happened during imports)
+    var intakeVsSales = report.get("intake_vs_sales_by_month");
     assertThat(intakeVsSales).isNotNull();
     assertThat(intakeVsSales.isArray()).isTrue();
     assertThat(intakeVsSales).isNotEmpty();
     for (var entry : intakeVsSales) {
-      assertThat(entry.get("week_start").asText()).matches("\\d{4}-\\d{2}-\\d{2}");
+      assertThat(entry.get("month").asText()).matches("\\d{4}-\\d{2}");
       assertThat(entry.get("added_units").asInt()).isGreaterThanOrEqualTo(0);
       assertThat(entry.get("sold_units").asInt()).isGreaterThanOrEqualTo(0);
     }

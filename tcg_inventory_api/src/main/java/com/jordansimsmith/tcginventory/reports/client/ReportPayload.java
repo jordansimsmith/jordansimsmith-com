@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 public record ReportPayload(
     @JsonProperty("totals") Totals totals,
     @JsonProperty("revenue_by_month") List<RevenueByMonth> revenueByMonth,
-    @JsonProperty("intake_vs_sales_by_week") List<IntakeVsSalesByWeek> intakeVsSalesByWeek,
+    @JsonProperty("intake_vs_sales_by_month") List<IntakeVsSalesByMonth> intakeVsSalesByMonth,
     @JsonProperty("games") List<GameReport> games) {
 
   public record GameReport(
@@ -55,8 +55,8 @@ public record ReportPayload(
       @JsonProperty("revenue") String revenue,
       @JsonProperty("order_count") int orderCount) {}
 
-  public record IntakeVsSalesByWeek(
-      @JsonProperty("week_start") String weekStart,
+  public record IntakeVsSalesByMonth(
+      @JsonProperty("month") String month,
       @JsonProperty("added_units") int addedUnits,
       @JsonProperty("sold_units") int soldUnits) {}
 }

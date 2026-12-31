@@ -188,7 +188,7 @@ public class ReportMessageHandler {
     return new ReportPayload(
         accumulator.toTotals(),
         accumulator.toRevenueByMonth(),
-        accumulator.toIntakeVsSalesByWeek(),
+        accumulator.toIntakeVsSalesByMonth(),
         games.stream()
             .map(
                 game -> {

@@ -950,10 +950,50 @@ public class ReportAccumulatorTest {
   }
 
   @Test
-  void toIntakeVsSalesByWeekShouldCountAllNonRemovedStatusesAsAdded() {
+  void toRevenueByMonthShouldLimitToLastTwelveMonthsAndPreserveLifetimeRevenue() {
     // arrange
     var accumulator = new ReportAccumulator(GENERATION_TIME);
-    // Wednesday 2023-11-15 NZ time -> week start Monday 2023-11-13
+    accumulator.addOrder(createOrder("fulfilled", "10.00", Instant.parse("2022-11-30T10:59:59Z")));
+    accumulator.addOrder(createOrder("fulfilled", "20.00", Instant.parse("2022-11-30T11:00:00Z")));
+    accumulator.addOrder(createOrder("fulfilled", "30.00", Instant.parse("2023-10-31T11:00:00Z")));
+    accumulator.addOrder(createOrder("fulfilled", "40.00", Instant.parse("2023-11-30T11:00:00Z")));
+
+    // act
+    var result = accumulator.toRevenueByMonth();
+
+    // assert
+    assertThat(result).hasSize(12);
+    assertThat(result.get(0)).isEqualTo(new ReportPayload.RevenueByMonth("2022-12", "20.00", 1));
+    assertThat(result.get(1)).isEqualTo(new ReportPayload.RevenueByMonth("2023-01", "0", 0));
+    assertThat(result.get(11)).isEqualTo(new ReportPayload.RevenueByMonth("2023-11", "30.00", 1));
+    assertThat(accumulator.toTotals().revenueToDate()).isEqualTo("100.00");
+  }
+
+  @Test
+  void toRevenueByMonthShouldShowZeroMonthsWhenAllOrdersPrecedeWindow() {
+    // arrange
+    var accumulator = new ReportAccumulator(GENERATION_TIME);
+    accumulator.addOrder(createOrder("fulfilled", "10.00", Instant.parse("2022-11-01T00:00:00Z")));
+
+    // act
+    var result = accumulator.toRevenueByMonth();
+
+    // assert
+    assertThat(result).hasSize(12);
+    assertThat(result.get(0).month()).isEqualTo("2022-12");
+    assertThat(result.get(11).month()).isEqualTo("2023-11");
+    assertThat(result)
+        .allSatisfy(
+            month -> {
+              assertThat(month.revenue()).isEqualTo("0");
+              assertThat(month.orderCount()).isZero();
+            });
+  }
+
+  @Test
+  void toIntakeVsSalesByMonthShouldCountAllNonRemovedStatusesAsAdded() {
+    // arrange
+    var accumulator = new ReportAccumulator(GENERATION_TIME);
     var createdAt = Instant.ofEpochSecond(1700000000);
     var soldAt = Instant.ofEpochSecond(1700100000);
     accumulator.addSku(
@@ -961,166 +1001,157 @@ public class ReportAccumulatorTest {
         List.of(
             createUnit("in_stock", createdAt),
             createUnit("reserved", createdAt),
-            createUnit("sold", createdAt, soldAt)));
+            createUnit("sold", createdAt, soldAt),
+            createUnit("removed", createdAt)));
 
     // act
-    var result = accumulator.toIntakeVsSalesByWeek();
+    var result = accumulator.toIntakeVsSalesByMonth();
 
     // assert
-    assertThat(result).hasSize(1);
-    assertThat(result.get(0).weekStart()).isEqualTo("2023-11-13");
-    assertThat(result.get(0).addedUnits()).isEqualTo(3);
+    assertThat(result).containsExactly(new ReportPayload.IntakeVsSalesByMonth("2023-11", 3, 1));
   }
 
   @Test
-  void toIntakeVsSalesByWeekShouldExcludeRemovedFromAddedCount() {
+  void toIntakeVsSalesByMonthShouldBucketSoldUnitsByUpdatedAtNotCreatedAt() {
     // arrange
     var accumulator = new ReportAccumulator(GENERATION_TIME);
-    var createdAt = Instant.ofEpochSecond(1700000000);
-    accumulator.addSku(
-        createSku("sku1", "1.00"),
-        List.of(createUnit("in_stock", createdAt), createUnit("removed", createdAt)));
-
-    // act
-    var result = accumulator.toIntakeVsSalesByWeek();
-
-    // assert
-    assertThat(result).hasSize(1);
-    assertThat(result.get(0).addedUnits()).isEqualTo(1);
-  }
-
-  @Test
-  void toIntakeVsSalesByWeekShouldBucketSoldUnitsByUpdatedAtNotCreatedAt() {
-    // arrange
-    var accumulator = new ReportAccumulator(GENERATION_TIME);
-    // created Monday 2023-11-06 NZ time
-    var createdAt = Instant.parse("2023-11-05T22:00:00Z");
-    // sold Wednesday 2023-11-15 NZ time -> week start Monday 2023-11-13
+    var createdAt = Instant.parse("2023-10-05T22:00:00Z");
     var soldAt = Instant.ofEpochSecond(1700000000);
     accumulator.addSku(createSku("sku1", "1.00"), List.of(createUnit("sold", createdAt, soldAt)));
 
     // act
-    var result = accumulator.toIntakeVsSalesByWeek();
-
-    // assert
-    assertThat(result).hasSize(2);
-    // added in the creation week (2023-11-06)
-    assertThat(result.get(0).weekStart()).isEqualTo("2023-11-06");
-    assertThat(result.get(0).addedUnits()).isEqualTo(1);
-    assertThat(result.get(0).soldUnits()).isEqualTo(0);
-    // sold in the sell week (2023-11-13)
-    assertThat(result.get(1).weekStart()).isEqualTo("2023-11-13");
-    assertThat(result.get(1).addedUnits()).isEqualTo(0);
-    assertThat(result.get(1).soldUnits()).isEqualTo(1);
-  }
-
-  @Test
-  void toIntakeVsSalesByWeekShouldAlignWednesdayToPrecedingMonday() {
-    // arrange
-    var accumulator = new ReportAccumulator(GENERATION_TIME);
-    // 1700000000 is 2023-11-15 in NZ (Wednesday) -> week start 2023-11-13 (Monday)
-    var wednesday = Instant.ofEpochSecond(1700000000);
-    accumulator.addSku(createSku("sku1", "1.00"), List.of(createUnit("in_stock", wednesday)));
-
-    // act
-    var result = accumulator.toIntakeVsSalesByWeek();
-
-    // assert
-    assertThat(result).hasSize(1);
-    assertThat(result.get(0).weekStart()).isEqualTo("2023-11-13");
-  }
-
-  @Test
-  void toIntakeVsSalesByWeekShouldMergeWeeksFromBothMaps() {
-    // arrange
-    var accumulator = new ReportAccumulator(GENERATION_TIME);
-    // week 1: only adds
-    var week1Created = Instant.parse("2023-11-06T00:00:00Z");
-    // week 2: only sales (unit was created in week 1 but sold in week 2)
-    var week2Sold = Instant.parse("2023-11-13T12:00:00Z");
-    accumulator.addSku(
-        createSku("sku1", "1.00"),
-        List.of(createUnit("in_stock", week1Created), createUnit("sold", week1Created, week2Sold)));
-
-    // act
-    var result = accumulator.toIntakeVsSalesByWeek();
-
-    // assert
-    assertThat(result).hasSize(2);
-    assertThat(result.get(0).weekStart()).isEqualTo("2023-11-06");
-    assertThat(result.get(0).addedUnits()).isEqualTo(2);
-    assertThat(result.get(0).soldUnits()).isEqualTo(0);
-    assertThat(result.get(1).weekStart()).isEqualTo("2023-11-13");
-    assertThat(result.get(1).addedUnits()).isEqualTo(0);
-    assertThat(result.get(1).soldUnits()).isEqualTo(1);
-  }
-
-  @Test
-  void toIntakeVsSalesByWeekShouldSortChronologically() {
-    // arrange
-    var accumulator = new ReportAccumulator(GENERATION_TIME);
-    // add units in reverse chronological order
-    var laterWeek = Instant.parse("2023-11-13T12:00:00Z");
-    var earlierWeek = Instant.parse("2023-11-06T12:00:00Z");
-    accumulator.addSku(
-        createSku("sku1", "1.00"),
-        List.of(createUnit("in_stock", laterWeek), createUnit("in_stock", earlierWeek)));
-
-    // act
-    var result = accumulator.toIntakeVsSalesByWeek();
-
-    // assert
-    assertThat(result).hasSize(2);
-    assertThat(result.get(0).weekStart()).isEqualTo("2023-11-06");
-    assertThat(result.get(1).weekStart()).isEqualTo("2023-11-13");
-  }
-
-  @Test
-  void toIntakeVsSalesByWeekShouldIncludeZeroWeeksThroughGenerationWeekAcrossDaylightSaving() {
-    // arrange
-    var accumulator = new ReportAccumulator(Instant.parse("2023-10-08T11:30:00Z"));
-    var createdAt = Instant.parse("2023-09-17T12:30:00Z");
-    var soldAt = Instant.parse("2023-10-01T11:30:00Z");
-    accumulator.addSku(createSku("sku1", "1.00"), List.of(createUnit("sold", createdAt, soldAt)));
-
-    // act
-    var result = accumulator.toIntakeVsSalesByWeek();
+    var result = accumulator.toIntakeVsSalesByMonth();
 
     // assert
     assertThat(result)
         .containsExactly(
-            new ReportPayload.IntakeVsSalesByWeek("2023-09-18", 1, 0),
-            new ReportPayload.IntakeVsSalesByWeek("2023-09-25", 0, 0),
-            new ReportPayload.IntakeVsSalesByWeek("2023-10-02", 0, 1),
-            new ReportPayload.IntakeVsSalesByWeek("2023-10-09", 0, 0));
+            new ReportPayload.IntakeVsSalesByMonth("2023-10", 1, 0),
+            new ReportPayload.IntakeVsSalesByMonth("2023-11", 0, 1));
   }
 
   @Test
-  void toIntakeVsSalesByWeekShouldIncludeZeroWeeksAcrossYearBoundary() {
+  void toIntakeVsSalesByMonthShouldAggregateAcrossWeeksUsingAucklandMonth() {
     // arrange
-    var accumulator = new ReportAccumulator(Instant.parse("2024-01-07T11:30:00Z"));
+    var accumulator = new ReportAccumulator(GENERATION_TIME);
+    accumulator.addSku(
+        createSku("sku1", "1.00"),
+        List.of(
+            createUnit("in_stock", Instant.parse("2023-11-13T12:00:00Z")),
+            createUnit("in_stock", Instant.parse("2023-10-31T11:00:00Z")),
+            createUnit("in_stock", Instant.parse("2023-11-06T12:00:00Z"))));
+
+    // act
+    var result = accumulator.toIntakeVsSalesByMonth();
+
+    // assert
+    assertThat(result).containsExactly(new ReportPayload.IntakeVsSalesByMonth("2023-11", 3, 0));
+  }
+
+  @Test
+  void toIntakeVsSalesByMonthShouldSortChronologicallyAndFillZeroMonthsThroughGenerationMonth() {
+    // arrange
+    var accumulator = new ReportAccumulator(Instant.parse("2023-11-30T11:00:00Z"));
+    accumulator.addSku(
+        createSku("sku1", "1.00"),
+        List.of(
+            createUnit("in_stock", Instant.parse("2023-11-05T12:00:00Z")),
+            createUnit(
+                "sold",
+                Instant.parse("2023-08-31T12:00:00Z"),
+                Instant.parse("2023-10-31T11:00:00Z"))));
+
+    // act
+    var result = accumulator.toIntakeVsSalesByMonth();
+
+    // assert
+    assertThat(result)
+        .containsExactly(
+            new ReportPayload.IntakeVsSalesByMonth("2023-09", 1, 0),
+            new ReportPayload.IntakeVsSalesByMonth("2023-10", 0, 0),
+            new ReportPayload.IntakeVsSalesByMonth("2023-11", 1, 1),
+            new ReportPayload.IntakeVsSalesByMonth("2023-12", 0, 0));
+  }
+
+  @Test
+  void toIntakeVsSalesByMonthShouldIncludeZeroMonthsAcrossYearBoundary() {
+    // arrange
+    var accumulator = new ReportAccumulator(Instant.parse("2024-01-31T11:00:00Z"));
     accumulator.addSku(
         createSku("sku1", "1.00"),
         List.of(createUnit("in_stock", Instant.parse("2023-12-24T11:30:00Z"))));
 
     // act
-    var result = accumulator.toIntakeVsSalesByWeek();
+    var result = accumulator.toIntakeVsSalesByMonth();
 
     // assert
     assertThat(result)
         .containsExactly(
-            new ReportPayload.IntakeVsSalesByWeek("2023-12-25", 1, 0),
-            new ReportPayload.IntakeVsSalesByWeek("2024-01-01", 0, 0),
-            new ReportPayload.IntakeVsSalesByWeek("2024-01-08", 0, 0));
+            new ReportPayload.IntakeVsSalesByMonth("2023-12", 1, 0),
+            new ReportPayload.IntakeVsSalesByMonth("2024-01", 0, 0),
+            new ReportPayload.IntakeVsSalesByMonth("2024-02", 0, 0));
   }
 
   @Test
-  void toIntakeVsSalesByWeekShouldReturnEmptyWhenNoUnits() {
+  void toIntakeVsSalesByMonthShouldLimitToLastTwelveMonthsAndPreserveLifetimeTotals() {
+    // arrange
+    var accumulator = new ReportAccumulator(GENERATION_TIME);
+    accumulator.addSku(
+        createSku("sku1", "1.00"),
+        List.of(
+            createUnit(
+                "sold",
+                Instant.parse("2022-11-01T00:00:00Z"),
+                Instant.parse("2022-11-30T10:59:59Z")),
+            createUnit(
+                "sold",
+                Instant.parse("2022-11-01T00:00:00Z"),
+                Instant.parse("2022-11-30T11:00:00Z")),
+            createUnit("in_stock", Instant.parse("2022-11-30T11:00:00Z")),
+            createUnit("in_stock", Instant.parse("2023-10-31T11:00:00Z")),
+            createUnit("in_stock", Instant.parse("2023-11-30T11:00:00Z"))));
+
+    // act
+    var result = accumulator.toIntakeVsSalesByMonth();
+
+    // assert
+    assertThat(result).hasSize(12);
+    assertThat(result.get(0)).isEqualTo(new ReportPayload.IntakeVsSalesByMonth("2022-12", 1, 1));
+    assertThat(result.get(1)).isEqualTo(new ReportPayload.IntakeVsSalesByMonth("2023-01", 0, 0));
+    assertThat(result.get(11)).isEqualTo(new ReportPayload.IntakeVsSalesByMonth("2023-11", 1, 0));
+    assertThat(accumulator.toTotals().inStockUnits()).isEqualTo(3);
+    assertThat(accumulator.toTotals().soldUnits()).isEqualTo(2);
+  }
+
+  @Test
+  void toIntakeVsSalesByMonthShouldShowZeroMonthsWhenAllMovementPrecedesWindow() {
+    // arrange
+    var accumulator = new ReportAccumulator(GENERATION_TIME);
+    accumulator.addSku(
+        createSku("sku1", "1.00"),
+        List.of(createUnit("in_stock", Instant.parse("2022-11-01T00:00:00Z"))));
+
+    // act
+    var result = accumulator.toIntakeVsSalesByMonth();
+
+    // assert
+    assertThat(result).hasSize(12);
+    assertThat(result.get(0).month()).isEqualTo("2022-12");
+    assertThat(result.get(11).month()).isEqualTo("2023-11");
+    assertThat(result)
+        .allSatisfy(
+            month -> {
+              assertThat(month.addedUnits()).isZero();
+              assertThat(month.soldUnits()).isZero();
+            });
+  }
+
+  @Test
+  void toIntakeVsSalesByMonthShouldReturnEmptyWhenNoUnits() {
     // arrange
     var accumulator = new ReportAccumulator(GENERATION_TIME);
 
     // act
-    var result = accumulator.toIntakeVsSalesByWeek();
+    var result = accumulator.toIntakeVsSalesByMonth();
 
     // assert
     assertThat(result).isEmpty();

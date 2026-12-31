@@ -108,9 +108,9 @@ const baseReport: ReportResponse = {
       { month: '2026-04', revenue: '287.00', order_count: 15 },
       { month: '2026-05', revenue: '195.75', order_count: 12 },
     ],
-    intake_vs_sales_by_week: [
-      { week_start: '2026-06-01', added_units: 12, sold_units: 3 },
-      { week_start: '2026-06-08', added_units: 8, sold_units: 5 },
+    intake_vs_sales_by_month: [
+      { month: '2026-06', added_units: 12, sold_units: 3 },
+      { month: '2026-07', added_units: 8, sold_units: 5 },
     ],
     games: [baseGameReport],
   },
@@ -593,9 +593,9 @@ describe('ReportsPage', () => {
       ...baseReport,
       report: {
         ...baseReport.report,
-        intake_vs_sales_by_week: [
-          { week_start: '2026-07-06', added_units: 14, sold_units: 6 },
-          { week_start: '2026-07-13', added_units: 9, sold_units: 3 },
+        intake_vs_sales_by_month: [
+          { month: '2026-06', added_units: 14, sold_units: 6 },
+          { month: '2026-07', added_units: 9, sold_units: 3 },
         ],
       },
     });
@@ -603,7 +603,7 @@ describe('ReportsPage', () => {
     renderReportsPage();
     await act(async () => {});
 
-    expect(screen.getByText('Weekly card movement')).toBeDefined();
+    expect(screen.getByText('Monthly card movement')).toBeDefined();
     expect(screen.queryByText('No card movement yet.')).toBeNull();
   });
 
@@ -612,14 +612,14 @@ describe('ReportsPage', () => {
       ...baseReport,
       report: {
         ...baseReport.report,
-        intake_vs_sales_by_week: [],
+        intake_vs_sales_by_month: [],
       },
     });
 
     renderReportsPage();
     await act(async () => {});
 
-    expect(screen.getByText('Weekly card movement')).toBeDefined();
+    expect(screen.getByText('Monthly card movement')).toBeDefined();
     expect(screen.getByText('No card movement yet.')).toBeDefined();
   });
 
