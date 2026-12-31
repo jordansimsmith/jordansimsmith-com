@@ -27,8 +27,10 @@ import com.jordansimsmith.tcgaccounting.imports.client.ImportsService;
 import com.jordansimsmith.tcgaccounting.imports.server.ProcessImportMessageHandler;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class TcgAccountingApiHandlerTest {
   @Test
   public void handleRequestShouldBindRoutesAndReturnOnlyYearMetadata() throws Exception {

@@ -14,6 +14,7 @@ import dagger.Module;
 import dagger.Provides;
 import javax.inject.Named;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.http.crt.AwsCrtHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sqs.SqsClient;
@@ -30,6 +31,7 @@ import software.amazon.awssdk.services.sqs.SqsClient;
       UlidModule.class
     })
 @SuppressWarnings("UnnecessarilyVisible")
+@NullMarked
 public class TcgAccountingModule {
   @Provides
   @Singleton

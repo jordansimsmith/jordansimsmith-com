@@ -12,7 +12,10 @@ import com.jordansimsmith.tcgaccounting.imports.client.CreateImportRequest;
 import com.jordansimsmith.tcgaccounting.imports.client.FindImportRowsRequest;
 import com.jordansimsmith.tcgaccounting.imports.client.FindImportsRequest;
 import com.jordansimsmith.tcgaccounting.imports.client.GetImportRequest;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class TcgAccountingApiHandler
     implements RequestHandler<APIGatewayProxyRequestEvent, APIGatewayV2HTTPResponse> {
   private final HttpHandler handler;
@@ -58,7 +61,7 @@ public class TcgAccountingApiHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayProxyRequestEvent event, Context context) {
+      APIGatewayProxyRequestEvent event, @Nullable Context context) {
     return handler.handleRequest(event, context);
   }
 }

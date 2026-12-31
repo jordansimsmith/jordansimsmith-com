@@ -8,9 +8,11 @@ import com.jordansimsmith.tcgaccounting.imports.client.ImportsService;
 import com.jordansimsmith.tcgaccounting.imports.server.ProcessImportMessageHandler;
 import dagger.Component;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 
 @Singleton
 @Component(modules = TcgAccountingModule.class)
+@NullMarked
 public interface TcgAccountingFactory {
   ObjectMapper objectMapper();
 
