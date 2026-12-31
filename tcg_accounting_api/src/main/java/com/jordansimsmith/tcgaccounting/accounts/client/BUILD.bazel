@@ -7,5 +7,6 @@ java_library(
     deps = [
         "//lib/service",
         "@maven//:com_fasterxml_jackson_core_jackson_annotations",
+        "@maven//:org_jspecify_jspecify",
     ],
 )

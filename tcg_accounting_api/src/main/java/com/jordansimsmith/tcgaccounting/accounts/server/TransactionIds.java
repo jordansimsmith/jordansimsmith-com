@@ -4,7 +4,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class TransactionIds {
   public static String format(String bankAccount, String bankTransactionId) {
     try {

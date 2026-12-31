@@ -13,6 +13,7 @@ import com.jordansimsmith.tcgaccounting.accounts.client.GetFinancialYearRequest;
 import com.jordansimsmith.time.FakeClock;
 import java.time.Instant;
 import java.util.HashMap;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @Testcontainers
+@NullMarked
 public class AccountsServiceIntegrationTest {
   @Container private final DynamoDbContainer container = new DynamoDbContainer();
   private DynamoDbClient client;

@@ -6,7 +6,9 @@ import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcgaccounting.accounts.client.FinancialYear;
 import com.jordansimsmith.tcgaccounting.accounts.client.GetFinancialYearRequest;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class GetFinancialYearService {
   private final AccountsRepository repository;
   private final FinancialYears years;

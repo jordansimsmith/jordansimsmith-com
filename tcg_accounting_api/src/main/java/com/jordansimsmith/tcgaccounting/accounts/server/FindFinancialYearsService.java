@@ -6,7 +6,9 @@ import com.jordansimsmith.tcgaccounting.accounts.client.FindFinancialYearsReques
 import com.jordansimsmith.tcgaccounting.accounts.client.FindFinancialYearsResponse;
 import java.util.Comparator;
 import java.util.TreeSet;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FindFinancialYearsService {
   private final AccountsRepository repository;
   private final FinancialYears years;

@@ -1,7 +1,9 @@
 package com.jordansimsmith.tcgaccounting.accounts.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public record Transaction(
     @JsonProperty("bank_account") String bankAccount,
     @JsonProperty("bank_transaction_id") String bankTransactionId,

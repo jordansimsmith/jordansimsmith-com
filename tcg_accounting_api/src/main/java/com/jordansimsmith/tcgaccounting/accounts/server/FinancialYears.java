@@ -4,7 +4,9 @@ import com.jordansimsmith.tcgaccounting.accounts.client.FinancialYear;
 import com.jordansimsmith.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FinancialYears {
   private static final LocalDate COMMENCEMENT = LocalDate.of(2026, 8, 3);
   private final Clock clock;

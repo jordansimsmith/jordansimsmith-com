@@ -1,11 +1,13 @@
 package com.jordansimsmith.tcgaccounting.accounts.server;
 
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 
+@NullMarked
 public class AccountsRepository {
   private final DynamoDbTable<FinancialYearItem> table;
 

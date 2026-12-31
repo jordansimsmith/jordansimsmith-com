@@ -11,6 +11,7 @@ java_test_suite(
         "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/client",
         "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/server",
         "@maven//:org_assertj_assertj_core",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
     ],
 )
@@ -33,6 +34,7 @@ java_test_suite(
         "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/client",
         "//tcg_accounting_api/src/main/java/com/jordansimsmith/tcgaccounting/accounts/server",
         "@maven//:org_assertj_assertj_core",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
         "@maven//:org_testcontainers_junit_jupiter",
         "@maven//:software_amazon_awssdk_dynamodb",

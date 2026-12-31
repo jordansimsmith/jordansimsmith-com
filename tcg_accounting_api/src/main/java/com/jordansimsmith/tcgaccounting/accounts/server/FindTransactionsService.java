@@ -6,7 +6,9 @@ import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcgaccounting.accounts.client.FindTransactionsRequest;
 import com.jordansimsmith.tcgaccounting.accounts.client.FindTransactionsResponse;
 import com.jordansimsmith.tcgaccounting.accounts.client.Transaction;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FindTransactionsService {
   private final TransactionsRepository repository;
 

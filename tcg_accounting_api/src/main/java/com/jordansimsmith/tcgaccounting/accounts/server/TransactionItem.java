@@ -1,11 +1,15 @@
 package com.jordansimsmith.tcgaccounting.accounts.server;
 
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class TransactionItem {
   public static final String PK = "pk";
   public static final String SK = "sk";
@@ -20,23 +24,23 @@ public class TransactionItem {
   public static final String MEMO = "memo";
   public static final String AMOUNT = "amount";
 
-  private String pk;
-  private String sk;
-  private String user;
-  private String transactionId;
-  private String bankAccount;
-  private String bankTransactionId;
-  private String date;
-  private String transactionType;
-  private String chequeNumber;
-  private String payee;
-  private String memo;
-  private String amount;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String user;
+  private @Nullable String transactionId;
+  private @Nullable String bankAccount;
+  private @Nullable String bankTransactionId;
+  private @Nullable String date;
+  private @Nullable String transactionType;
+  private @Nullable String chequeNumber;
+  private @Nullable String payee;
+  private @Nullable String memo;
+  private @Nullable String amount;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -46,7 +50,7 @@ public class TransactionItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -55,7 +59,7 @@ public class TransactionItem {
 
   @DynamoDbAttribute(USER)
   public String getUser() {
-    return user;
+    return Objects.requireNonNull(user);
   }
 
   public void setUser(String user) {
@@ -64,7 +68,7 @@ public class TransactionItem {
 
   @DynamoDbAttribute(TRANSACTION_ID)
   public String getTransactionId() {
-    return transactionId;
+    return Objects.requireNonNull(transactionId);
   }
 
   public void setTransactionId(String transactionId) {
@@ -73,7 +77,7 @@ public class TransactionItem {
 
   @DynamoDbAttribute(BANK_ACCOUNT)
   public String getBankAccount() {
-    return bankAccount;
+    return Objects.requireNonNull(bankAccount);
   }
 
   public void setBankAccount(String bankAccount) {
@@ -82,7 +86,7 @@ public class TransactionItem {
 
   @DynamoDbAttribute(BANK_TRANSACTION_ID)
   public String getBankTransactionId() {
-    return bankTransactionId;
+    return Objects.requireNonNull(bankTransactionId);
   }
 
   public void setBankTransactionId(String bankTransactionId) {
@@ -91,7 +95,7 @@ public class TransactionItem {
 
   @DynamoDbAttribute(DATE)
   public String getDate() {
-    return date;
+    return Objects.requireNonNull(date);
   }
 
   public void setDate(String date) {
@@ -100,7 +104,7 @@ public class TransactionItem {
 
   @DynamoDbAttribute(TRANSACTION_TYPE)
   public String getTransactionType() {
-    return transactionType;
+    return Objects.requireNonNull(transactionType);
   }
 
   public void setTransactionType(String transactionType) {
@@ -109,7 +113,7 @@ public class TransactionItem {
 
   @DynamoDbAttribute(CHEQUE_NUMBER)
   public String getChequeNumber() {
-    return chequeNumber;
+    return Objects.requireNonNull(chequeNumber);
   }
 
   public void setChequeNumber(String chequeNumber) {
@@ -118,7 +122,7 @@ public class TransactionItem {
 
   @DynamoDbAttribute(PAYEE)
   public String getPayee() {
-    return payee;
+    return Objects.requireNonNull(payee);
   }
 
   public void setPayee(String payee) {
@@ -127,7 +131,7 @@ public class TransactionItem {
 
   @DynamoDbAttribute(MEMO)
   public String getMemo() {
-    return memo;
+    return Objects.requireNonNull(memo);
   }
 
   public void setMemo(String memo) {
@@ -136,7 +140,7 @@ public class TransactionItem {
 
   @DynamoDbAttribute(AMOUNT)
   public String getAmount() {
-    return amount;
+    return Objects.requireNonNull(amount);
   }
 
   public void setAmount(String amount) {

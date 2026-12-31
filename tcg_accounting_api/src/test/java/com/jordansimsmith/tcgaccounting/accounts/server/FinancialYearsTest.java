@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jordansimsmith.time.FakeClock;
 import java.time.Instant;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class FinancialYearsTest {
   @Test
   public void currentShouldChangeAtAprilInAuckland() {

@@ -1,26 +1,30 @@
 package com.jordansimsmith.tcgaccounting.accounts.server;
 
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class FinancialYearItem {
   public static final String PK = "pk";
   public static final String SK = "sk";
   public static final String USER = "user";
   public static final String FINANCIAL_YEAR = "financial_year";
 
-  private String pk;
-  private String sk;
-  private String user;
-  private Integer financialYear;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String user;
+  private @Nullable Integer financialYear;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -30,7 +34,7 @@ public class FinancialYearItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -39,7 +43,7 @@ public class FinancialYearItem {
 
   @DynamoDbAttribute(USER)
   public String getUser() {
-    return user;
+    return Objects.requireNonNull(user);
   }
 
   public void setUser(String user) {
@@ -48,7 +52,7 @@ public class FinancialYearItem {
 
   @DynamoDbAttribute(FINANCIAL_YEAR)
   public Integer getFinancialYear() {
-    return financialYear;
+    return Objects.requireNonNull(financialYear);
   }
 
   public void setFinancialYear(Integer financialYear) {

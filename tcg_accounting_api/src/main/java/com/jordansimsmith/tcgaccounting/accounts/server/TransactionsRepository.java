@@ -2,11 +2,14 @@ package com.jordansimsmith.tcgaccounting.accounts.server;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.KeysAndAttributes;
 
+@NullMarked
 public class TransactionsRepository {
   private final DynamoDbClient client;
   private final DynamoDbTable<TransactionItem> transactionTable;
@@ -43,7 +46,7 @@ public class TransactionsRepository {
     if (!response.unprocessedKeys().isEmpty()) {
       throw new IllegalStateException("transaction read incomplete");
     }
-    return response.responses().get(tableName);
+    return Objects.requireNonNull(response.responses().get(tableName));
   }
 
   private Map<String, AttributeValue> key(String partition, String sortKey) {
