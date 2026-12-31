@@ -4,11 +4,14 @@ import com.jordansimsmith.immersiontracker.client.FindShowsRequest;
 import com.jordansimsmith.immersiontracker.client.FindShowsResponse;
 import com.jordansimsmith.immersiontracker.client.Show;
 import com.jordansimsmith.service.RequestContext;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 
+@NullMarked
 public class FindShowsService {
   private final DynamoDbTable<ImmersionTrackerItem> table;
 
@@ -32,7 +35,7 @@ public class FindShowsService {
             .map(
                 item ->
                     new Show(
-                        item.getFolderName(),
+                        Objects.requireNonNull(item.getFolderName()),
                         item.getTvdbId(),
                         item.getTvdbName(),
                         item.getTvdbImage()))

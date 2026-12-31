@@ -12,7 +12,9 @@ import com.jordansimsmith.immersiontracker.client.SyncMoviesRequest;
 import com.jordansimsmith.immersiontracker.client.SyncSpotifyRequest;
 import com.jordansimsmith.immersiontracker.client.SyncYoutubeRequest;
 import com.jordansimsmith.immersiontracker.client.UpdateShowRequest;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class ImmersionTrackerApiHandler
     implements RequestHandler<APIGatewayProxyRequestEvent, APIGatewayV2HTTPResponse> {
   private final HttpHandler handler;

@@ -4,9 +4,11 @@ import com.jordansimsmith.immersiontracker.client.SyncEpisodesRequest;
 import com.jordansimsmith.immersiontracker.client.SyncEpisodesResponse;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.time.Clock;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
+@NullMarked
 public class SyncEpisodesService {
   private final DynamoDbTable<ImmersionTrackerItem> table;
   private final Clock clock;

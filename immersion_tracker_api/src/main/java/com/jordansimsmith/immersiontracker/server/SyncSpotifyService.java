@@ -5,11 +5,14 @@ import com.jordansimsmith.immersiontracker.client.SyncSpotifyResponse;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.time.Clock;
 import java.util.HashSet;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 
+@NullMarked
 public class SyncSpotifyService {
   private final Clock clock;
   private final DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;
@@ -46,9 +49,9 @@ public class SyncSpotifyService {
     for (var item : existingItems) {
       var sk = item.getSk();
       if (sk.startsWith(ImmersionTrackerItem.SPOTIFYEPISODE_PREFIX)) {
-        existingEpisodeIds.add(item.getSpotifyEpisodeId());
+        existingEpisodeIds.add(Objects.requireNonNull(item.getSpotifyEpisodeId()));
       } else if (sk.startsWith(ImmersionTrackerItem.SPOTIFYSHOW_PREFIX)) {
-        existingShowIds.add(item.getSpotifyShowId());
+        existingShowIds.add(Objects.requireNonNull(item.getSpotifyShowId()));
       }
     }
 

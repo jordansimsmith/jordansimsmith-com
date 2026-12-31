@@ -5,7 +5,9 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public final class ImmersionTrackerSpotifyAccountsStubServer {
   private static final String TOKEN_RESPONSE =
       """

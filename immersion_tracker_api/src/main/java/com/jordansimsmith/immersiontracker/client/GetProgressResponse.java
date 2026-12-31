@@ -2,8 +2,10 @@ package com.jordansimsmith.immersiontracker.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public record GetProgressResponse(
     @JsonProperty("total_episodes_watched") int totalEpisodesWatched,
     @JsonProperty("total_movies_watched") int totalMoviesWatched,

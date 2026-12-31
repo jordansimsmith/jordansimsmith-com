@@ -11,6 +11,7 @@ import com.jordansimsmith.time.FakeClock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 
 @Testcontainers
+@NullMarked
 public class SyncYoutubeServiceIntegrationTest {
   private FakeClock clock;
   private DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;

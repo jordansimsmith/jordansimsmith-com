@@ -6,7 +6,9 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeSpotifyClient implements SpotifyClient {
   private final Map<String, EpisodeDetails> episodeDetails = new HashMap<>();
   private final Map<String, List<Episode>> showEpisodes = new HashMap<>();

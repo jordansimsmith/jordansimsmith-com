@@ -18,7 +18,10 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class HttpSpotifyClient implements SpotifyClient {
   @VisibleForTesting static final String SECRET = "immersion_tracker_api";
   private static final int LIST_PAGE_SIZE = 50;
@@ -43,37 +46,38 @@ public class HttpSpotifyClient implements SpotifyClient {
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  private record TokenResponse(@JsonProperty("access_token") String accessToken) {}
+  private record TokenResponse(@JsonProperty("access_token") @Nullable String accessToken) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record EpisodeResponse(
-      @JsonProperty("id") String id,
-      @JsonProperty("name") String name,
-      @JsonProperty("duration_ms") Long durationMs,
-      @JsonProperty("release_date") String releaseDate,
-      @JsonProperty("release_date_precision") String releaseDatePrecision,
-      @JsonProperty("show") EpisodeShow show) {}
+      @JsonProperty("id") @Nullable String id,
+      @JsonProperty("name") @Nullable String name,
+      @JsonProperty("duration_ms") @Nullable Long durationMs,
+      @JsonProperty("release_date") @Nullable String releaseDate,
+      @JsonProperty("release_date_precision") @Nullable String releaseDatePrecision,
+      @JsonProperty("show") @Nullable EpisodeShow show) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record EpisodeShow(
-      @JsonProperty("id") String id,
-      @JsonProperty("name") String name,
-      @JsonProperty("images") List<SpotifyImage> images) {}
+      @JsonProperty("id") @Nullable String id,
+      @JsonProperty("name") @Nullable String name,
+      @JsonProperty("images") @Nullable List<@Nullable SpotifyImage> images) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  private record SpotifyImage(@JsonProperty("url") String url) {}
+  private record SpotifyImage(@JsonProperty("url") @Nullable String url) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record ShowEpisodesResponse(
-      @JsonProperty("items") List<ShowEpisodeItem> items, @JsonProperty("next") String next) {}
+      @JsonProperty("items") @Nullable List<@Nullable ShowEpisodeItem> items,
+      @JsonProperty("next") @Nullable String next) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record ShowEpisodeItem(
-      @JsonProperty("id") String id,
-      @JsonProperty("name") String name,
-      @JsonProperty("duration_ms") Long durationMs,
-      @JsonProperty("release_date") String releaseDate,
-      @JsonProperty("release_date_precision") String releaseDatePrecision) {}
+      @JsonProperty("id") @Nullable String id,
+      @JsonProperty("name") @Nullable String name,
+      @JsonProperty("duration_ms") @Nullable Long durationMs,
+      @JsonProperty("release_date") @Nullable String releaseDate,
+      @JsonProperty("release_date_precision") @Nullable String releaseDatePrecision) {}
 
   @Override
   public EpisodeDetails getEpisode(String episodeId) {
@@ -143,7 +147,7 @@ public class HttpSpotifyClient implements SpotifyClient {
         parseReleaseDate(episodeResponse.releaseDate(), episodeResponse.releaseDatePrecision());
 
     return new EpisodeDetails(
-        episodeResponse.id(),
+        episodeId,
         episodeResponse.name(),
         episodeResponse.show().id(),
         episodeResponse.show().name(),
@@ -205,7 +209,7 @@ public class HttpSpotifyClient implements SpotifyClient {
     return episodes;
   }
 
-  private String selectFirstImageUrl(List<SpotifyImage> images) {
+  private @Nullable String selectFirstImageUrl(@Nullable List<@Nullable SpotifyImage> images) {
     if (images == null || images.isEmpty()) {
       return null;
     }

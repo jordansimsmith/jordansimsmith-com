@@ -4,9 +4,11 @@ import com.jordansimsmith.immersiontracker.client.SyncYoutubeRequest;
 import com.jordansimsmith.immersiontracker.client.SyncYoutubeResponse;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.time.Clock;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
+@NullMarked
 public class SyncYoutubeService {
   private final Clock clock;
   private final DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;

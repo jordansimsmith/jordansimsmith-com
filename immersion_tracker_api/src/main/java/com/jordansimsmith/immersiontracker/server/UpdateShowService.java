@@ -4,9 +4,11 @@ import com.google.common.base.Preconditions;
 import com.jordansimsmith.immersiontracker.client.UpdateShowRequest;
 import com.jordansimsmith.immersiontracker.client.UpdateShowResponse;
 import com.jordansimsmith.service.RequestContext;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
+@NullMarked
 public class UpdateShowService {
   private final DynamoDbTable<ImmersionTrackerItem> table;
   private final TvdbClient tvdbClient;

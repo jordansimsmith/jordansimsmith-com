@@ -20,10 +20,12 @@ import com.jordansimsmith.time.Clock;
 import dagger.Module;
 import dagger.Provides;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 
 @Module
 @SuppressWarnings("UnnecessarilyVisible")
+@NullMarked
 public class ImmersionTrackerServerModule {
   @Provides
   @Singleton

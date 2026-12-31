@@ -12,7 +12,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class HttpTmdbClient implements TmdbClient {
   @VisibleForTesting static final String SECRET = "immersion_tracker_api";
   private static final String IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w500";
@@ -33,9 +36,9 @@ public class HttpTmdbClient implements TmdbClient {
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record MovieResponse(
       @JsonProperty("id") int id,
-      @JsonProperty("original_title") String originalTitle,
-      @JsonProperty("poster_path") String posterPath,
-      @JsonProperty("runtime") Integer runtime) {}
+      @JsonProperty("original_title") @Nullable String originalTitle,
+      @JsonProperty("poster_path") @Nullable String posterPath,
+      @JsonProperty("runtime") @Nullable Integer runtime) {}
 
   @Override
   public Movie getMovie(int id) {

@@ -3,14 +3,17 @@ package com.jordansimsmith.immersiontracker.server;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public interface SpotifyClient {
   record EpisodeDetails(
       String id,
       String title,
       String showId,
       String showName,
-      String showArtworkUrl,
+      @Nullable String showArtworkUrl,
       Duration duration,
       LocalDate releaseDate) {}
 

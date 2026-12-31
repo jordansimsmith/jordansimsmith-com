@@ -26,11 +26,13 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 
+@NullMarked
 public class GetProgressService {
   private static final ZoneId ZONE_ID = ZoneId.of("Pacific/Auckland");
   private static final Duration DEFAULT_EPISODE_DURATION = Duration.ofMinutes(20);
@@ -66,7 +68,7 @@ public class GetProgressService {
         shows.stream()
             .collect(
                 Collectors.toMap(
-                    ImmersionTrackerItem::getFolderName,
+                    item -> Objects.requireNonNull(item.getFolderName()),
                     v -> v,
                     (existing, replacement) -> existing));
     var youtubeVideos =
@@ -166,26 +168,32 @@ public class GetProgressService {
             .reduce(Duration.ZERO, Duration::plus);
     var youtubeDuration =
         youtubeVideos.stream()
-            .map(ImmersionTrackerItem::getYoutubeVideoDuration)
+            .map(item -> Objects.requireNonNull(item.getYoutubeVideoDuration()))
             .reduce(Duration.ZERO, Duration::plus);
     var spotifyDuration =
         spotifyEpisodes.stream()
-            .map(ImmersionTrackerItem::getSpotifyEpisodeDuration)
+            .map(item -> Objects.requireNonNull(item.getSpotifyEpisodeDuration()))
             .reduce(Duration.ZERO, Duration::plus);
     var movieDuration =
         movies.stream()
-            .map(ImmersionTrackerItem::getMovieDuration)
+            .map(item -> Objects.requireNonNull(item.getMovieDuration()))
             .reduce(Duration.ZERO, Duration::plus);
     return (int)
         episodeDuration.plus(youtubeDuration).plus(spotifyDuration).plus(movieDuration).toHours();
   }
 
   private int episodesWatchedToday(List<ImmersionTrackerItem> episodes, Instant today) {
-    return episodes.stream().filter(e -> e.getTimestamp().isAfter(today)).toList().size();
+    return episodes.stream()
+        .filter(e -> Objects.requireNonNull(e.getTimestamp()).isAfter(today))
+        .toList()
+        .size();
   }
 
   private int moviesWatchedToday(List<ImmersionTrackerItem> movies, Instant today) {
-    return movies.stream().filter(m -> m.getTimestamp().isAfter(today)).toList().size();
+    return movies.stream()
+        .filter(m -> Objects.requireNonNull(m.getTimestamp()).isAfter(today))
+        .toList()
+        .size();
   }
 
   private int youtubeVideosWatched(List<ImmersionTrackerItem> youtubeVideos) {
@@ -193,7 +201,10 @@ public class GetProgressService {
   }
 
   private int youtubeVideosWatchedToday(List<ImmersionTrackerItem> youtubeVideos, Instant today) {
-    return youtubeVideos.stream().filter(v -> v.getTimestamp().isAfter(today)).toList().size();
+    return youtubeVideos.stream()
+        .filter(v -> Objects.requireNonNull(v.getTimestamp()).isAfter(today))
+        .toList()
+        .size();
   }
 
   private int spotifyEpisodesWatched(List<ImmersionTrackerItem> spotifyEpisodes) {
@@ -202,7 +213,10 @@ public class GetProgressService {
 
   private int spotifyEpisodesWatchedToday(
       List<ImmersionTrackerItem> spotifyEpisodes, Instant today) {
-    return spotifyEpisodes.stream().filter(e -> e.getTimestamp().isAfter(today)).toList().size();
+    return spotifyEpisodes.stream()
+        .filter(e -> Objects.requireNonNull(e.getTimestamp()).isAfter(today))
+        .toList()
+        .size();
   }
 
   private long daysSinceFirstEpisode(
@@ -212,13 +226,21 @@ public class GetProgressService {
       List<ImmersionTrackerItem> movies,
       Instant now) {
     var firstEpisodeWatched =
-        episodes.stream().map(ImmersionTrackerItem::getTimestamp).min(Instant::compareTo);
+        episodes.stream()
+            .map(item -> Objects.requireNonNull(item.getTimestamp()))
+            .min(Instant::compareTo);
     var firstYoutubeWatched =
-        youtubeVideos.stream().map(ImmersionTrackerItem::getTimestamp).min(Instant::compareTo);
+        youtubeVideos.stream()
+            .map(item -> Objects.requireNonNull(item.getTimestamp()))
+            .min(Instant::compareTo);
     var firstSpotifyWatched =
-        spotifyEpisodes.stream().map(ImmersionTrackerItem::getTimestamp).min(Instant::compareTo);
+        spotifyEpisodes.stream()
+            .map(item -> Objects.requireNonNull(item.getTimestamp()))
+            .min(Instant::compareTo);
     var firstMovieWatched =
-        movies.stream().map(ImmersionTrackerItem::getTimestamp).min(Instant::compareTo);
+        movies.stream()
+            .map(item -> Objects.requireNonNull(item.getTimestamp()))
+            .min(Instant::compareTo);
     var firstContentWatched =
         Stream.of(firstEpisodeWatched, firstYoutubeWatched, firstSpotifyWatched, firstMovieWatched)
             .filter(Optional::isPresent)
@@ -228,7 +250,7 @@ public class GetProgressService {
     return ChronoUnit.DAYS.between(firstContentWatched, now);
   }
 
-  private Double weeklyTrendPercentage(
+  private @Nullable Double weeklyTrendPercentage(
       List<ImmersionTrackerItem> episodes,
       Map<String, ImmersionTrackerItem> showsByFolderName,
       List<ImmersionTrackerItem> youtubeVideos,
@@ -243,23 +265,23 @@ public class GetProgressService {
 
     var lastWeekEpisodeDuration =
         episodes.stream()
-            .filter(e -> e.getTimestamp().isAfter(sevenDaysAgo))
+            .filter(e -> Objects.requireNonNull(e.getTimestamp()).isAfter(sevenDaysAgo))
             .map(e -> getEpisodeDuration(e, showsByFolderName))
             .reduce(Duration.ZERO, Duration::plus);
     var lastWeekYoutubeDuration =
         youtubeVideos.stream()
-            .filter(v -> v.getTimestamp().isAfter(sevenDaysAgo))
-            .map(ImmersionTrackerItem::getYoutubeVideoDuration)
+            .filter(v -> Objects.requireNonNull(v.getTimestamp()).isAfter(sevenDaysAgo))
+            .map(item -> Objects.requireNonNull(item.getYoutubeVideoDuration()))
             .reduce(Duration.ZERO, Duration::plus);
     var lastWeekSpotifyDuration =
         spotifyEpisodes.stream()
-            .filter(e -> e.getTimestamp().isAfter(sevenDaysAgo))
-            .map(ImmersionTrackerItem::getSpotifyEpisodeDuration)
+            .filter(e -> Objects.requireNonNull(e.getTimestamp()).isAfter(sevenDaysAgo))
+            .map(item -> Objects.requireNonNull(item.getSpotifyEpisodeDuration()))
             .reduce(Duration.ZERO, Duration::plus);
     var lastWeekMovieDuration =
         movies.stream()
-            .filter(m -> m.getTimestamp().isAfter(sevenDaysAgo))
-            .map(ImmersionTrackerItem::getMovieDuration)
+            .filter(m -> Objects.requireNonNull(m.getTimestamp()).isAfter(sevenDaysAgo))
+            .map(item -> Objects.requireNonNull(item.getMovieDuration()))
             .reduce(Duration.ZERO, Duration::plus);
     var lastWeekDuration =
         lastWeekEpisodeDuration
@@ -273,15 +295,15 @@ public class GetProgressService {
             .reduce(Duration.ZERO, Duration::plus);
     var totalYoutubeDuration =
         youtubeVideos.stream()
-            .map(ImmersionTrackerItem::getYoutubeVideoDuration)
+            .map(item -> Objects.requireNonNull(item.getYoutubeVideoDuration()))
             .reduce(Duration.ZERO, Duration::plus);
     var totalSpotifyDuration =
         spotifyEpisodes.stream()
-            .map(ImmersionTrackerItem::getSpotifyEpisodeDuration)
+            .map(item -> Objects.requireNonNull(item.getSpotifyEpisodeDuration()))
             .reduce(Duration.ZERO, Duration::plus);
     var totalMovieDuration =
         movies.stream()
-            .map(ImmersionTrackerItem::getMovieDuration)
+            .map(item -> Objects.requireNonNull(item.getMovieDuration()))
             .reduce(Duration.ZERO, Duration::plus);
     var totalDuration =
         totalEpisodeDuration
@@ -297,7 +319,9 @@ public class GetProgressService {
 
   private List<Show> shows(List<ImmersionTrackerItem> episodes, List<ImmersionTrackerItem> shows) {
     var showsByFolderName =
-        shows.stream().collect(Collectors.toMap(ImmersionTrackerItem::getFolderName, v -> v));
+        shows.stream()
+            .collect(
+                Collectors.toMap(item -> Objects.requireNonNull(item.getFolderName()), v -> v));
     var showEpisodes =
         episodes.stream()
             .map(e -> new EpisodeShow(e, showsByFolderName.get(e.getFolderName())))
@@ -328,10 +352,13 @@ public class GetProgressService {
       List<ImmersionTrackerItem> youtubeVideos, List<ImmersionTrackerItem> youtubeChannels) {
     var channelsByChannelId =
         youtubeChannels.stream()
-            .collect(Collectors.toMap(ImmersionTrackerItem::getYoutubeChannelId, v -> v));
+            .collect(
+                Collectors.toMap(
+                    item -> Objects.requireNonNull(item.getYoutubeChannelId()), v -> v));
     var videosByChannelId =
         youtubeVideos.stream()
-            .collect(Collectors.groupingBy(ImmersionTrackerItem::getYoutubeChannelId));
+            .collect(
+                Collectors.groupingBy(item -> Objects.requireNonNull(item.getYoutubeChannelId())));
     return videosByChannelId.entrySet().stream()
         .map(
             entry -> {
@@ -345,7 +372,9 @@ public class GetProgressService {
         .sorted(
             Comparator.comparing((YoutubeChannel c) -> c.videosWatched(), Comparator.reverseOrder())
                 .thenComparing(
-                    c -> c.channelName(), Comparator.nullsLast(Comparator.naturalOrder())))
+                    (a, b) ->
+                        Comparator.nullsLast(Comparator.<String>naturalOrder())
+                            .compare(a.channelName(), b.channelName())))
         .toList();
   }
 
@@ -353,10 +382,12 @@ public class GetProgressService {
       List<ImmersionTrackerItem> spotifyEpisodes, List<ImmersionTrackerItem> spotifyShows) {
     var showsByShowId =
         spotifyShows.stream()
-            .collect(Collectors.toMap(ImmersionTrackerItem::getSpotifyShowId, v -> v));
+            .collect(
+                Collectors.toMap(item -> Objects.requireNonNull(item.getSpotifyShowId()), v -> v));
     var episodesByShowId =
         spotifyEpisodes.stream()
-            .collect(Collectors.groupingBy(ImmersionTrackerItem::getSpotifyShowId));
+            .collect(
+                Collectors.groupingBy(item -> Objects.requireNonNull(item.getSpotifyShowId())));
     return episodesByShowId.entrySet().stream()
         .map(
             entry -> {
@@ -369,7 +400,10 @@ public class GetProgressService {
             })
         .sorted(
             Comparator.comparing((SpotifyShow s) -> s.episodesWatched(), Comparator.reverseOrder())
-                .thenComparing(s -> s.showName(), Comparator.nullsLast(Comparator.naturalOrder())))
+                .thenComparing(
+                    (a, b) ->
+                        Comparator.nullsLast(Comparator.<String>naturalOrder())
+                            .compare(a.showName(), b.showName())))
         .toList();
   }
 
@@ -389,26 +423,34 @@ public class GetProgressService {
       var episodeDuration =
           episodes.stream()
               .filter(
-                  e -> !e.getTimestamp().isBefore(dayStart) && e.getTimestamp().isBefore(dayEnd))
+                  e ->
+                      !Objects.requireNonNull(e.getTimestamp()).isBefore(dayStart)
+                          && Objects.requireNonNull(e.getTimestamp()).isBefore(dayEnd))
               .map(e -> getEpisodeDuration(e, showsByFolderName))
               .reduce(Duration.ZERO, Duration::plus);
       var youtubeDuration =
           youtubeVideos.stream()
               .filter(
-                  v -> !v.getTimestamp().isBefore(dayStart) && v.getTimestamp().isBefore(dayEnd))
-              .map(ImmersionTrackerItem::getYoutubeVideoDuration)
+                  v ->
+                      !Objects.requireNonNull(v.getTimestamp()).isBefore(dayStart)
+                          && Objects.requireNonNull(v.getTimestamp()).isBefore(dayEnd))
+              .map(item -> Objects.requireNonNull(item.getYoutubeVideoDuration()))
               .reduce(Duration.ZERO, Duration::plus);
       var spotifyDuration =
           spotifyEpisodes.stream()
               .filter(
-                  e -> !e.getTimestamp().isBefore(dayStart) && e.getTimestamp().isBefore(dayEnd))
-              .map(ImmersionTrackerItem::getSpotifyEpisodeDuration)
+                  e ->
+                      !Objects.requireNonNull(e.getTimestamp()).isBefore(dayStart)
+                          && Objects.requireNonNull(e.getTimestamp()).isBefore(dayEnd))
+              .map(item -> Objects.requireNonNull(item.getSpotifyEpisodeDuration()))
               .reduce(Duration.ZERO, Duration::plus);
       var movieDuration =
           movies.stream()
               .filter(
-                  m -> !m.getTimestamp().isBefore(dayStart) && m.getTimestamp().isBefore(dayEnd))
-              .map(ImmersionTrackerItem::getMovieDuration)
+                  m ->
+                      !Objects.requireNonNull(m.getTimestamp()).isBefore(dayStart)
+                          && Objects.requireNonNull(m.getTimestamp()).isBefore(dayEnd))
+              .map(item -> Objects.requireNonNull(item.getMovieDuration()))
               .reduce(Duration.ZERO, Duration::plus);
 
       var dayDuration =
@@ -429,20 +471,29 @@ public class GetProgressService {
     for (var episode : episodes) {
       addProgress(
           durationsByQuarter,
-          episode.getTimestamp(),
+          Objects.requireNonNull(episode.getTimestamp()),
           getEpisodeDuration(episode, showsByFolderName));
     }
 
     for (var video : youtubeVideos) {
-      addProgress(durationsByQuarter, video.getTimestamp(), video.getYoutubeVideoDuration());
+      addProgress(
+          durationsByQuarter,
+          Objects.requireNonNull(video.getTimestamp()),
+          Objects.requireNonNull(video.getYoutubeVideoDuration()));
     }
 
     for (var episode : spotifyEpisodes) {
-      addProgress(durationsByQuarter, episode.getTimestamp(), episode.getSpotifyEpisodeDuration());
+      addProgress(
+          durationsByQuarter,
+          Objects.requireNonNull(episode.getTimestamp()),
+          Objects.requireNonNull(episode.getSpotifyEpisodeDuration()));
     }
 
     for (var movie : movies) {
-      addProgress(durationsByQuarter, movie.getTimestamp(), movie.getMovieDuration());
+      addProgress(
+          durationsByQuarter,
+          Objects.requireNonNull(movie.getTimestamp()),
+          Objects.requireNonNull(movie.getMovieDuration()));
     }
 
     if (durationsByQuarter.isEmpty()) {
@@ -478,7 +529,8 @@ public class GetProgressService {
     return movies.stream()
         .map(m -> new Movie(m.getFileName(), m.getTmdbName(), m.getTmdbImage()))
         .sorted(
-            Comparator.comparing(m -> m.name(), Comparator.nullsLast(Comparator.naturalOrder())))
+            (a, b) ->
+                Comparator.nullsLast(Comparator.<String>naturalOrder()).compare(a.name(), b.name()))
         .toList();
   }
 

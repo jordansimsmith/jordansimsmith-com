@@ -12,6 +12,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Stream;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +25,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 
 @Testcontainers
+@NullMarked
 public class SyncSpotifyServiceIntegrationTest {
   private FakeClock clock;
   private DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;
@@ -273,7 +276,7 @@ public class SyncSpotifyServiceIntegrationTest {
             user, "showId", "Show Name", "https://i.scdn.co/image/show-cover");
 
     assertThat(items).contains(target, sibling1, sibling2, show);
-    assertThat(items.stream().map(ImmersionTrackerItem::getSpotifyEpisodeId))
+    assertThat(items.stream().flatMap(item -> Stream.ofNullable(item.getSpotifyEpisodeId())))
         .doesNotContain("futureEpisodeId");
   }
 
@@ -375,7 +378,7 @@ public class SyncSpotifyServiceIntegrationTest {
 
     var items = queryUserItems(user);
     assertThat(items).hasSize(5);
-    assertThat(items.stream().map(ImmersionTrackerItem::getSpotifyShowId).filter(s -> s != null))
+    assertThat(items.stream().flatMap(item -> Stream.ofNullable(item.getSpotifyShowId())))
         .contains("showA", "showB");
   }
 
@@ -412,7 +415,7 @@ public class SyncSpotifyServiceIntegrationTest {
     assertThat(episodesAdded.episodesAdded()).isEqualTo(3);
 
     var items = queryUserItems(user);
-    assertThat(items.stream().map(ImmersionTrackerItem::getSpotifyEpisodeId).filter(s -> s != null))
+    assertThat(items.stream().flatMap(item -> Stream.ofNullable(item.getSpotifyEpisodeId())))
         .contains("targetEpisodeId", "monthEpisode", "yearEpisode");
   }
 
@@ -447,7 +450,7 @@ public class SyncSpotifyServiceIntegrationTest {
     assertThat(episodesAdded.episodesAdded()).isEqualTo(1);
 
     var items = queryUserItems(user);
-    assertThat(items.stream().map(ImmersionTrackerItem::getSpotifyEpisodeId).filter(s -> s != null))
+    assertThat(items.stream().flatMap(item -> Stream.ofNullable(item.getSpotifyEpisodeId())))
         .containsExactly("targetEpisodeId");
   }
 
@@ -478,8 +481,7 @@ public class SyncSpotifyServiceIntegrationTest {
     assertThat(repeated.episodesAdded()).isZero();
     assertThat(
             queryUserItems("alice").stream()
-                .map(ImmersionTrackerItem::getSpotifyEpisodeId)
-                .filter(id -> id != null))
+                .flatMap(item -> Stream.ofNullable(item.getSpotifyEpisodeId())))
         .containsExactly("target");
   }
 

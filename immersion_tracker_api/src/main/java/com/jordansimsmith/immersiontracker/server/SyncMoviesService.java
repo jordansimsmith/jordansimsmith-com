@@ -5,9 +5,11 @@ import com.jordansimsmith.immersiontracker.client.SyncMoviesRequest;
 import com.jordansimsmith.immersiontracker.client.SyncMoviesResponse;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.time.Clock;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
+@NullMarked
 public class SyncMoviesService {
   private final Clock clock;
   private final DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;
@@ -27,8 +29,7 @@ public class SyncMoviesService {
     var moviesAdded = 0;
 
     for (var movie : request.movies()) {
-      Preconditions.checkArgument(
-          movie.tmdbId() != null && movie.tmdbId() > 0, "tmdb_id must be positive");
+      Preconditions.checkArgument(movie.tmdbId() > 0, "tmdb_id must be positive");
       var existingMovie =
           immersionTrackerTable.getItem(
               Key.builder()

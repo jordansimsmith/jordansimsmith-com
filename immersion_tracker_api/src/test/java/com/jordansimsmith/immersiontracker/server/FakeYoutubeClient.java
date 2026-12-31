@@ -4,7 +4,9 @@ import com.google.common.base.Preconditions;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeYoutubeClient implements YoutubeClient {
   private final Map<String, Video> videos = new HashMap<>();
   private final Map<String, Channel> channels = new HashMap<>();

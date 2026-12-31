@@ -5,10 +5,13 @@ import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.extensions.annotations.DynamoDbVersionAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.*;
 
 @DynamoDbBean
+@NullMarked
 public class ImmersionTrackerItem {
   public static final String DELIMITER = "#";
   public static final String USER_PREFIX = "USER" + DELIMITER;
@@ -48,38 +51,38 @@ public class ImmersionTrackerItem {
   public static final String MOVIE_DURATION = "movie_duration";
   public static final String VERSION = "version";
 
-  private String pk;
-  private String sk;
-  private String user;
-  private String folderName;
-  private String fileName;
-  private Instant timestamp;
-  private Integer tvdbId;
-  private String tvdbName;
-  private String tvdbImage;
-  private Duration tvdbAverageRuntime;
-  private Integer tmdbId;
-  private String tmdbName;
-  private String tmdbImage;
-  private String youtubeVideoId;
-  private String youtubeVideoTitle;
-  private String youtubeChannelId;
-  private String youtubeChannelTitle;
-  private String youtubeChannelArtworkUrl;
-  private Duration youtubeVideoDuration;
-  private String spotifyEpisodeId;
-  private String spotifyEpisodeTitle;
-  private String spotifyShowId;
-  private String spotifyShowName;
-  private String spotifyShowArtworkUrl;
-  private Duration spotifyEpisodeDuration;
-  private Duration movieDuration;
-  private Long version;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String user;
+  private @Nullable String folderName;
+  private @Nullable String fileName;
+  private @Nullable Instant timestamp;
+  private @Nullable Integer tvdbId;
+  private @Nullable String tvdbName;
+  private @Nullable String tvdbImage;
+  private @Nullable Duration tvdbAverageRuntime;
+  private @Nullable Integer tmdbId;
+  private @Nullable String tmdbName;
+  private @Nullable String tmdbImage;
+  private @Nullable String youtubeVideoId;
+  private @Nullable String youtubeVideoTitle;
+  private @Nullable String youtubeChannelId;
+  private @Nullable String youtubeChannelTitle;
+  private @Nullable String youtubeChannelArtworkUrl;
+  private @Nullable Duration youtubeVideoDuration;
+  private @Nullable String spotifyEpisodeId;
+  private @Nullable String spotifyEpisodeTitle;
+  private @Nullable String spotifyShowId;
+  private @Nullable String spotifyShowName;
+  private @Nullable String spotifyShowArtworkUrl;
+  private @Nullable Duration spotifyEpisodeDuration;
+  private @Nullable Duration movieDuration;
+  private @Nullable Long version;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -89,7 +92,7 @@ public class ImmersionTrackerItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -98,7 +101,7 @@ public class ImmersionTrackerItem {
 
   @DynamoDbAttribute(USER)
   public String getUser() {
-    return user;
+    return Objects.requireNonNull(user);
   }
 
   public void setUser(String user) {
@@ -106,224 +109,224 @@ public class ImmersionTrackerItem {
   }
 
   @DynamoDbAttribute(FOLDER_NAME)
-  public String getFolderName() {
+  public @Nullable String getFolderName() {
     return folderName;
   }
 
-  public void setFolderName(String folderName) {
+  public void setFolderName(@Nullable String folderName) {
     this.folderName = folderName;
   }
 
   @DynamoDbAttribute(FILE_NAME)
-  public String getFileName() {
+  public @Nullable String getFileName() {
     return fileName;
   }
 
-  public void setFileName(String fileName) {
+  public void setFileName(@Nullable String fileName) {
     this.fileName = fileName;
   }
 
   @DynamoDbAttribute(TIMESTAMP)
   @DynamoDbConvertedBy(EpochSecondConverter.class)
-  public Instant getTimestamp() {
+  public @Nullable Instant getTimestamp() {
     return timestamp;
   }
 
-  public void setTimestamp(Instant timestamp) {
+  public void setTimestamp(@Nullable Instant timestamp) {
     this.timestamp = timestamp;
   }
 
   @DynamoDbAttribute(TVDB_ID)
-  public Integer getTvdbId() {
+  public @Nullable Integer getTvdbId() {
     return tvdbId;
   }
 
-  public void setTvdbId(Integer tvdbId) {
+  public void setTvdbId(@Nullable Integer tvdbId) {
     this.tvdbId = tvdbId;
   }
 
   @DynamoDbAttribute(TVDB_NAME)
-  public String getTvdbName() {
+  public @Nullable String getTvdbName() {
     return tvdbName;
   }
 
-  public void setTvdbName(String tvdbName) {
+  public void setTvdbName(@Nullable String tvdbName) {
     this.tvdbName = tvdbName;
   }
 
   @DynamoDbAttribute(TVDB_IMAGE)
-  public String getTvdbImage() {
+  public @Nullable String getTvdbImage() {
     return tvdbImage;
   }
 
-  public void setTvdbImage(String tvdbImage) {
+  public void setTvdbImage(@Nullable String tvdbImage) {
     this.tvdbImage = tvdbImage;
   }
 
   @DynamoDbAttribute(TVDB_AVERAGE_RUNTIME)
   @DynamoDbConvertedBy(DurationSecondsConverter.class)
-  public Duration getTvdbAverageRuntime() {
+  public @Nullable Duration getTvdbAverageRuntime() {
     return tvdbAverageRuntime;
   }
 
-  public void setTvdbAverageRuntime(Duration tvdbAverageRuntime) {
+  public void setTvdbAverageRuntime(@Nullable Duration tvdbAverageRuntime) {
     this.tvdbAverageRuntime = tvdbAverageRuntime;
   }
 
   @DynamoDbAttribute(TMDB_ID)
-  public Integer getTmdbId() {
+  public @Nullable Integer getTmdbId() {
     return tmdbId;
   }
 
-  public void setTmdbId(Integer tmdbId) {
+  public void setTmdbId(@Nullable Integer tmdbId) {
     this.tmdbId = tmdbId;
   }
 
   @DynamoDbAttribute(TMDB_NAME)
-  public String getTmdbName() {
+  public @Nullable String getTmdbName() {
     return tmdbName;
   }
 
-  public void setTmdbName(String tmdbName) {
+  public void setTmdbName(@Nullable String tmdbName) {
     this.tmdbName = tmdbName;
   }
 
   @DynamoDbAttribute(TMDB_IMAGE)
-  public String getTmdbImage() {
+  public @Nullable String getTmdbImage() {
     return tmdbImage;
   }
 
-  public void setTmdbImage(String tmdbImage) {
+  public void setTmdbImage(@Nullable String tmdbImage) {
     this.tmdbImage = tmdbImage;
   }
 
   @DynamoDbAttribute(YOUTUBE_VIDEO_ID)
-  public String getYoutubeVideoId() {
+  public @Nullable String getYoutubeVideoId() {
     return youtubeVideoId;
   }
 
-  public void setYoutubeVideoId(String youtubeVideoId) {
+  public void setYoutubeVideoId(@Nullable String youtubeVideoId) {
     this.youtubeVideoId = youtubeVideoId;
   }
 
   @DynamoDbAttribute(YOUTUBE_VIDEO_TITLE)
-  public String getYoutubeVideoTitle() {
+  public @Nullable String getYoutubeVideoTitle() {
     return youtubeVideoTitle;
   }
 
-  public void setYoutubeVideoTitle(String youtubeVideoTitle) {
+  public void setYoutubeVideoTitle(@Nullable String youtubeVideoTitle) {
     this.youtubeVideoTitle = youtubeVideoTitle;
   }
 
   @DynamoDbAttribute(YOUTUBE_CHANNEL_ID)
-  public String getYoutubeChannelId() {
+  public @Nullable String getYoutubeChannelId() {
     return youtubeChannelId;
   }
 
-  public void setYoutubeChannelId(String youtubeChannelId) {
+  public void setYoutubeChannelId(@Nullable String youtubeChannelId) {
     this.youtubeChannelId = youtubeChannelId;
   }
 
   @DynamoDbAttribute(YOUTUBE_CHANNEL_TITLE)
-  public String getYoutubeChannelTitle() {
+  public @Nullable String getYoutubeChannelTitle() {
     return youtubeChannelTitle;
   }
 
-  public void setYoutubeChannelTitle(String youtubeChannelTitle) {
+  public void setYoutubeChannelTitle(@Nullable String youtubeChannelTitle) {
     this.youtubeChannelTitle = youtubeChannelTitle;
   }
 
   @DynamoDbAttribute(YOUTUBE_CHANNEL_ARTWORK_URL)
-  public String getYoutubeChannelArtworkUrl() {
+  public @Nullable String getYoutubeChannelArtworkUrl() {
     return youtubeChannelArtworkUrl;
   }
 
-  public void setYoutubeChannelArtworkUrl(String youtubeChannelArtworkUrl) {
+  public void setYoutubeChannelArtworkUrl(@Nullable String youtubeChannelArtworkUrl) {
     this.youtubeChannelArtworkUrl = youtubeChannelArtworkUrl;
   }
 
   @DynamoDbAttribute(YOUTUBE_VIDEO_DURATION)
   @DynamoDbConvertedBy(DurationSecondsConverter.class)
-  public Duration getYoutubeVideoDuration() {
+  public @Nullable Duration getYoutubeVideoDuration() {
     return youtubeVideoDuration;
   }
 
-  public void setYoutubeVideoDuration(Duration youtubeVideoDuration) {
+  public void setYoutubeVideoDuration(@Nullable Duration youtubeVideoDuration) {
     this.youtubeVideoDuration = youtubeVideoDuration;
   }
 
   @DynamoDbAttribute(SPOTIFY_EPISODE_ID)
-  public String getSpotifyEpisodeId() {
+  public @Nullable String getSpotifyEpisodeId() {
     return spotifyEpisodeId;
   }
 
-  public void setSpotifyEpisodeId(String spotifyEpisodeId) {
+  public void setSpotifyEpisodeId(@Nullable String spotifyEpisodeId) {
     this.spotifyEpisodeId = spotifyEpisodeId;
   }
 
   @DynamoDbAttribute(SPOTIFY_EPISODE_TITLE)
-  public String getSpotifyEpisodeTitle() {
+  public @Nullable String getSpotifyEpisodeTitle() {
     return spotifyEpisodeTitle;
   }
 
-  public void setSpotifyEpisodeTitle(String spotifyEpisodeTitle) {
+  public void setSpotifyEpisodeTitle(@Nullable String spotifyEpisodeTitle) {
     this.spotifyEpisodeTitle = spotifyEpisodeTitle;
   }
 
   @DynamoDbAttribute(SPOTIFY_SHOW_ID)
-  public String getSpotifyShowId() {
+  public @Nullable String getSpotifyShowId() {
     return spotifyShowId;
   }
 
-  public void setSpotifyShowId(String spotifyShowId) {
+  public void setSpotifyShowId(@Nullable String spotifyShowId) {
     this.spotifyShowId = spotifyShowId;
   }
 
   @DynamoDbAttribute(SPOTIFY_SHOW_NAME)
-  public String getSpotifyShowName() {
+  public @Nullable String getSpotifyShowName() {
     return spotifyShowName;
   }
 
-  public void setSpotifyShowName(String spotifyShowName) {
+  public void setSpotifyShowName(@Nullable String spotifyShowName) {
     this.spotifyShowName = spotifyShowName;
   }
 
   @DynamoDbAttribute(SPOTIFY_SHOW_ARTWORK_URL)
-  public String getSpotifyShowArtworkUrl() {
+  public @Nullable String getSpotifyShowArtworkUrl() {
     return spotifyShowArtworkUrl;
   }
 
-  public void setSpotifyShowArtworkUrl(String spotifyShowArtworkUrl) {
+  public void setSpotifyShowArtworkUrl(@Nullable String spotifyShowArtworkUrl) {
     this.spotifyShowArtworkUrl = spotifyShowArtworkUrl;
   }
 
   @DynamoDbAttribute(SPOTIFY_EPISODE_DURATION)
   @DynamoDbConvertedBy(DurationSecondsConverter.class)
-  public Duration getSpotifyEpisodeDuration() {
+  public @Nullable Duration getSpotifyEpisodeDuration() {
     return spotifyEpisodeDuration;
   }
 
-  public void setSpotifyEpisodeDuration(Duration spotifyEpisodeDuration) {
+  public void setSpotifyEpisodeDuration(@Nullable Duration spotifyEpisodeDuration) {
     this.spotifyEpisodeDuration = spotifyEpisodeDuration;
   }
 
   @DynamoDbAttribute(MOVIE_DURATION)
   @DynamoDbConvertedBy(DurationSecondsConverter.class)
-  public Duration getMovieDuration() {
+  public @Nullable Duration getMovieDuration() {
     return movieDuration;
   }
 
-  public void setMovieDuration(Duration movieDuration) {
+  public void setMovieDuration(@Nullable Duration movieDuration) {
     this.movieDuration = movieDuration;
   }
 
   @DynamoDbVersionAttribute()
   @DynamoDbAttribute(VERSION)
-  public Long getVersion() {
+  public @Nullable Long getVersion() {
     return version;
   }
 
-  public void setVersion(Long version) {
+  public void setVersion(@Nullable Long version) {
     this.version = version;
   }
 
@@ -402,7 +405,7 @@ public class ImmersionTrackerItem {
   }
 
   @Override
-  public boolean equals(Object o) {
+  public boolean equals(@Nullable Object o) {
     if (this == o) return true;
     if (o == null || getClass() != o.getClass()) return false;
     ImmersionTrackerItem that = (ImmersionTrackerItem) o;
@@ -536,7 +539,7 @@ public class ImmersionTrackerItem {
   }
 
   public static ImmersionTrackerItem createYoutubeChannel(
-      String user, String channelId, String channelTitle, String artworkUrl) {
+      String user, String channelId, String channelTitle, @Nullable String artworkUrl) {
     var channel = new ImmersionTrackerItem();
     channel.setPk(formatPk(user));
     channel.setSk(formatYoutubeChannelSk(channelId));
@@ -567,7 +570,7 @@ public class ImmersionTrackerItem {
   }
 
   public static ImmersionTrackerItem createSpotifyShow(
-      String user, String showId, String showName, String artworkUrl) {
+      String user, String showId, String showName, @Nullable String artworkUrl) {
     var show = new ImmersionTrackerItem();
     show.setPk(formatPk(user));
     show.setSk(formatSpotifyShowSk(showId));
@@ -583,7 +586,7 @@ public class ImmersionTrackerItem {
       String fileName,
       int tmdbId,
       String tmdbName,
-      String tmdbImage,
+      @Nullable String tmdbImage,
       Duration duration,
       Instant timestamp) {
     var movie = new ImmersionTrackerItem();

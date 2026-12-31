@@ -5,7 +5,9 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public final class ImmersionTrackerYoutubeStubServer {
   private static final String OFFICIALPSY_CHANNEL_ID = "UCffDXn7ycAzwL2LDlbyWOTw";
 

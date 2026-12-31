@@ -15,7 +15,9 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.Network;
@@ -24,6 +26,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 @Testcontainers
+@NullMarked
 public class ImmersionTrackerE2ETest {
 
   private static final Network NETWORK = Network.newNetwork();
@@ -94,7 +97,7 @@ public class ImmersionTrackerE2ETest {
   @Test
   void scriptShouldSyncEpisodes() throws IOException, InterruptedException {
     // arrange
-    var tmp = new File(System.getProperty("java.io.tmpdir"));
+    var tmp = new File(Objects.requireNonNull(System.getProperty("java.io.tmpdir")));
 
     var shows = Path.of(tmp.getPath(), "shows").toFile();
     Files.createDirectories(shows.toPath());
@@ -234,7 +237,7 @@ public class ImmersionTrackerE2ETest {
   @Test
   void scriptShouldSyncMovies() throws IOException, InterruptedException {
     // arrange
-    var tmp = new File(System.getProperty("java.io.tmpdir"));
+    var tmp = new File(Objects.requireNonNull(System.getProperty("java.io.tmpdir")));
 
     var movies = Path.of(tmp.getPath(), "movies").toFile();
     Files.createDirectories(movies.toPath());
@@ -330,7 +333,7 @@ public class ImmersionTrackerE2ETest {
   @Test
   void scriptShouldSyncYoutubeVideos() throws IOException, InterruptedException {
     // arrange
-    var tmp = new File(System.getProperty("java.io.tmpdir"));
+    var tmp = new File(Objects.requireNonNull(System.getProperty("java.io.tmpdir")));
 
     var youtubeWatchedFile = Path.of(tmp.getPath(), "watched.txt").toFile();
     try (var writer = new FileWriter(youtubeWatchedFile)) {
@@ -413,7 +416,7 @@ public class ImmersionTrackerE2ETest {
   @Test
   void scriptShouldSyncSpotifyEpisodes() throws IOException, InterruptedException {
     // arrange
-    var tmp = new File(System.getProperty("java.io.tmpdir"));
+    var tmp = new File(Objects.requireNonNull(System.getProperty("java.io.tmpdir")));
 
     var spotifyWatchedFile = Path.of(tmp.getPath(), "watched.txt").toFile();
     try (var writer = new FileWriter(spotifyWatchedFile)) {

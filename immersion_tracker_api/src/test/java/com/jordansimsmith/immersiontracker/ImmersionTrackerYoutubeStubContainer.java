@@ -1,7 +1,9 @@
 package com.jordansimsmith.immersiontracker;
 
 import com.jordansimsmith.http.HttpStubContainer;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class ImmersionTrackerYoutubeStubContainer
     extends HttpStubContainer<ImmersionTrackerYoutubeStubContainer> {
   public ImmersionTrackerYoutubeStubContainer() {

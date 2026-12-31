@@ -9,6 +9,8 @@ import com.jordansimsmith.immersiontracker.client.ImmersionTrackerService;
 import com.jordansimsmith.immersiontracker.client.UpdateShowRequest;
 import com.jordansimsmith.service.RequestContext;
 import java.time.Duration;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,7 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
 @Testcontainers
+@NullMarked
 public class UpdateShowServiceIntegrationTest {
   private FakeTvdbClient tvdbClient;
   private DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;
@@ -55,7 +58,7 @@ public class UpdateShowServiceIntegrationTest {
     var tvdbShow = new TvdbClient.Show(123, "my show", "my image", Duration.ofMinutes(45));
     tvdbClient.addShow(tvdbShow);
 
-    var body = new UpdateShowRequest(show1.getFolderName(), tvdbShow.id());
+    var body = new UpdateShowRequest(Objects.requireNonNull(show1.getFolderName()), tvdbShow.id());
     // act
     service.updateShow(new RequestContext(user), body);
 
@@ -72,7 +75,9 @@ public class UpdateShowServiceIntegrationTest {
         immersionTrackerTable.getItem(
             Key.builder()
                 .partitionValue(ImmersionTrackerItem.formatPk(user))
-                .sortValue(ImmersionTrackerItem.formatShowSk(show1.getFolderName()))
+                .sortValue(
+                    ImmersionTrackerItem.formatShowSk(
+                        Objects.requireNonNull(show1.getFolderName())))
                 .build());
     assertThat(updatedShow.getTvdbId()).isEqualTo(tvdbShow.id());
     assertThat(updatedShow.getTvdbName()).isEqualTo(tvdbShow.name());

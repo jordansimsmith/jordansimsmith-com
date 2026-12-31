@@ -12,7 +12,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class HttpTvdbClient implements TvdbClient {
   @VisibleForTesting static final String SECRET = "immersion_tracker_api";
 
@@ -33,20 +36,22 @@ public class HttpTvdbClient implements TvdbClient {
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record LoginResponse(
-      @JsonProperty("status") String status, @JsonProperty("data") LoginData data) {}
+      @JsonProperty("status") @Nullable String status,
+      @JsonProperty("data") @Nullable LoginData data) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  private record LoginData(@JsonProperty("token") String token) {}
+  private record LoginData(@JsonProperty("token") @Nullable String token) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record SeriesResponse(
-      @JsonProperty("status") String status, @JsonProperty("data") SeriesData data) {}
+      @JsonProperty("status") @Nullable String status,
+      @JsonProperty("data") @Nullable SeriesData data) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record SeriesData(
-      @JsonProperty("name") String name,
-      @JsonProperty String image,
-      @JsonProperty("averageRuntime") Integer averageRuntimeMinutes) {}
+      @JsonProperty("name") @Nullable String name,
+      @JsonProperty @Nullable String image,
+      @JsonProperty("averageRuntime") @Nullable Integer averageRuntimeMinutes) {}
 
   @Override
   public Show getShow(int id) {
@@ -79,10 +84,11 @@ public class HttpTvdbClient implements TvdbClient {
     }
 
     var seriesResBody = objectMapper.readValue(seriesRes.body(), SeriesResponse.class);
-    if (!seriesResBody.status.equals("success")) {
+    if (!"success".equals(seriesResBody.status)) {
       throw new IOException("tvdb.com series request failed with status " + seriesResBody.status);
     }
 
+    Preconditions.checkNotNull(seriesResBody.data);
     Preconditions.checkNotNull(seriesResBody.data.name);
     Preconditions.checkNotNull(seriesResBody.data.image);
     Preconditions.checkNotNull(seriesResBody.data.averageRuntimeMinutes);
@@ -115,10 +121,11 @@ public class HttpTvdbClient implements TvdbClient {
     }
 
     var loginResBody = objectMapper.readValue(loginRes.body(), LoginResponse.class);
-    if (!loginResBody.status.equals("success")) {
+    if (!"success".equals(loginResBody.status)) {
       throw new IOException("tvdb.com login request failed with status " + loginResBody.status);
     }
 
+    Preconditions.checkNotNull(loginResBody.data);
     var token = loginResBody.data.token;
     Preconditions.checkNotNull(token);
 

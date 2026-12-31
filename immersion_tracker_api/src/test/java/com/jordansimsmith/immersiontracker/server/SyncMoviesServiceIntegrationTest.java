@@ -13,6 +13,7 @@ import com.jordansimsmith.time.FakeClock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 
 @Testcontainers
+@NullMarked
 public class SyncMoviesServiceIntegrationTest {
   private FakeClock clock;
   private DynamoDbTable<ImmersionTrackerItem> immersionTrackerTable;
@@ -148,10 +150,10 @@ public class SyncMoviesServiceIntegrationTest {
   }
 
   @Test
-  void syncMoviesShouldRejectMissingTmdbId() {
+  void syncMoviesShouldRejectNonpositiveTmdbId() {
     // arrange
     var user = "alice";
-    var request = new SyncMoviesRequest(List.of(new Movie("movie1", null)));
+    var request = new SyncMoviesRequest(List.of(new Movie("movie1", 0)));
 
     // act & assert
     assertThatThrownBy(() -> service.syncMovies(new RequestContext(user), request))

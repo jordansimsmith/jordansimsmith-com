@@ -49,6 +49,7 @@ java_binary(
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_amazonaws_aws_lambda_java_core",
         "@maven//:com_amazonaws_aws_lambda_java_events",
+        "@maven//:org_jspecify_jspecify",
     ],
 )
 
@@ -59,6 +60,7 @@ java_binary(
         "src/test/java/com/jordansimsmith/immersiontracker/ImmersionTrackerTvdbStubServer.java",
     ],
     create_executable = False,
+    deps = ["@maven//:org_jspecify_jspecify"],
 )
 
 java_binary(
@@ -68,6 +70,7 @@ java_binary(
         "src/test/java/com/jordansimsmith/immersiontracker/ImmersionTrackerTmdbStubServer.java",
     ],
     create_executable = False,
+    deps = ["@maven//:org_jspecify_jspecify"],
 )
 
 java_binary(
@@ -77,6 +80,7 @@ java_binary(
         "src/test/java/com/jordansimsmith/immersiontracker/ImmersionTrackerYoutubeStubServer.java",
     ],
     create_executable = False,
+    deps = ["@maven//:org_jspecify_jspecify"],
 )
 
 java_binary(
@@ -86,6 +90,7 @@ java_binary(
         "src/test/java/com/jordansimsmith/immersiontracker/ImmersionTrackerSpotifyAccountsStubServer.java",
     ],
     create_executable = False,
+    deps = ["@maven//:org_jspecify_jspecify"],
 )
 
 java_binary(
@@ -95,6 +100,7 @@ java_binary(
         "src/test/java/com/jordansimsmith/immersiontracker/ImmersionTrackerSpotifyApiStubServer.java",
     ],
     create_executable = False,
+    deps = ["@maven//:org_jspecify_jspecify"],
 )
 
 java_library(
@@ -116,6 +122,7 @@ java_library(
     deps = [
         "//lib/http:test-lib",
         "//lib/localstack:lib",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_testcontainers_testcontainers",
     ],
 )
@@ -195,6 +202,7 @@ java_test_suite(
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_google_guava_guava",
         "@maven//:org_assertj_assertj_core",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
         "@maven//:org_slf4j_slf4j_api",
         "@maven//:org_testcontainers_junit_jupiter",
