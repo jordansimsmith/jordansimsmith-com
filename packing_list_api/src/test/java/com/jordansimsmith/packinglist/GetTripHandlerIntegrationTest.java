@@ -1,6 +1,7 @@
 package com.jordansimsmith.packinglist;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 
 @Testcontainers
 @NullMarked
@@ -47,6 +50,20 @@ public class GetTripHandlerIntegrationTest {
     DynamoDbUtils.reset(factory.dynamoDbClient());
 
     getTripHandler = new GetTripHandler(factory);
+  }
+
+  @Test
+  void tripItemShouldRequireQuantityWhenHydrated() {
+    // arrange
+    var schema = TableSchema.fromBean(TripItem.class);
+    var original = TripItem.create("passport", "travel", 3, List.of(), TripItemStatus.UNPACKED);
+    var attributes = new HashMap<>(schema.itemToMap(original, true));
+
+    // act / assert
+    assertThat(schema.mapToItem(attributes).getQuantity()).isEqualTo(3);
+    attributes.remove(TripItem.QUANTITY);
+    var incomplete = schema.mapToItem(attributes);
+    assertThatThrownBy(incomplete::getQuantity).isInstanceOf(NullPointerException.class);
   }
 
   @Test

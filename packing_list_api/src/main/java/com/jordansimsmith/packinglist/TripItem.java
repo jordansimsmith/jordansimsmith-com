@@ -19,7 +19,7 @@ public class TripItem {
 
   private @Nullable String name;
   private @Nullable String category;
-  private int quantity;
+  private @Nullable Integer quantity;
   private @Nullable List<String> tags;
   private @Nullable TripItemStatus status;
 
@@ -42,11 +42,11 @@ public class TripItem {
   }
 
   @DynamoDbAttribute(QUANTITY)
-  public int getQuantity() {
-    return quantity;
+  public Integer getQuantity() {
+    return Objects.requireNonNull(quantity);
   }
 
-  public void setQuantity(int quantity) {
+  public void setQuantity(Integer quantity) {
     this.quantity = quantity;
   }
 
@@ -74,7 +74,7 @@ public class TripItem {
     if (this == o) return true;
     if (o == null || getClass() != o.getClass()) return false;
     TripItem tripItem = (TripItem) o;
-    return quantity == tripItem.quantity
+    return Objects.equals(quantity, tripItem.quantity)
         && Objects.equals(name, tripItem.name)
         && Objects.equals(category, tripItem.category)
         && Objects.equals(tags, tripItem.tags)
