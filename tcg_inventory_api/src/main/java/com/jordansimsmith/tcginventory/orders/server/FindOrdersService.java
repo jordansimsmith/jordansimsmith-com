@@ -71,7 +71,7 @@ public class FindOrdersService {
         order.getOrderId(),
         order.getBuyerName(),
         OrderState.valueOf(order.getStatus().toUpperCase(Locale.ROOT)),
-        order.getCreatedAt().getEpochSecond(),
+        order.getAcceptedAt().getEpochSecond(),
         toDeliveryMode(order.getDeliveryMode()),
         order.getTotalPrice(),
         OrderRows.itemsTotalPrice(rows),

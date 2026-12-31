@@ -409,6 +409,7 @@ public class OrderVoidingIntegrationTest {
         postage,
         total,
         lines.size(),
+        createdAt.minusSeconds(3600),
         createdAt);
   }
 }

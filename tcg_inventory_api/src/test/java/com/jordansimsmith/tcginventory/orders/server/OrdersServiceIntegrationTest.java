@@ -105,7 +105,7 @@ public class OrdersServiceIntegrationTest {
     assertThat(orders.get(0).get("state").asText()).isEqualTo("to_pick");
     assertThat(orders.get(0).get("delivery_mode").asText()).isEqualTo("DELIVERY");
     assertThat(orders.get(0).get("total_price").asText()).isEqualTo("5.50");
-    assertThat(orders.get(0).get("accepted_at").asLong()).isEqualTo(1700000000);
+    assertThat(orders.get(0).get("accepted_at").asLong()).isEqualTo(1699996400);
     assertThat(orders.get(0).get("items_total_price").isNull()).isTrue();
     assertThat(orders.get(0).get("listed_total_price").isNull()).isTrue();
     assertThat(orders.get(1).get("order_id").asText()).isEqualTo("10001");
@@ -156,7 +156,7 @@ public class OrdersServiceIntegrationTest {
     var body = objectMapper.valueToTree(response);
     assertThat(body.get("order_id").asText()).isEqualTo("83663");
     assertThat(body.get("state").asText()).isEqualTo("to_pick");
-    assertThat(body.get("accepted_at").asLong()).isEqualTo(1700000000);
+    assertThat(body.get("accepted_at").asLong()).isEqualTo(1699996400);
     assertThat(body.get("delivery_mode").asText()).isEqualTo("PICKUP");
     assertThat(body.get("total_price").asText()).isEqualTo("3.33");
     assertThat(body.get("items_total_price").asText()).isEqualTo("3.33");
@@ -741,6 +741,7 @@ public class OrdersServiceIntegrationTest {
       order.put("total_price", stringAttribute(total));
     }
     order.put("row_count", numberAttribute(lines.size()));
+    order.put("accepted_at", numberAttribute(createdAt - 3600));
     order.put("created_at", numberAttribute(createdAt));
     order.put("updated_at", numberAttribute(createdAt));
     factory

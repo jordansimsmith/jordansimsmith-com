@@ -681,6 +681,7 @@ class OrderFulfillmentServiceIntegrationTest {
         "Courier",
         "2.00",
         rows.size(),
+        NOW.minusSeconds(3600),
         NOW);
   }
 

@@ -17,6 +17,7 @@ import com.jordansimsmith.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoField;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -49,7 +50,7 @@ public class UpdateOrdersService {
 
   private record AllocatedUnit(String skuId, int sequenceNumber) {}
 
-  private record PreparedOrder(Offer offer, List<OrderRowItem> rows) {}
+  private record PreparedOrder(Offer offer, Instant acceptedAt, List<OrderRowItem> rows) {}
 
   private final ListingService listingService;
   private final OrderReadRepository orderReadRepository;
@@ -138,6 +139,7 @@ public class UpdateOrdersService {
               getPostageOption(offer),
               offer.totalOfferPrice() != null ? offer.totalOfferPrice().toPlainString() : null,
               preparedOrder.rows().size(),
+              preparedOrder.acceptedAt(),
               clock.now());
       orderMutationRepository.createReservingOrder(order, preparedOrder.rows());
       updateOrderState(ctx, order, offer);
@@ -192,11 +194,18 @@ public class UpdateOrdersService {
       LOGGER.warn("offer {} has null acceptedAt, skipping (fail-closed)", offer.id());
       return false;
     }
+    return getAcceptedAt(offer).isAfter(cutoff);
+  }
+
+  private Instant getAcceptedAt(Offer offer) {
+    var acceptedAt = offer.acceptedAt();
+    if (acceptedAt == null) {
+      throw new IllegalStateException("FetchTCG offer " + offer.id() + " has no acceptedAt");
+    }
     try {
-      var acceptedInstant = ACCEPTED_AT_FORMATTER.parse(offer.acceptedAt(), Instant::from);
-      return acceptedInstant.isAfter(cutoff);
-    } catch (Exception e) {
-      throw new RuntimeException(
+      return ACCEPTED_AT_FORMATTER.parse(acceptedAt, Instant::from);
+    } catch (DateTimeParseException e) {
+      throw new IllegalStateException(
           "offer " + offer.id() + " has unparseable acceptedAt '" + offer.acceptedAt() + "'", e);
     }
   }
@@ -247,6 +256,7 @@ public class UpdateOrdersService {
       throws ServiceException {
     var preparedOrders = new ArrayList<PreparedOrder>();
     for (var offer : newOffers) {
+      var acceptedAt = getAcceptedAt(offer);
       var lines = new ArrayList<OrderRowItem>();
       for (var item : offer.items()) {
         var listingId = item.listing().id();
@@ -276,7 +286,7 @@ public class UpdateOrdersService {
                     : null,
                 new ArrayList<>()));
       }
-      preparedOrders.add(new PreparedOrder(offer, List.copyOf(lines)));
+      preparedOrders.add(new PreparedOrder(offer, acceptedAt, List.copyOf(lines)));
     }
     return List.copyOf(preparedOrders);
   }

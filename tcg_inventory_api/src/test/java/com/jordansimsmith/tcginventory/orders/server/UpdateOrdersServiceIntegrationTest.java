@@ -251,7 +251,7 @@ public class UpdateOrdersServiceIntegrationTest {
         Long.parseLong(orderId),
         "ACCEPTED",
         null,
-        null,
+        "2026-08-11T04:42:12.476+0000",
         "PICKUP",
         null,
         null,
@@ -327,6 +327,8 @@ public class UpdateOrdersServiceIntegrationTest {
     assertThat(order).isNotNull();
     assertThat(order.getStatus()).isEqualTo("awaiting_payment");
     assertThat(order.getBuyerName()).isEqualTo("Original buyer");
+    assertThat(order.getAcceptedAt()).isEqualTo(Instant.parse("2026-08-11T04:42:12Z"));
+    assertThat(order.getCreatedAt()).isEqualTo(Instant.ofEpochSecond(1700000000));
   }
 
   @Test
@@ -1103,6 +1105,7 @@ public class UpdateOrdersServiceIntegrationTest {
         postage,
         total,
         lines.size(),
+        createdAt.minusSeconds(3600),
         createdAt);
   }
 

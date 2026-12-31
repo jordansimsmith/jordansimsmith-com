@@ -52,6 +52,7 @@ public final class FetchTcgStubServer {
   private static final String COURIER_OFFER =
       """
       {"id":99001,"status":"ACCEPTED","confirmedPaymentReceived":true,\
+      "acceptedAt":"2026-08-11T04:42:12.476+0000",\
       "deliveryMode":"DELIVERY","totalOfferPrice":1.50,\
       "buyerName":"Chris Andrew (generic)",\
       "deliveryInstructions":"32 Abercrombie Street\\nHowick, Auckland 2014",\
@@ -64,6 +65,7 @@ public final class FetchTcgStubServer {
   private static final String PICKUP_OFFER =
       """
       {"id":99002,"status":"ACCEPTED","confirmedPaymentReceived":true,\
+      "acceptedAt":"2026-08-11T04:43:12.476+0000",\
       "deliveryMode":"PICKUP","totalOfferPrice":2.00,"buyerName":"Pickup buyer",\
       "items":[{"listing":{"id":900001,"condition":"raw-lp","listedPrice":2.00},"quantity":1,"price":2.00}]}\
       """;

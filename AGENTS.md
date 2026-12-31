@@ -6,6 +6,8 @@ This file provides guidance to AI coding agents when working with code in this r
 
 Before implementing changes in any service project (e.g., auction_tracker_api, immersion_tracker_api), always read that service's README.md first.
 
+Do not automatically add README documentation for every new feature, implementation detail, or one-off migration. Update READMEs when explicitly requested or when existing setup, usage, or project guidance would otherwise become inaccurate.
+
 ## Build and test commands
 
 - Build all: `bazel build //...`

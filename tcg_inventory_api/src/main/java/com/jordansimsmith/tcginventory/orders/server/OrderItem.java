@@ -28,6 +28,7 @@ public class OrderItem {
   public static final String TOTAL_PRICE = "total_price";
   public static final String TRACKING_NUMBER = "tracking_number";
   public static final String ROW_COUNT = "row_count";
+  public static final String ACCEPTED_AT = "accepted_at";
   public static final String CREATED_AT = "created_at";
   public static final String UPDATED_AT = "updated_at";
 
@@ -44,6 +45,7 @@ public class OrderItem {
   private String totalPrice;
   private String trackingNumber;
   private Integer rowCount;
+  private Instant acceptedAt;
   private Instant createdAt;
   private Instant updatedAt;
 
@@ -177,6 +179,17 @@ public class OrderItem {
 
   @Nullable
   @DynamoDbConvertedBy(EpochSecondConverter.class)
+  @DynamoDbAttribute(ACCEPTED_AT)
+  public Instant getAcceptedAt() {
+    return acceptedAt;
+  }
+
+  public void setAcceptedAt(@Nullable Instant acceptedAt) {
+    this.acceptedAt = acceptedAt;
+  }
+
+  @Nullable
+  @DynamoDbConvertedBy(EpochSecondConverter.class)
   @DynamoDbAttribute(CREATED_AT)
   public Instant getCreatedAt() {
     return createdAt;
@@ -217,6 +230,7 @@ public class OrderItem {
       @Nullable String postageOption,
       @Nullable String totalPrice,
       int rowCount,
+      Instant acceptedAt,
       Instant createdAt) {
     var item = new OrderItem();
     item.setPk(formatPk(user));
@@ -231,6 +245,7 @@ public class OrderItem {
     item.setPostageOption(postageOption);
     item.setTotalPrice(totalPrice);
     item.setRowCount(rowCount);
+    item.setAcceptedAt(acceptedAt);
     item.setCreatedAt(createdAt);
     item.setUpdatedAt(createdAt);
     return item;

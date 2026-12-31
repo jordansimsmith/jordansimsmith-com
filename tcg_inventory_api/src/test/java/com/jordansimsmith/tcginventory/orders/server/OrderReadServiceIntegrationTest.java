@@ -387,7 +387,7 @@ class OrderReadServiceIntegrationTest {
       String deliveryMode,
       String totalPrice,
       int rowCount,
-      long createdAt) {
+      long acceptedAt) {
     var item = new OrderItem();
     item.setPk(OrderItem.formatPk(user));
     item.setSk(OrderItem.formatSk(orderId));
@@ -396,7 +396,8 @@ class OrderReadServiceIntegrationTest {
     item.setDeliveryMode(deliveryMode);
     item.setTotalPrice(totalPrice);
     item.setRowCount(rowCount);
-    item.setCreatedAt(Instant.ofEpochSecond(createdAt));
+    item.setAcceptedAt(Instant.ofEpochSecond(acceptedAt));
+    item.setCreatedAt(Instant.ofEpochSecond(acceptedAt + 3600));
     return item;
   }
 

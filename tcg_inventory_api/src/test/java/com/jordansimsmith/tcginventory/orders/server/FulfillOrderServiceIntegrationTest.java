@@ -413,6 +413,7 @@ class FulfillOrderServiceIntegrationTest {
             null,
             "2.00",
             0,
+            NOW.minusSeconds(3600),
             NOW));
   }
 }
