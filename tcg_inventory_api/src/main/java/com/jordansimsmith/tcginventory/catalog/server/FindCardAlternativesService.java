@@ -7,7 +7,9 @@ import com.jordansimsmith.tcginventory.catalog.client.FindCardAlternativesReques
 import com.jordansimsmith.tcginventory.catalog.client.FindCardAlternativesResponse;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FindCardAlternativesService {
   private static final int DEFAULT_LIMIT = 20;
   private static final int MAX_LIMIT = 100;
@@ -27,13 +29,13 @@ public class FindCardAlternativesService {
     if (limit < 1 || limit > MAX_LIMIT) {
       throw new BadRequestException("limit must be between 1 and 100");
     }
-    if (request.game() == null || request.game().isBlank()) {
+    if (request.game().isBlank()) {
       throw new BadRequestException("game is required");
     }
-    if (request.externalId() == null || request.externalId().isBlank()) {
+    if (request.externalId().isBlank()) {
       throw new BadRequestException("external_id is required");
     }
-    if (request.finish() == null || request.finish().isBlank()) {
+    if (request.finish().isBlank()) {
       throw new BadRequestException("finish is required");
     }
 

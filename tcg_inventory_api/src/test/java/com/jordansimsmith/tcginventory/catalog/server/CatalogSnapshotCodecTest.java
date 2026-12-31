@@ -11,8 +11,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class CatalogSnapshotCodecTest {
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final CatalogSnapshotCodec codec = new CatalogSnapshotCodec(objectMapper);

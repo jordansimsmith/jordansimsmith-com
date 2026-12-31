@@ -5,7 +5,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeCatalogService implements CatalogService {
   private final Map<CardKey, Card> cards = new HashMap<>();
   private final Map<CardKey, Map<String, List<FetchTcgCard>>> fetchTcgCards = new HashMap<>();
@@ -22,7 +25,7 @@ public class FakeCatalogService implements CatalogService {
     if (card == null) {
       throw new IllegalStateException("catalog card was not seeded");
     }
-    return new GetCardResponse(card, fetchTcgCards.get(key));
+    return new GetCardResponse(card, Objects.requireNonNull(fetchTcgCards.get(key)));
   }
 
   @Override

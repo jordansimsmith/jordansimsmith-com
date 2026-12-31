@@ -11,8 +11,10 @@ import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessage;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessageHandler;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class CatalogWorkerHandlerTest {
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final CatalogRefreshMessageHandler catalogRefreshMessageHandler =

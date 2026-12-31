@@ -22,9 +22,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.zip.GZIPOutputStream;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +41,7 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
 @Testcontainers
+@NullMarked
 public class CatalogSnapshotStoreIntegrationTest {
   private static final String BUCKET = "api.tcg-inventory.jordansimsmith.com";
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
@@ -85,6 +89,22 @@ public class CatalogSnapshotStoreIntegrationTest {
   }
 
   @Test
+  void catalogSnapshotItemShouldRequireSchemaVersionWhenHydrated() {
+    // arrange
+    var schema = TableSchema.fromBean(CatalogSnapshotItem.class);
+    var item =
+        CatalogSnapshotItem.create(
+            2, "pokemon", "snapshot", Instant.EPOCH, null, "key", "checksum");
+    var attributes = new HashMap<>(schema.itemToMap(item, true));
+
+    // act / assert
+    assertThat(schema.mapToItem(attributes).getSchemaVersion()).isEqualTo(2);
+    attributes.remove(CatalogSnapshotItem.SCHEMA_VERSION);
+    var incomplete = schema.mapToItem(attributes);
+    assertThatThrownBy(incomplete::getSchemaVersion).isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
   void catalogSnapshotReaderShouldLoadAndIndexSnapshotFromRegistryKey() throws Exception {
     // arrange
     var snapshot = fetchSnapshot("pokemon", "2026-10-07T20:06:09Z");
@@ -120,9 +140,15 @@ public class CatalogSnapshotStoreIntegrationTest {
     assertThat(indexed.productsBySource().get("scryfall")).isEmpty();
     assertThatThrownBy(() -> indexed.productsById().clear())
         .isInstanceOf(UnsupportedOperationException.class);
-    assertThatThrownBy(() -> indexed.productsBySource().get("tcgplayer").clear())
+    assertThatThrownBy(
+            () -> Objects.requireNonNull(indexed.productsBySource().get("tcgplayer")).clear())
         .isInstanceOf(UnsupportedOperationException.class);
-    assertThatThrownBy(() -> indexed.productsBySource().get("tcgplayer").get("25").clear())
+    assertThatThrownBy(
+            () ->
+                Objects.requireNonNull(
+                        Objects.requireNonNull(indexed.productsBySource().get("tcgplayer"))
+                            .get("25"))
+                    .clear())
         .isInstanceOf(UnsupportedOperationException.class);
   }
 

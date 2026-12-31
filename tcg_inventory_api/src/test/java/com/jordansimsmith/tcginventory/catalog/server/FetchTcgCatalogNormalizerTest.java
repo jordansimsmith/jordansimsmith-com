@@ -11,10 +11,13 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+@NullMarked
 public class FetchTcgCatalogNormalizerTest {
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final FetchTcgCatalogNormalizer normalizer = new FetchTcgCatalogNormalizer();
@@ -304,7 +307,8 @@ public class FetchTcgCatalogNormalizerTest {
             List.of(secondPage));
 
     // assert
-    assertThat(first.captureProgress().nextContinuation()).isEqualTo("next");
+    assertThat(Objects.requireNonNull(first.captureProgress()).nextContinuation())
+        .isEqualTo("next");
     assertThat(first.sourceMetadata().productCount()).isEqualTo(1);
     assertThat(completed.products())
         .extracting(CatalogSnapshot.Product::externalId)
@@ -314,8 +318,8 @@ public class FetchTcgCatalogNormalizerTest {
         .containsExactly("Updated Set");
     assertThat(completed.sourceMetadata().pageCount()).isEqualTo(2);
     assertThat(completed.sourceMetadata().productCount()).isEqualTo(2);
-    assertThat(completed.captureProgress().totalProducts()).isEqualTo(2);
-    assertThat(completed.captureProgress().nextContinuation()).isNull();
+    assertThat(Objects.requireNonNull(completed.captureProgress()).totalProducts()).isEqualTo(2);
+    assertThat(Objects.requireNonNull(completed.captureProgress()).nextContinuation()).isNull();
     assertThatThrownBy(
             () ->
                 normalizer.normalize(

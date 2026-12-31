@@ -16,8 +16,10 @@ import com.jordansimsmith.tcginventory.catalog.client.SearchCardsRequest;
 import com.jordansimsmith.tcginventory.catalog.client.SearchCardsResponse;
 import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class SearchCardsServiceTest {
   private final CatalogSnapshotPrintingLookup lookup = mock(CatalogSnapshotPrintingLookup.class);
   private final SearchCardsService service = new SearchCardsService(new FakeGamesService(), lookup);

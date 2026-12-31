@@ -24,11 +24,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class CatalogSnapshotPrintingLookup {
   private static final Map<String, Map<String, String>> FINISH_ALIASES =
       Map.of("mtg", Map.of("etched", "foil"));
@@ -49,7 +52,7 @@ public class CatalogSnapshotPrintingLookup {
   public List<CatalogPrinting> findCards(Game game, List<String> externalIds)
       throws ServiceUnavailableException {
     var snapshot = reader.getSnapshot(game.id());
-    var groups = snapshot.productsBySource().get(game.externalSource());
+    var groups = Objects.requireNonNull(snapshot.productsBySource().get(game.externalSource()));
     var printings = new ArrayList<CatalogPrinting>();
     for (var externalId : new LinkedHashSet<>(externalIds)) {
       var products = groups.get(externalId);
@@ -66,7 +69,8 @@ public class CatalogSnapshotPrintingLookup {
     var snapshot = reader.getSnapshot(game.id());
     var normalizedQuery = query.toLowerCase(Locale.ROOT);
     var matches = new ArrayList<String>();
-    for (var entry : snapshot.productsBySource().get(game.externalSource()).entrySet()) {
+    for (var entry :
+        Objects.requireNonNull(snapshot.productsBySource().get(game.externalSource())).entrySet()) {
       var externalId = entry.getKey();
       var products = entry.getValue();
       if (products.stream()
@@ -134,7 +138,8 @@ public class CatalogSnapshotPrintingLookup {
       String finish,
       Set<String> alternativeGroups,
       List<String> matches) {
-    for (var entry : snapshot.productsBySource().get(game.externalSource()).entrySet()) {
+    for (var entry :
+        Objects.requireNonNull(snapshot.productsBySource().get(game.externalSource())).entrySet()) {
       var externalId = entry.getKey();
       var products = entry.getValue();
       if (!externalId.equals(anchorId)
@@ -151,7 +156,9 @@ public class CatalogSnapshotPrintingLookup {
 
   private List<CatalogSnapshot.Product> getProducts(
       Game game, IndexedSnapshot snapshot, String externalId) throws NotFoundException {
-    var products = snapshot.productsBySource().get(game.externalSource()).get(externalId);
+    var products =
+        Objects.requireNonNull(snapshot.productsBySource().get(game.externalSource()))
+            .get(externalId);
     if (products == null) {
       throw new NotFoundException("card not found");
     }
@@ -183,7 +190,7 @@ public class CatalogSnapshotPrintingLookup {
       String externalId,
       List<CatalogSnapshot.Product> products) {
     var product = products.getFirst();
-    var set = snapshot.setsById().get(product.setId());
+    var set = Objects.requireNonNull(snapshot.setsById().get(product.setId()));
     var finishes =
         game.finishes().stream()
             .map(Finish::id)
@@ -234,10 +241,13 @@ public class CatalogSnapshotPrintingLookup {
       throw new BadRequestException("continuation position is invalid");
     }
     var end = Math.min(offset + limit, matches.size());
-    var groups = snapshot.productsBySource().get(game.externalSource());
+    var groups = Objects.requireNonNull(snapshot.productsBySource().get(game.externalSource()));
     var cards =
         matches.subList(offset, end).stream()
-            .map(externalId -> toCard(game, snapshot, externalId, groups.get(externalId)))
+            .map(
+                externalId ->
+                    toCard(
+                        game, snapshot, externalId, Objects.requireNonNull(groups.get(externalId))))
             .toList();
     return new SearchCardsResponse(cards, end < matches.size() ? encodeContinuation(end) : null);
   }

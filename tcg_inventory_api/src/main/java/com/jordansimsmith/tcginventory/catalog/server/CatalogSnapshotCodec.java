@@ -9,7 +9,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class CatalogSnapshotCodec {
   private final ObjectMapper objectMapper;
 

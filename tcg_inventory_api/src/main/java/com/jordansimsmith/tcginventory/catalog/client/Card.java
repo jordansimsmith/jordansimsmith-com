@@ -2,8 +2,10 @@ package com.jordansimsmith.tcginventory.catalog.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public record Card(
     @JsonProperty("game") String game,
     @JsonProperty("external_id") String externalId,

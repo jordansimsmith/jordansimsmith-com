@@ -1,5 +1,6 @@
 package com.jordansimsmith.tcginventory.catalog.server;
 
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
@@ -8,6 +9,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
+@NullMarked
 public class CatalogRepository {
   private final DynamoDbTable<CatalogSnapshotItem> catalogSnapshotTable;
   private final DynamoDbClient dynamoDbClient;

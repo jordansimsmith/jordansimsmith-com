@@ -10,7 +10,9 @@ import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FindCardImagesService {
   private static final int MAX_EXTERNAL_IDS = 100;
 
@@ -24,15 +26,13 @@ public class FindCardImagesService {
 
   public FindCardImagesResponse findCardImages(RequestContext ctx, FindCardImagesRequest request)
       throws ServiceException {
-    if (request.game() == null || request.game().isBlank()) {
+    if (request.game().isBlank()) {
       throw new BadRequestException("game is required");
     }
-    if (request.externalIds() == null
-        || request.externalIds().isEmpty()
-        || request.externalIds().size() > MAX_EXTERNAL_IDS) {
+    if (request.externalIds().isEmpty() || request.externalIds().size() > MAX_EXTERNAL_IDS) {
       throw new BadRequestException("external_ids must contain between 1 and 100 values");
     }
-    if (request.externalIds().stream().anyMatch(id -> id == null || id.isBlank())) {
+    if (request.externalIds().stream().anyMatch(String::isBlank)) {
       throw new BadRequestException("external_ids must not contain blank values");
     }
 

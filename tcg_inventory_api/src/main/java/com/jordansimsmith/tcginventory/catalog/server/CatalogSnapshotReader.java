@@ -13,8 +13,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.core.exception.SdkException;
 
+@NullMarked
 public class CatalogSnapshotReader {
   public record IndexedSnapshot(
       CatalogSnapshot snapshot,
@@ -48,21 +50,22 @@ public class CatalogSnapshotReader {
 
     try {
       var latest = repository.getLatestSnapshot(game, 2);
-      if (latest == null
-          || latest.getSnapshotId() == null
-          || latest.getSnapshotId().isBlank()
-          || latest.getS3Key() == null
-          || latest.getS3Key().isBlank()) {
+      if (latest == null) {
         throw new ServiceUnavailableException(UNAVAILABLE);
       }
-      if (cached != null && latest.getSnapshotId().equals(cached.snapshotId())) {
+      var snapshotId = latest.getSnapshotId();
+      var s3Key = latest.getS3Key();
+      if (snapshotId == null || snapshotId.isBlank() || s3Key == null || s3Key.isBlank()) {
+        throw new ServiceUnavailableException(UNAVAILABLE);
+      }
+      if (cached != null && snapshotId.equals(cached.snapshotId())) {
         cacheByGame.put(game, new CacheEntry(cached.snapshotId(), clock.now(), cached.snapshot()));
         return cached.snapshot();
       }
 
       var snapshot = store.getPublishedSnapshot(latest);
       var indexed = index(snapshot);
-      cacheByGame.put(game, new CacheEntry(latest.getSnapshotId(), clock.now(), indexed));
+      cacheByGame.put(game, new CacheEntry(snapshotId, clock.now(), indexed));
       return indexed;
     } catch (IOException | SdkException | IllegalArgumentException e) {
       throw new ServiceUnavailableException(UNAVAILABLE, e);

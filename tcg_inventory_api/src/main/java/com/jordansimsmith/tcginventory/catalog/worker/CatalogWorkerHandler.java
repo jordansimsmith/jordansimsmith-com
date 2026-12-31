@@ -11,9 +11,12 @@ import com.jordansimsmith.tcginventory.TcgInventoryFactory;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessage;
 import com.jordansimsmith.tcginventory.catalog.server.CatalogRefreshMessageHandler;
 import java.io.IOException;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class CatalogWorkerHandler implements RequestHandler<SQSEvent, Void> {
   private static final Logger LOGGER = LoggerFactory.getLogger(CatalogWorkerHandler.class);
 
@@ -36,7 +39,7 @@ public class CatalogWorkerHandler implements RequestHandler<SQSEvent, Void> {
   }
 
   @Override
-  public Void handleRequest(SQSEvent event, Context context) {
+  public @Nullable Void handleRequest(SQSEvent event, @Nullable Context context) {
     try {
       doHandleRequest(event);
       return null;

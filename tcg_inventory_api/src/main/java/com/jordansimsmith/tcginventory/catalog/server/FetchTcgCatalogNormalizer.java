@@ -7,11 +7,14 @@ import com.jordansimsmith.tcginventory.games.client.Game;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class FetchTcgCatalogNormalizer {
   private static final Logger LOGGER = LoggerFactory.getLogger(FetchTcgCatalogNormalizer.class);
 
@@ -117,7 +120,7 @@ public class FetchTcgCatalogNormalizer {
     var total =
         previous == null
             ? pages.getFirst().totalCards()
-            : previous.captureProgress().totalProducts();
+            : Objects.requireNonNull(previous.captureProgress()).totalProducts();
     var nextContinuation = pages.getLast().nextContinuation();
     if (nextContinuation == null) {
       warnIfProductCountsDiffer(game.id(), snapshotId, total, products.size(), pages.getLast());

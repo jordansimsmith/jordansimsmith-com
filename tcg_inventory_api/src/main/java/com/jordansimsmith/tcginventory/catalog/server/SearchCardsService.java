@@ -7,7 +7,9 @@ import com.jordansimsmith.tcginventory.catalog.client.SearchCardsRequest;
 import com.jordansimsmith.tcginventory.catalog.client.SearchCardsResponse;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class SearchCardsService {
   private static final int DEFAULT_LIMIT = 20;
   private static final int MAX_LIMIT = 100;
@@ -28,13 +30,13 @@ public class SearchCardsService {
     if (limit < 1 || limit > MAX_LIMIT) {
       throw new BadRequestException("limit must be between 1 and 100");
     }
-    if (request.game() == null || request.game().isBlank()) {
+    if (request.game().isBlank()) {
       throw new BadRequestException("game is required");
     }
-    if (request.query() == null || request.query().isBlank()) {
+    if (request.query().isBlank()) {
       throw new BadRequestException("query is required");
     }
-    if (request.finish() == null || request.finish().isBlank()) {
+    if (request.finish().isBlank()) {
       throw new BadRequestException("finish is required");
     }
 

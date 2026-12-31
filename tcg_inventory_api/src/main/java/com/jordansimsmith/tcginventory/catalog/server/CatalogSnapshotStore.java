@@ -5,6 +5,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -12,6 +14,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
+@NullMarked
 public class CatalogSnapshotStore {
   public record StoredSnapshot(CatalogSnapshot snapshot, String eTag) {}
 
@@ -32,7 +35,7 @@ public class CatalogSnapshotStore {
   }
 
   public CatalogSnapshot getPublishedSnapshot(CatalogSnapshotItem item) throws IOException {
-    return catalogSnapshotCodec.decodeGzip(getObject(item.getS3Key()));
+    return catalogSnapshotCodec.decodeGzip(getObject(Objects.requireNonNull(item.getS3Key())));
   }
 
   @Nullable

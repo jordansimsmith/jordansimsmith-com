@@ -16,10 +16,13 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class CatalogRefreshMessageHandler {
   private static final Logger LOGGER = LoggerFactory.getLogger(CatalogRefreshMessageHandler.class);
   private static final int PAGE_SIZE = 100;
@@ -65,10 +68,11 @@ public class CatalogRefreshMessageHandler {
     }
     var stored = store.getSnapshot(message.game(), snapshotId);
     var snapshot = stored == null ? null : stored.snapshot();
-    if (snapshot == null || snapshot.captureProgress().nextContinuation() != null) {
+    if (snapshot == null
+        || Objects.requireNonNull(snapshot.captureProgress()).nextContinuation() != null) {
       snapshot = captureBatch(ctx, message.game(), snapshotId, stored);
     }
-    if (snapshot.captureProgress().nextContinuation() == null) {
+    if (Objects.requireNonNull(snapshot.captureProgress()).nextContinuation() == null) {
       var item = store.publishSnapshot(snapshot, scheduledAt);
       logPublished(snapshot, item);
     } else {
@@ -102,7 +106,10 @@ public class CatalogRefreshMessageHandler {
       RequestContext ctx, String game, String snapshotId, @Nullable CatalogSnapshot previous)
       throws ServiceException {
     var pages = new ArrayList<FindCatalogCardsResponse>();
-    var continuation = previous == null ? null : previous.captureProgress().nextContinuation();
+    var continuation =
+        previous == null
+            ? null
+            : Objects.requireNonNull(previous.captureProgress()).nextContinuation();
     do {
       var page =
           fetchTcg.findCatalogCards(

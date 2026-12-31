@@ -7,7 +7,9 @@ import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
 import com.jordansimsmith.tcginventory.catalog.client.GetCardResponse;
 import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class GetCardService {
   private final GamesService gamesService;
   private final CatalogSnapshotPrintingLookup lookup;
@@ -19,10 +21,10 @@ public class GetCardService {
 
   public GetCardResponse getCard(RequestContext ctx, GetCardRequest request)
       throws ServiceException {
-    if (request.game() == null || request.game().isBlank()) {
+    if (request.game().isBlank()) {
       throw new BadRequestException("game is required");
     }
-    if (request.externalId() == null || request.externalId().isBlank()) {
+    if (request.externalId().isBlank()) {
       throw new BadRequestException("external_id is required");
     }
 

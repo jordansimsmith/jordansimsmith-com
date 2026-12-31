@@ -19,6 +19,9 @@ import com.jordansimsmith.time.FakeClock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +42,7 @@ import software.amazon.awssdk.services.dynamodb.waiters.DynamoDbWaiter;
 import software.amazon.awssdk.services.s3.S3Client;
 
 @Testcontainers
+@NullMarked
 public class SearchCardsServiceIntegrationTest {
   private static final String TABLE_NAME = "tcg_inventory";
   private static final String BUCKET = "catalog-snapshots";
@@ -270,12 +274,14 @@ public class SearchCardsServiceIntegrationTest {
       String fetchId,
       String name,
       String finish,
-      String referenceKey,
-      String referenceId,
+      @Nullable String referenceKey,
+      @Nullable String referenceId,
       List<String> alternatives,
-      String imageBase) {
+      @Nullable String imageBase) {
     var references =
-        referenceKey == null ? Map.<String, String>of() : Map.of(referenceKey, referenceId);
+        referenceKey == null
+            ? Map.<String, String>of()
+            : Map.of(referenceKey, Objects.requireNonNull(referenceId));
     var images =
         imageBase == null
             ? new CatalogSnapshot.Images(null, null)

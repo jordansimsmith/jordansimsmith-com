@@ -2,6 +2,7 @@ package com.jordansimsmith.tcginventory.catalog.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.*;
 
 import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.NotFoundException;
@@ -10,29 +11,31 @@ import com.jordansimsmith.service.ServiceUnavailableException;
 import com.jordansimsmith.tcginventory.catalog.client.CatalogPrinting;
 import com.jordansimsmith.tcginventory.catalog.client.FindCardsRequest;
 import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
-import com.jordansimsmith.tcginventory.games.client.Game;
 import java.util.Collections;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class FindCardsServiceTest {
-  private final RecordingLookup lookup = new RecordingLookup();
+  private final CatalogSnapshotPrintingLookup lookup = mock(CatalogSnapshotPrintingLookup.class);
   private final FindCardsService service = new FindCardsService(new FakeGamesService(), lookup);
 
   @Test
   void findCardsShouldUseSnapshotLookupAndPreserveDistinctRequestOrder() throws Exception {
     // arrange
     var ids = List.of("123", "456", "123");
-    lookup.cards = List.of(printing("123"), printing("456"));
+    var cards = List.of(printing("123"), printing("456"));
+    when(lookup.findCards(any(), any())).thenReturn(cards);
 
     // act
     var response =
         service.findCards(new RequestContext("alice"), new FindCardsRequest("pokemon", ids));
 
     // assert
-    assertThat(response.cards()).containsExactlyElementsOf(lookup.cards);
-    assertThat(lookup.game.id()).isEqualTo("pokemon");
-    assertThat(lookup.externalIds).containsExactly("123", "456");
+    assertThat(response.cards()).containsExactlyElementsOf(cards);
+    verify(lookup)
+        .findCards(argThat(game -> game.id().equals("pokemon")), eq(List.of("123", "456")));
   }
 
   @Test
@@ -45,7 +48,7 @@ public class FindCardsServiceTest {
 
     // assert
     assertThat(response.cards()).isEmpty();
-    assertThat(lookup.game).isNull();
+    verifyNoInteractions(lookup);
   }
 
   @Test
@@ -57,19 +60,18 @@ public class FindCardsServiceTest {
     for (var invalid :
         List.of(
             new FindCardsRequest("mtg", Collections.nCopies(101, "id")),
-            new FindCardsRequest("mtg", Collections.singletonList(null)),
-            new FindCardsRequest("mtg", List.of(" ")),
-            new FindCardsRequest("mtg", null))) {
+            new FindCardsRequest("mtg", List.of(" ")))) {
       assertThatThrownBy(() -> service.findCards(context, invalid))
           .isInstanceOf(BadRequestException.class);
     }
-    assertThat(lookup.game).isNull();
+    verifyNoInteractions(lookup);
   }
 
   @Test
-  void findCardsShouldPropagateCatalogAvailabilityErrors() {
+  void findCardsShouldPropagateCatalogAvailabilityErrors() throws Exception {
     // arrange
-    lookup.unavailable = true;
+    when(lookup.findCards(any(), any()))
+        .thenThrow(new ServiceUnavailableException("catalog is temporarily unavailable"));
 
     // act / assert
     assertThatThrownBy(
@@ -77,7 +79,6 @@ public class FindCardsServiceTest {
                 service.findCards(
                     new RequestContext("alice"), new FindCardsRequest("pokemon_cn", List.of("id"))))
         .isInstanceOf(ServiceUnavailableException.class);
-    assertThat(lookup.game.id()).isEqualTo("pokemon_cn");
   }
 
   @Test
@@ -90,33 +91,11 @@ public class FindCardsServiceTest {
                 service.findCards(
                     new RequestContext("alice"), new FindCardsRequest("unknown", List.of("id"))))
         .isInstanceOf(NotFoundException.class);
-    assertThat(lookup.game).isNull();
+    verifyNoInteractions(lookup);
   }
 
   private static CatalogPrinting printing(String externalId) {
     return new CatalogPrinting(
         "pokemon", externalId, "Pikachu", null, "Set", "1", List.of("normal"));
-  }
-
-  private static class RecordingLookup extends CatalogSnapshotPrintingLookup {
-    private Game game;
-    private List<String> externalIds;
-    private List<CatalogPrinting> cards = List.of();
-    private boolean unavailable;
-
-    private RecordingLookup() {
-      super(null);
-    }
-
-    @Override
-    public List<CatalogPrinting> findCards(Game game, List<String> externalIds)
-        throws ServiceUnavailableException {
-      this.game = game;
-      this.externalIds = externalIds;
-      if (unavailable) {
-        throw new ServiceUnavailableException("catalog is temporarily unavailable");
-      }
-      return cards;
-    }
   }
 }

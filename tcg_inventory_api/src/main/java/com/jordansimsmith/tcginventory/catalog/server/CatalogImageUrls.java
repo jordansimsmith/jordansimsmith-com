@@ -4,7 +4,9 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import java.net.URLEncoder;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class CatalogImageUrls {
   public static ImageUrls getScryfallImages(String externalId) {
     var imageUrl =

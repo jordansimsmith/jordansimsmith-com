@@ -2,6 +2,8 @@ package com.jordansimsmith.tcginventory.catalog.server;
 
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
@@ -10,6 +12,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class CatalogSnapshotItem {
   public static final String PK = "pk";
   public static final String SK = "sk";
@@ -23,20 +26,20 @@ public class CatalogSnapshotItem {
   public static final String SNAPSHOT_PREFIX = "SNAPSHOT#";
   public static final String CATALOG_PREFIX = "CATALOG#";
 
-  private String pk;
-  private String sk;
-  private String game;
-  private int schemaVersion;
-  private String snapshotId;
-  private Instant scheduledAt;
-  private Instant createdAt;
-  private String s3Key;
-  private String checksumSha256;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String game;
+  private @Nullable Integer schemaVersion;
+  private @Nullable String snapshotId;
+  private @Nullable Instant scheduledAt;
+  private @Nullable Instant createdAt;
+  private @Nullable String s3Key;
+  private @Nullable String checksumSha256;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -46,7 +49,7 @@ public class CatalogSnapshotItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -55,7 +58,7 @@ public class CatalogSnapshotItem {
 
   @DynamoDbAttribute(GAME)
   public String getGame() {
-    return game;
+    return Objects.requireNonNull(game);
   }
 
   public void setGame(String game) {
@@ -63,16 +66,16 @@ public class CatalogSnapshotItem {
   }
 
   @DynamoDbAttribute(SCHEMA_VERSION)
-  public int getSchemaVersion() {
-    return schemaVersion;
+  public Integer getSchemaVersion() {
+    return Objects.requireNonNull(schemaVersion);
   }
 
-  public void setSchemaVersion(int schemaVersion) {
+  public void setSchemaVersion(Integer schemaVersion) {
     this.schemaVersion = schemaVersion;
   }
 
   @DynamoDbAttribute(SNAPSHOT_ID)
-  public String getSnapshotId() {
+  public @Nullable String getSnapshotId() {
     return snapshotId;
   }
 
@@ -94,7 +97,7 @@ public class CatalogSnapshotItem {
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   @DynamoDbAttribute(CREATED_AT)
   public Instant getCreatedAt() {
-    return createdAt;
+    return Objects.requireNonNull(createdAt);
   }
 
   public void setCreatedAt(@Nullable Instant createdAt) {
@@ -102,7 +105,7 @@ public class CatalogSnapshotItem {
   }
 
   @DynamoDbAttribute(S3_KEY)
-  public String getS3Key() {
+  public @Nullable String getS3Key() {
     return s3Key;
   }
 
@@ -112,7 +115,7 @@ public class CatalogSnapshotItem {
 
   @DynamoDbAttribute(CHECKSUM_SHA256)
   public String getChecksumSha256() {
-    return checksumSha256;
+    return Objects.requireNonNull(checksumSha256);
   }
 
   public void setChecksumSha256(String checksumSha256) {

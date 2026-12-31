@@ -2,30 +2,33 @@ package com.jordansimsmith.tcginventory.catalog.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.*;
 
 import com.jordansimsmith.service.BadRequestException;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
-import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.catalog.client.Card;
 import com.jordansimsmith.tcginventory.catalog.client.FindCardAlternativesRequest;
 import com.jordansimsmith.tcginventory.catalog.client.FindCardAlternativesResponse;
 import com.jordansimsmith.tcginventory.catalog.client.ImageUrls;
 import com.jordansimsmith.tcginventory.games.client.FakeGamesService;
-import com.jordansimsmith.tcginventory.games.client.Game;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class FindCardAlternativesServiceTest {
-  private final RecordingLookup lookup = new RecordingLookup();
+  private final CatalogSnapshotPrintingLookup lookup = mock(CatalogSnapshotPrintingLookup.class);
   private final FindCardAlternativesService service =
       new FindCardAlternativesService(new FakeGamesService(), lookup);
 
   @Test
   void findCardAlternativesShouldPassGameAndRequestToSnapshotLookup() throws Exception {
     // arrange
-    lookup.response =
+    var expected =
         new FindCardAlternativesResponse(List.of(card("pokemon_cn", "fetch-id")), "next");
+    when(lookup.findCardAlternatives(any(), anyString(), anyString(), anyInt(), anyString()))
+        .thenReturn(expected);
 
     // act
     var response =
@@ -34,12 +37,14 @@ public class FindCardAlternativesServiceTest {
             new FindCardAlternativesRequest("pokemon_cn", "fetch-id", "normal", 7, "next/page"));
 
     // assert
-    assertThat(response).isEqualTo(lookup.response);
-    assertThat(lookup.game.id()).isEqualTo("pokemon_cn");
-    assertThat(lookup.externalId).isEqualTo("fetch-id");
-    assertThat(lookup.finish).isEqualTo("normal");
-    assertThat(lookup.limit).isEqualTo(7);
-    assertThat(lookup.continuation).isEqualTo("next/page");
+    assertThat(response).isEqualTo(expected);
+    verify(lookup)
+        .findCardAlternatives(
+            argThat(game -> game.id().equals("pokemon_cn")),
+            eq("fetch-id"),
+            eq("normal"),
+            eq(7),
+            eq("next/page"));
   }
 
   @Test
@@ -57,7 +62,7 @@ public class FindCardAlternativesServiceTest {
         request ->
             assertThatThrownBy(() -> service.findCardAlternatives(context, request))
                 .isInstanceOf(BadRequestException.class));
-    assertThat(lookup.game).isNull();
+    verifyNoInteractions(lookup);
   }
 
   @Test
@@ -71,7 +76,7 @@ public class FindCardAlternativesServiceTest {
                     new RequestContext("alice"),
                     new FindCardAlternativesRequest("unknown", "id", "normal", null, null)))
         .isInstanceOf(NotFoundException.class);
-    assertThat(lookup.game).isNull();
+    verifyNoInteractions(lookup);
   }
 
   private static Card card(String game, String externalId) {
@@ -84,31 +89,5 @@ public class FindCardAlternativesServiceTest {
         "1",
         new ImageUrls(null, null),
         List.of("normal"));
-  }
-
-  private static class RecordingLookup extends CatalogSnapshotPrintingLookup {
-    private Game game;
-    private String externalId;
-    private String finish;
-    private int limit;
-    private String continuation;
-    private FindCardAlternativesResponse response =
-        new FindCardAlternativesResponse(List.of(), null);
-
-    private RecordingLookup() {
-      super(null);
-    }
-
-    @Override
-    public FindCardAlternativesResponse findCardAlternatives(
-        Game game, String externalId, String finish, int limit, String continuation)
-        throws ServiceException {
-      this.game = game;
-      this.externalId = externalId;
-      this.finish = finish;
-      this.limit = limit;
-      this.continuation = continuation;
-      return response;
-    }
   }
 }

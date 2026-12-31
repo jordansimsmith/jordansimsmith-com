@@ -3,8 +3,10 @@ package com.jordansimsmith.tcginventory.catalog.server;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public record CatalogSnapshot(
     @JsonProperty("schema_version") int schemaVersion,
     @JsonProperty("game") String game,

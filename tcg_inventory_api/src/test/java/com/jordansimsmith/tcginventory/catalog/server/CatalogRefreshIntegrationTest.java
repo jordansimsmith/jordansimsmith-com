@@ -26,6 +26,9 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +38,7 @@ import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Testcontainers
+@NullMarked
 public class CatalogRefreshIntegrationTest {
   private static final String BUCKET = "api.tcg-inventory.jordansimsmith.com";
   @Container private static final DynamoDbContainer dynamoDbContainer = new DynamoDbContainer();
@@ -135,7 +139,7 @@ public class CatalogRefreshIntegrationTest {
 
     // act
     handler.handleMessage(ctx, refresh);
-    var item = repository.getLatestSnapshot("riftbound", 2);
+    var item = Objects.requireNonNull(repository.getLatestSnapshot("riftbound", 2));
     var snapshot = store.getPublishedSnapshot(item);
     var regular = factory.catalogService().getCard(ctx, new GetCardRequest("riftbound", "652771"));
     var alternate =
@@ -182,7 +186,7 @@ public class CatalogRefreshIntegrationTest {
   void handleMessageShouldCaptureAllPagesAndPublishOnceThroughExistingRegistry() throws Exception {
     // act
     handler.handleMessage(ctx, message);
-    var item = repository.getLatestSnapshot("pokemon_cn", 2);
+    var item = Objects.requireNonNull(repository.getLatestSnapshot("pokemon_cn", 2));
     var artifact =
         factory
             .s3Client()
@@ -211,7 +215,7 @@ public class CatalogRefreshIntegrationTest {
               assertThat(product.alternativeGroupIds()).containsExactly("catalog:name:Bulbasaur");
             });
     assertThat(snapshot.snapshotId()).isEqualTo("2026-12-10T23:00:00.000000000Z");
-    assertThat(item.getSnapshotId()).isEqualTo(snapshot.snapshotId());
+    assertThat(Objects.requireNonNull(item.getSnapshotId())).isEqualTo(snapshot.snapshotId());
     assertThat(item.getPk()).isEqualTo("CATALOG#v2#pokemon_cn");
     assertThat(item.getSchemaVersion()).isEqualTo(2);
     assertThat(item.getS3Key())
@@ -239,9 +243,11 @@ public class CatalogRefreshIntegrationTest {
 
     // assert
     assertThat(fetchTcg.getCatalogRequests()).hasSize(21);
-    assertThat(repository.getLatestSnapshot("pokemon_cn", 2).getScheduledAt())
+    assertThat(
+            Objects.requireNonNull(repository.getLatestSnapshot("pokemon_cn", 2)).getScheduledAt())
         .isEqualTo(Instant.parse("2026-12-10T23:00:00Z"));
-    assertThat(repository.getLatestSnapshot("pokemon_cn", 2).getSnapshotId())
+    assertThat(
+            Objects.requireNonNull(repository.getLatestSnapshot("pokemon_cn", 2)).getSnapshotId())
         .isEqualTo("2026-12-10T23:00:00.123456789Z");
   }
 
@@ -259,11 +265,12 @@ public class CatalogRefreshIntegrationTest {
     // assert
     assertThat(fetchTcg.getCatalogRequests()).hasSize(42);
     assertThat(
-            repository
-                .getSnapshot("pokemon_cn", "2026-12-09T23:00:00.000000000Z", 2)
+            Objects.requireNonNull(
+                    repository.getSnapshot("pokemon_cn", "2026-12-09T23:00:00.000000000Z", 2))
                 .getScheduledAt())
         .isEqualTo(Instant.parse(olderMessage.scheduledAt()));
-    assertThat(repository.getLatestSnapshot("pokemon_cn", 2).getScheduledAt())
+    assertThat(
+            Objects.requireNonNull(repository.getLatestSnapshot("pokemon_cn", 2)).getScheduledAt())
         .isEqualTo(Instant.parse(message.scheduledAt()));
   }
 
@@ -275,15 +282,18 @@ public class CatalogRefreshIntegrationTest {
     // act
     handler.handleMessage(ctx, message);
     handler.handleMessage(ctx, message);
-    var item = repository.getLatestSnapshot("pokemon_cn", 2);
-    var snapshot = store.getSnapshot("pokemon_cn", item.getSnapshotId()).snapshot();
+    var item = Objects.requireNonNull(repository.getLatestSnapshot("pokemon_cn", 2));
+    var snapshot =
+        Objects.requireNonNull(
+                store.getSnapshot("pokemon_cn", Objects.requireNonNull(item.getSnapshotId())))
+            .snapshot();
 
     // assert
     assertThat(fetchTcg.getCatalogRequests()).hasSize(21);
     assertThat(snapshot.products()).hasSize(2020);
     assertThat(snapshot.sourceMetadata().productCount()).isEqualTo(2020);
-    assertThat(snapshot.captureProgress().totalProducts()).isEqualTo(2001);
-    assertThat(snapshot.captureProgress().nextContinuation()).isNull();
+    assertThat(Objects.requireNonNull(snapshot.captureProgress()).totalProducts()).isEqualTo(2001);
+    assertThat(Objects.requireNonNull(snapshot.captureProgress()).nextContinuation()).isNull();
   }
 
   @Test
@@ -305,7 +315,7 @@ public class CatalogRefreshIntegrationTest {
                     .s3Client()
                     .getObjectAsBytes(request -> request.bucket(BUCKET).key(key))
                     .asByteArray());
-    var firstStored = store.getSnapshot("pokemon_cn", first.snapshotId());
+    var firstStored = Objects.requireNonNull(store.getSnapshot("pokemon_cn", first.snapshotId()));
     var firstContinuation = factory.fakeCatalogQueue().getMessages().getFirst();
 
     // assert
@@ -313,8 +323,9 @@ public class CatalogRefreshIntegrationTest {
     assertThat(objects).hasSize(1);
     assertThat(first.products()).hasSize(10000);
     assertThat(first.sourceMetadata().pageCount()).isEqualTo(100);
-    assertThat(first.captureProgress().nextContinuation()).isEqualTo(continuation(100));
-    assertThat(first.captureProgress().totalProducts()).isEqualTo(20001);
+    assertThat(Objects.requireNonNull(first.captureProgress()).nextContinuation())
+        .isEqualTo(continuation(100));
+    assertThat(Objects.requireNonNull(first.captureProgress()).totalProducts()).isEqualTo(20001);
     assertThat(repository.getLatestSnapshot("pokemon_cn", 2)).isNull();
     assertThat(factory.fakeCatalogQueue().getSends().getFirst().messageGroupId())
         .isEqualTo("catalog_v2");
@@ -325,7 +336,7 @@ public class CatalogRefreshIntegrationTest {
     factory.fakeClock().setTime(factory.clock().now().plusSeconds(300));
     handler.handleMessage(ctx, firstContinuation);
     var secondContinuation = factory.fakeCatalogQueue().getMessages().getLast();
-    var second = store.getSnapshot("pokemon_cn", first.snapshotId());
+    var second = Objects.requireNonNull(store.getSnapshot("pokemon_cn", first.snapshotId()));
 
     // assert
     assertThat(fetchTcg.getCatalogRequests()).hasSize(200);
@@ -337,13 +348,14 @@ public class CatalogRefreshIntegrationTest {
     assertThatThrownBy(() -> store.updateSnapshot(first, firstStored.eTag()))
         .isInstanceOfSatisfying(
             S3Exception.class, error -> assertThat(error.statusCode()).isEqualTo(412));
-    assertThat(store.getSnapshot("pokemon_cn", first.snapshotId()).eTag()).isEqualTo(second.eTag());
+    assertThat(Objects.requireNonNull(store.getSnapshot("pokemon_cn", first.snapshotId())).eTag())
+        .isEqualTo(second.eTag());
 
     // act
     handler.handleMessage(ctx, message);
     handler.handleMessage(ctx, secondContinuation);
-    var item = repository.getLatestSnapshot("pokemon_cn", 2);
-    var completed = store.getSnapshot("pokemon_cn", first.snapshotId());
+    var item = Objects.requireNonNull(repository.getLatestSnapshot("pokemon_cn", 2));
+    var completed = Objects.requireNonNull(store.getSnapshot("pokemon_cn", first.snapshotId()));
     var artifact =
         factory
             .s3Client()
@@ -355,7 +367,8 @@ public class CatalogRefreshIntegrationTest {
     assertThat(fetchTcg.getCatalogRequests()).hasSize(201);
     assertThat(completed.snapshot().products()).hasSize(20001);
     assertThat(completed.snapshot().sourceMetadata().pageCount()).isEqualTo(201);
-    assertThat(completed.snapshot().captureProgress().nextContinuation()).isNull();
+    assertThat(Objects.requireNonNull(completed.snapshot().captureProgress()).nextContinuation())
+        .isNull();
     assertThat(completed.snapshot().snapshotId()).isEqualTo(first.snapshotId());
     assertThat(item.getS3Key()).isEqualTo(key);
     assertThat(item.getChecksumSha256())
@@ -363,7 +376,7 @@ public class CatalogRefreshIntegrationTest {
     assertThat(factory.s3Client().listObjectsV2(request -> request.bucket(BUCKET)).contents())
         .extracting(object -> object.key())
         .containsExactly(key);
-    assertThat(store.getSnapshot("pokemon_cn", first.snapshotId()).eTag())
+    assertThat(Objects.requireNonNull(store.getSnapshot("pokemon_cn", first.snapshotId())).eTag())
         .isEqualTo(completed.eTag());
   }
 
@@ -463,16 +476,19 @@ public class CatalogRefreshIntegrationTest {
 
     // act
     handler.handleMessage(ctx, continuationMessage);
-    var item = repository.getLatestSnapshot("pokemon_cn", 2);
-    var snapshot = store.getSnapshot("pokemon_cn", item.getSnapshotId()).snapshot();
+    var item = Objects.requireNonNull(repository.getLatestSnapshot("pokemon_cn", 2));
+    var snapshot =
+        Objects.requireNonNull(
+                store.getSnapshot("pokemon_cn", Objects.requireNonNull(item.getSnapshotId())))
+            .snapshot();
 
     // assert
     assertThat(fetchTcg.getCatalogRequests()).hasSize(101);
     assertThat(item.getS3Key()).isEqualTo(key);
     assertThat(snapshot.products()).hasSize(10002);
     assertThat(snapshot.sourceMetadata().productCount()).isEqualTo(10002);
-    assertThat(snapshot.captureProgress().totalProducts()).isEqualTo(10001);
-    assertThat(snapshot.captureProgress().nextContinuation()).isNull();
+    assertThat(Objects.requireNonNull(snapshot.captureProgress()).totalProducts()).isEqualTo(10001);
+    assertThat(Objects.requireNonNull(snapshot.captureProgress()).nextContinuation()).isNull();
   }
 
   @Test
@@ -489,16 +505,19 @@ public class CatalogRefreshIntegrationTest {
 
     // act
     handler.handleMessage(ctx, factory.fakeCatalogQueue().getMessages().getFirst());
-    var item = repository.getLatestSnapshot("pokemon_cn", 2);
-    var snapshot = store.getSnapshot("pokemon_cn", item.getSnapshotId()).snapshot();
+    var item = Objects.requireNonNull(repository.getLatestSnapshot("pokemon_cn", 2));
+    var snapshot =
+        Objects.requireNonNull(
+                store.getSnapshot("pokemon_cn", Objects.requireNonNull(item.getSnapshotId())))
+            .snapshot();
 
     // assert
     assertThat(fetchTcg.getCatalogRequests()).hasSize(101);
     assertThat(snapshot.products()).hasSize(10000);
     assertThat(snapshot.sourceMetadata().productCount()).isEqualTo(10000);
     assertThat(snapshot.sourceMetadata().gameId()).isEqualTo("pkcn");
-    assertThat(snapshot.captureProgress().totalProducts()).isEqualTo(10001);
-    assertThat(snapshot.captureProgress().nextContinuation()).isNull();
+    assertThat(Objects.requireNonNull(snapshot.captureProgress()).totalProducts()).isEqualTo(10001);
+    assertThat(Objects.requireNonNull(snapshot.captureProgress()).nextContinuation()).isNull();
   }
 
   @Test
@@ -514,7 +533,7 @@ public class CatalogRefreshIntegrationTest {
     assertThat(repository.getLatestSnapshot("pokemon_cn", 2)).isNotNull();
   }
 
-  private String continuation(int offset) {
+  private @Nullable String continuation(int offset) {
     return offset == 0 ? null : "opaque-page-" + offset;
   }
 

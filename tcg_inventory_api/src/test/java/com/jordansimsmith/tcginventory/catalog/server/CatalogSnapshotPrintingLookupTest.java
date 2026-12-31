@@ -19,8 +19,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class CatalogSnapshotPrintingLookupTest {
   private final CatalogRepository repository = mock(CatalogRepository.class);
   private final CatalogSnapshotStore store = mock(CatalogSnapshotStore.class);
@@ -92,7 +95,7 @@ public class CatalogSnapshotPrintingLookupTest {
     // act
     for (var game : games) {
       seedSnapshot(game, "snapshot", List.of(product));
-      cards.add(lookup.getCard(game, externalIds.get(game.id())).card());
+      cards.add(lookup.getCard(game, Objects.requireNonNull(externalIds.get(game.id()))).card());
     }
 
     // assert
@@ -251,7 +254,7 @@ public class CatalogSnapshotPrintingLookupTest {
     assertThat(mappings.get("normal"))
         .containsExactly(new FetchTcgCard("a", "one"), new FetchTcgCard("b", "two"));
     assertThatThrownBy(() -> mappings.clear()).isInstanceOf(UnsupportedOperationException.class);
-    assertThatThrownBy(() -> mappings.get("normal").clear())
+    assertThatThrownBy(() -> Objects.requireNonNull(mappings.get("normal")).clear())
         .isInstanceOf(UnsupportedOperationException.class);
   }
 
