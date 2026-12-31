@@ -66,6 +66,8 @@ package_group(
         "//price_tracker_api",
         "//subfootball_tracker_api",
         "//tcg_accounting_api/...",
+        "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/games/...",
+        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/games/...",
     ],
 )
 

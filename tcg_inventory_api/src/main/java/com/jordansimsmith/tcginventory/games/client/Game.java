@@ -2,8 +2,10 @@ package com.jordansimsmith.tcginventory.games.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public record Game(
     @JsonProperty("id") String id,
     @JsonProperty("display_name") String displayName,

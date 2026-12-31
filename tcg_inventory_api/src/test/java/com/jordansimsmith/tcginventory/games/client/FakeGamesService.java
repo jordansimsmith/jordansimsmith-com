@@ -8,7 +8,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakeGamesService implements GamesService {
   public static final Game MAGIC_THE_GATHERING =
       new Game(
@@ -213,7 +215,7 @@ public class FakeGamesService implements GamesService {
   @Override
   public GetGameResponse getGame(RequestContext ctx, GetGameRequest request)
       throws ServiceException {
-    if (request.gameId() == null || request.gameId().isBlank()) {
+    if (request.gameId().isBlank()) {
       throw new BadRequestException("game_id is required");
     }
     var game = gamesById.get(request.gameId());

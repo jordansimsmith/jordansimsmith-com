@@ -12,8 +12,10 @@ import com.jordansimsmith.tcginventory.games.client.Game;
 import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
 import com.jordansimsmith.tcginventory.games.client.Language;
 import com.jordansimsmith.tcginventory.games.client.ScanReviewImageRegion;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class RegisteredGamesTest {
   @Test
   void findGamesShouldReturnOrderedRegisteredMetadata() throws Exception {

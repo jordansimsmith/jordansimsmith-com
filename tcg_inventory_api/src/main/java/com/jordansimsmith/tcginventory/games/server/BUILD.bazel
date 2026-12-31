@@ -11,5 +11,6 @@ java_library(
         "//lib/service",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/games/client",
         "//third_party/dagger",
+        "@maven//:org_jspecify_jspecify",
     ],
 )
