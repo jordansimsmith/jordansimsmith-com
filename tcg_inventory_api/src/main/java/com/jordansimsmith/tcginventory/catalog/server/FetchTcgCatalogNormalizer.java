@@ -62,7 +62,7 @@ public class FetchTcgCatalogNormalizer {
     var finish = card.finishId();
     return new CatalogSnapshot.Product(
         card.id(),
-        card.name(),
+        normalizeName(card),
         game.language().code(),
         card.set().id(),
         card.collectorNumber(),
@@ -71,6 +71,27 @@ public class FetchTcgCatalogNormalizer {
         card.externalReferences(),
         List.of(getAlternativeGroupId(card.name())),
         normalizeImages(card));
+  }
+
+  private String normalizeName(CatalogCard card) {
+    var version = card.printVersion();
+    if (version == null) {
+      return card.name();
+    }
+    var label =
+        switch (version.code()) {
+          case "MBP" -> "Master Ball Pattern";
+          case "PBP" -> "Poke Ball Pattern";
+          case "RH" -> "Reverse Holo";
+          case "JBP" -> "Jumbo Pack";
+          case "SLP" -> "Slim Pack";
+          case "MH" -> "Mirror Holo";
+          default -> null;
+        };
+    if (label == null || card.name().contains(label)) {
+      return card.name();
+    }
+    return card.name() + " (" + label + ")";
   }
 
   private CatalogSnapshot.Images normalizeImages(CatalogCard card) {

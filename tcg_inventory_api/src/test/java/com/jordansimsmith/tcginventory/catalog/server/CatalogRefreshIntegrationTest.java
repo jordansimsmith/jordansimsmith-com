@@ -128,7 +128,7 @@ public class CatalogRefreshIntegrationTest {
     assertThat(snapshot.products())
         .allSatisfy(
             product -> {
-              assertThat(product.name()).isEqualTo("Bulbasaur");
+              assertThat(product.name()).isEqualTo("Bulbasaur (Master Ball Pattern)");
               assertThat(product.images().back()).isNull();
               assertThat(product.alternativeGroupIds()).containsExactly("catalog:name:Bulbasaur");
             });

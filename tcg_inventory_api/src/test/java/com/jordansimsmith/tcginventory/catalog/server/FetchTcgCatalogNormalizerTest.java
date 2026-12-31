@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 public class FetchTcgCatalogNormalizerTest {
   private final ObjectMapper objectMapper = new ObjectMapper();
@@ -86,7 +88,8 @@ public class FetchTcgCatalogNormalizerTest {
         .containsOnly(FakeGamesService.POKEMON_CHINESE.language().code());
     assertThat(snapshot.products())
         .extracting(CatalogSnapshot.Product::name)
-        .containsOnly("Bulbasaur");
+        .containsExactly(
+            "Bulbasaur (Master Ball Pattern)", "Bulbasaur (Poke Ball Pattern)", "Bulbasaur");
     assertThat(snapshot.sets()).hasSize(2).allSatisfy(set -> assertThat(set.setCode()).isNull());
     assertThat(snapshot.products())
         .allSatisfy(
@@ -99,6 +102,57 @@ public class FetchTcgCatalogNormalizerTest {
             });
     var codec = new CatalogSnapshotCodec(objectMapper);
     assertThat(codec.decodeGzip(codec.encodeGzip(snapshot))).isEqualTo(snapshot);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "Onix, MBP, Onix (Master Ball Pattern)",
+    "Onix, PBP, Onix (Poke Ball Pattern)",
+    "Blipbug, RH, Blipbug (Reverse Holo)",
+    "Venusaur V, JBP, Venusaur V (Jumbo Pack)",
+    "Venusaur V, SLP, Venusaur V (Slim Pack)",
+    "Leafeon, MH, Leafeon (Mirror Holo)",
+    "Amoonguss (Master Ball Pattern), MBP, Amoonguss (Master Ball Pattern)",
+    "Amoonguss (Poke Ball Pattern), PBP, Amoonguss (Poke Ball Pattern)",
+    "Blipbug (Reverse Holo), RH, Blipbug (Reverse Holo)",
+    "Venusaur V (Jumbo Pack), JBP, Venusaur V (Jumbo Pack)",
+    "Venusaur V (Slim Pack), SLP, Venusaur V (Slim Pack)",
+    "Leafeon (Mirror Holo), MH, Leafeon (Mirror Holo)",
+    "Amoonguss (Master Ball Pattern) - Promo, MBP, Amoonguss (Master Ball Pattern) - Promo",
+    "Amoonguss (Poke Ball Pattern) - Promo, PBP, Amoonguss (Poke Ball Pattern) - Promo",
+    "Onix, standard, Onix",
+    "Onix, other, Onix"
+  })
+  void normalizeShouldAppendMissingPrintVersionLabelsForKnownVersions(
+      String name, String version, String expectedName) {
+    // arrange
+    var card =
+        new CatalogCard(
+            "card",
+            name,
+            "poke",
+            new CatalogCard.CatalogSet("set", "BLK", "Black Bolt"),
+            "011/086",
+            "holofoil",
+            new CatalogCard.PrintVersion(version, version),
+            null,
+            null,
+            null,
+            null,
+            Map.of(),
+            null);
+    var page = new FindCatalogCardsResponse(List.of(card), 0, 100, 1, 1, null);
+    var start = Instant.parse("2026-12-10T00:00:00Z");
+
+    // act
+    var snapshot =
+        normalizer.normalize(
+            FakeGamesService.POKEMON_ENGLISH, "snapshot", start, start, null, List.of(page));
+
+    // assert
+    assertThat(snapshot.products())
+        .extracting(CatalogSnapshot.Product::name)
+        .containsExactly(expectedName);
   }
 
   @Test
@@ -134,6 +188,7 @@ public class FetchTcgCatalogNormalizerTest {
 
     // assert
     assertThat(snapshot.products()).hasSize(1);
+    assertThat(snapshot.products().getFirst().name()).isEqualTo("Lightning Bolt");
     assertThat(snapshot.products().getFirst().availableFinishes()).containsExactly("foil");
     assertThat(snapshot.products().getFirst().fetchTcgCards())
         .containsOnlyKeys("foil")
