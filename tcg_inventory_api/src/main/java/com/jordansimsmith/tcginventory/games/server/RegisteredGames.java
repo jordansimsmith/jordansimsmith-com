@@ -194,8 +194,24 @@ public class RegisteredGames {
               "promo"),
           List.of("promo"));
 
+  public static final Game RIFTBOUND =
+      new Game(
+          "riftbound",
+          "Riftbound",
+          "tcgplayer",
+          Language.ENGLISH,
+          false,
+          false,
+          false,
+          null,
+          "normal",
+          List.of(new Finish("normal", "Normal"), new Finish("foil", "Foil")),
+          List.of(new ScanReviewImageRegion("lower_left", "Lower-left corner", 0, 0.85, 0.5, 0.15)),
+          List.of(),
+          List.of());
+
   private static final List<Game> GAMES =
-      List.of(MAGIC_THE_GATHERING, POKEMON_ENGLISH, POKEMON_JAPANESE, POKEMON_CHINESE);
+      List.of(MAGIC_THE_GATHERING, POKEMON_ENGLISH, POKEMON_JAPANESE, POKEMON_CHINESE, RIFTBOUND);
 
   private static final Map<String, Game> GAMES_BY_ID =
       GAMES.stream().collect(Collectors.toUnmodifiableMap(Game::id, Function.identity()));

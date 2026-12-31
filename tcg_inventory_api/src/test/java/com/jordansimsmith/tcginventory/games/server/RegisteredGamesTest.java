@@ -25,7 +25,8 @@ public class RegisteredGamesTest {
             RegisteredGames.MAGIC_THE_GATHERING,
             RegisteredGames.POKEMON_ENGLISH,
             RegisteredGames.POKEMON_JAPANESE,
-            RegisteredGames.POKEMON_CHINESE);
+            RegisteredGames.POKEMON_CHINESE,
+            RegisteredGames.RIFTBOUND);
     assertThat(response.games().get(0).externalSource()).isEqualTo("scryfall");
     assertThat(RegisteredGames.MAGIC_THE_GATHERING.siftingEnabled()).isTrue();
     assertThat(RegisteredGames.POKEMON_ENGLISH.siftingEnabled()).isFalse();
@@ -73,6 +74,22 @@ public class RegisteredGamesTest {
                 0.54,
                 0.58,
                 0.35));
+    assertThat(RegisteredGames.RIFTBOUND.id()).isEqualTo("riftbound");
+    assertThat(RegisteredGames.RIFTBOUND.displayName()).isEqualTo("Riftbound");
+    assertThat(RegisteredGames.RIFTBOUND.externalSource()).isEqualTo("tcgplayer");
+    assertThat(RegisteredGames.RIFTBOUND.language()).isEqualTo(Language.ENGLISH);
+    assertThat(RegisteredGames.RIFTBOUND.scanningEnabled()).isFalse();
+    assertThat(RegisteredGames.RIFTBOUND.csvImportEnabled()).isFalse();
+    assertThat(RegisteredGames.RIFTBOUND.siftingEnabled()).isFalse();
+    assertThat(RegisteredGames.RIFTBOUND.defaultSiftPriceThreshold()).isNull();
+    assertThat(RegisteredGames.RIFTBOUND.defaultFinishId()).isEqualTo("normal");
+    assertThat(RegisteredGames.RIFTBOUND.finishes())
+        .containsExactly(new Finish("normal", "Normal"), new Finish("foil", "Foil"));
+    assertThat(RegisteredGames.RIFTBOUND.scanReviewImageRegions())
+        .containsExactly(
+            new ScanReviewImageRegion("lower_left", "Lower-left corner", 0, 0.85, 0.5, 0.15));
+    assertThat(RegisteredGames.RIFTBOUND.scanConfirmationNameKeywords()).isEmpty();
+    assertThat(RegisteredGames.RIFTBOUND.scanConfirmationSetKeywords()).isEmpty();
   }
 
   @Test

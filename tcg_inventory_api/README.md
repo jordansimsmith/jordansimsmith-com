@@ -22,25 +22,13 @@ sheets. The main consumer is [TCG inventory web](../tcg_inventory_web/README.md)
 - **Reporting.** Regenerate a stored dashboard of stock, valuation, and sales
   across supported games.
 
-Magic: The Gathering and both English and Japanese Pokémon share the inventory,
-publishing, order, and reporting workflows. Magic supports CSV and scanner
-intake. Pokémon supports scanner intake with one finish per scan. Catalog
-lookup and appraisal use daily FetchTCG snapshots; existing inventory and
-imports keep their Scryfall or TCGplayer IDs and image URLs. Pokémon CSV intake
-remains disabled.
+Registered games:
 
-Scan detail responses enrich each recognition suggestion with its score and the
-current catalog card, including images, set metadata, and available finishes.
-Game metadata includes scan confirmation keywords for English, Japanese, and
-Simplified Chinese Pokémon name qualifiers and special sets, including deck
-exclusives. Chinese keywords cover ball patterns, slim and jumbo packs, reverse
-holo, mirror holo, and promos in card-name qualifiers and set names.
-It also includes each game's default sift price threshold in USD. Magic defaults
-to US$0.30; games with sifting disabled have no default threshold.
-Order units and SKU detail responses include catalog image URLs. Image lookup
-remains an internal Catalog service operation.
-
-Simplified Chinese Pokémon (`pokemon_cn`) is also registered.
+- Magic: The Gathering (`mtg`)
+- Pokémon (EN) (`pokemon`)
+- Pokémon (JP) (`pokemon_jp`)
+- Pokémon (CN) (`pokemon_cn`)
+- Riftbound (`riftbound`)
 
 ## Build and deployment
 
@@ -49,8 +37,7 @@ the shared [Auth API](../auth_api/README.md) authorizer. Java workers consume
 vertical-owned SQS FIFO queues. Scan recognition runs in a separate Python
 Lambda container with an offline CollectorVision catalog. DynamoDB holds
 service records, and S3 stores scans, listing photos, and catalog snapshots.
-Terraform schedules daily FetchTCG V2 snapshots for CN Pokémon, Magic, English
-Pokémon, and Japanese Pokémon through the shared catalog worker.
+Terraform schedules daily FetchTCG V2 snapshots through the shared catalog worker.
 
 Run these commands from the repository root. The full build and deployment
 include the Linux AMD64 scan image. Integration and end-to-end tests use Docker.
