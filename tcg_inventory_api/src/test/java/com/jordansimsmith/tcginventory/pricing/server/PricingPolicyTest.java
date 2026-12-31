@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 public class PricingPolicyTest {
   private PricingPolicy policy;
@@ -14,24 +16,47 @@ public class PricingPolicyTest {
     policy = new PricingPolicy();
   }
 
-  @Test
-  void calculatePriceShouldApplySoleSourcePremiumOnlyAtFiveDollarsAndAbove() {
+  @ParameterizedTest
+  @CsvSource({
+    "0.00, 0.25",
+    "0.10, 0.25",
+    "0.25, 0.35",
+    "0.74, 0.95",
+    "1.00, 1.30",
+    "1.99, 2.60",
+    "4.00, 5.20",
+    "5.00, 6.50",
+    "10.00, 13.00",
+    "100.00, 130.00"
+  })
+  void calculatePriceShouldApplySoleSourcePremiumAcrossMarketValues(
+      String marketPrice, String expectedPrice) {
+    // act
+    var result = policy.calculatePrice(new BigDecimal(marketPrice), null, PriceFloors.DEFAULT);
+
     // assert
-    assertPrice("0.25", "0.25");
-    assertPrice("0.74", "0.75");
-    assertPrice("0.76", "0.75");
-    assertPrice("0.87", "0.85");
-    assertPrice("0.875", "0.90");
-    assertPrice("0.88", "0.90");
-    assertPrice("1.00", "1.00");
-    assertPrice("1.99", "2.00");
-    assertPrice("2.00", "2.00");
-    assertPrice("3.20", "3.20");
-    assertPrice("4.99", "5.00");
-    assertPrice("5.00", "6.50");
-    assertPrice("5.01", "6.50");
-    assertPrice("10.00", "13.00");
-    assertPrice("100.00", "130.00");
+    assertThat(result).isEqualByComparingTo(expectedPrice);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "1.00, 2.00, 1.30",
+    "10.00, 12.00, 11.70",
+    "10.00, 13.30, 12.95",
+    "10.00, 13.35, 13.00",
+    "10.00, 13.40, 13.00",
+    "10.00, 20.00, 13.00",
+    "100.00, 200.00, 130.00"
+  })
+  void calculatePriceShouldCapCompetitorUndercutAtThirtyPercentAboveMarket(
+      String marketPrice, String lowestCompetitor, String expectedPrice) {
+    // act
+    var result =
+        policy.calculatePrice(
+            new BigDecimal(marketPrice), new BigDecimal(lowestCompetitor), PriceFloors.DEFAULT);
+
+    // assert
+    assertThat(result).isEqualByComparingTo(expectedPrice);
   }
 
   @Test
@@ -133,20 +158,24 @@ public class PricingPolicyTest {
         policy.calculatePrice(new BigDecimal("0.20"), lowestCompetitor, new BigDecimal("0.10"));
     var zeroFloor =
         policy.calculatePrice(new BigDecimal("0.20"), lowestCompetitor, BigDecimal.ZERO);
-    var raisedFloor = policy.calculatePrice(new BigDecimal("1.00"), null, new BigDecimal("1.10"));
+    var raisedFloor = policy.calculatePrice(new BigDecimal("1.00"), null, new BigDecimal("1.40"));
     var centValuedFloor =
-        policy.calculatePrice(new BigDecimal("0.25"), null, new BigDecimal("0.27"));
+        policy.calculatePrice(new BigDecimal("0.25"), null, new BigDecimal("0.37"));
     var competitorWithRaisedFloor =
         policy.calculatePrice(
             new BigDecimal("10.00"), new BigDecimal("9.50"), new BigDecimal("11.00"));
+    var cappedCompetitorWithRaisedFloor =
+        policy.calculatePrice(
+            new BigDecimal("10.00"), new BigDecimal("20.00"), new BigDecimal("14.00"));
 
     // assert
     assertThat(defaultFloor).isEqualByComparingTo("0.25");
     assertThat(lowerFloor).isEqualByComparingTo("0.20");
     assertThat(zeroFloor).isEqualByComparingTo("0.20");
-    assertThat(raisedFloor).isEqualByComparingTo("1.10");
-    assertThat(centValuedFloor).isEqualByComparingTo("0.27");
+    assertThat(raisedFloor).isEqualByComparingTo("1.40");
+    assertThat(centValuedFloor).isEqualByComparingTo("0.37");
     assertThat(competitorWithRaisedFloor).isEqualByComparingTo("11.00");
+    assertThat(cappedCompetitorWithRaisedFloor).isEqualByComparingTo("14.00");
   }
 
   @Test
@@ -162,9 +191,9 @@ public class PricingPolicyTest {
 
     // assert
     assertThat(defaultFloor).isEqualByComparingTo("0.25");
-    assertThat(lowerFloor).isEqualByComparingTo("0.10");
-    assertThat(zeroFloor).isEqualByComparingTo("0.10");
-    assertThat(centValuedFloor).isEqualByComparingTo("0.13");
+    assertThat(lowerFloor).isEqualByComparingTo("0.15");
+    assertThat(zeroFloor).isEqualByComparingTo("0.15");
+    assertThat(centValuedFloor).isEqualByComparingTo("0.15");
   }
 
   @Test
@@ -182,10 +211,5 @@ public class PricingPolicyTest {
     // assert
     assertThat(smallPrice).isEqualByComparingTo("0.95");
     assertThat(largePrice).isEqualByComparingTo("9.75");
-  }
-
-  private void assertPrice(String marketPrice, String expectedPrice) {
-    var result = policy.calculatePrice(new BigDecimal(marketPrice), null, PriceFloors.DEFAULT);
-    assertThat(result).isEqualByComparingTo(expectedPrice);
   }
 }

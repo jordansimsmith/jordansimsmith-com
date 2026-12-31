@@ -82,7 +82,7 @@ class GetPriceServiceIntegrationTest {
     assertThat(aliceDefault.suggestedPrice()).isEqualByComparingTo("0.25");
     assertThat(bobSaved.suggestedPrice()).isEqualByComparingTo("0.75");
     assertThat(aliceUpdated.suggestedPrice()).isEqualByComparingTo("0.50");
-    assertThat(bobZeroFloor.suggestedPrice()).isEqualByComparingTo("0.10");
+    assertThat(bobZeroFloor.suggestedPrice()).isEqualByComparingTo("0.15");
   }
 
   @Test
