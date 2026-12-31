@@ -1,6 +1,7 @@
 package com.jordansimsmith.tcginventory.reports.server;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.service.NotFoundException;
 import com.jordansimsmith.service.RequestContext;
@@ -78,7 +79,10 @@ public class GetReportService {
 
   private ReportPayload deserialize(String reportJson) {
     try {
-      return objectMapper.readValue(reportJson, ReportPayload.class);
+      return objectMapper
+          .readerFor(ReportPayload.class)
+          .without(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+          .readValue(reportJson);
     } catch (JsonProcessingException e) {
       throw new IllegalStateException("Could not read report snapshot", e);
     }

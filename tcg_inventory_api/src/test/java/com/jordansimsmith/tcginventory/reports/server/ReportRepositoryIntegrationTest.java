@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import com.jordansimsmith.queue.FakeQueueClient;
@@ -650,6 +651,30 @@ class ReportRepositoryIntegrationTest {
     reportRepository.startGeneration("alice", "generation-1");
     var running = service.getReport(new RequestContext("alice"), new GetReportRequest());
     assertThat(running.generation().status()).isEqualTo(ReportGenerationStatus.RUNNING);
+  }
+
+  @Test
+  void getReportShouldIgnoreUnknownSnapshotFields() throws Exception {
+    // arrange
+    var objectMapper = new ObjectMapper();
+    ObjectNode snapshot = objectMapper.valueToTree(emptyPayload());
+    snapshot
+        .putArray("intake_vs_sales_by_week")
+        .addObject()
+        .put("week_start", "2023-11-13")
+        .put("added_units", 1)
+        .put("sold_units", 0);
+    var totals = (ObjectNode) snapshot.get("totals");
+    totals.put("retired_metric", 1);
+    reportTable.putItem(
+        legacySnapshot("alice", objectMapper.writeValueAsString(snapshot), Instant.EPOCH));
+    var service = new GetReportService(reportRepository, objectMapper, new FakeClock());
+
+    // act
+    var response = service.getReport(new RequestContext("alice"), new GetReportRequest());
+
+    // assert
+    assertThat(response.report()).isEqualTo(emptyPayload());
   }
 
   @Test
