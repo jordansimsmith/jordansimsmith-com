@@ -795,9 +795,9 @@ class ScanServicesIntegrationTest {
         .filteredOn(row -> row.sourceUrl() == null)
         .extracting("scanPosition")
         .containsExactly(1, 2, 3);
-    assertThat(uploading.rows().get(3).sourceUrl()).isNotBlank().contains("X-Amz-Expires=900");
+    assertThat(uploading.rows().get(3).sourceUrl()).isNotBlank().contains("X-Amz-Expires=3600");
     assertThat(reviewing.rows().getFirst().uploaded()).isTrue();
-    assertThat(reviewing.rows().getFirst().sourceUrl()).contains("X-Amz-Expires=900");
+    assertThat(reviewing.rows().getFirst().sourceUrl()).contains("X-Amz-Expires=3600");
   }
 
   @Test
