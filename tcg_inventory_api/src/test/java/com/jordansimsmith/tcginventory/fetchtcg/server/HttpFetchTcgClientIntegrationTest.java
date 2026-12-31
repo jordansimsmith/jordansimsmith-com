@@ -261,7 +261,9 @@ public class HttpFetchTcgClientIntegrationTest {
             new String[] {"pokemon_jp", "pkjp", "1st Edition Holofoil", "holofoil"},
             new String[] {"pokemon_jp", "pkjp", "Unlimited Holofoil", "holofoil"},
             new String[] {"pokemon_cn", "pkcn", "normal", "normal"},
-            new String[] {"pokemon_cn", "pkcn", "foil", "holofoil"});
+            new String[] {"pokemon_cn", "pkcn", "foil", "holofoil"},
+            new String[] {"riftbound", "rift", "normal", "normal"},
+            new String[] {"riftbound", "rift", "foil", "foil"});
 
     // act / assert
     for (var mapping : mappings) {

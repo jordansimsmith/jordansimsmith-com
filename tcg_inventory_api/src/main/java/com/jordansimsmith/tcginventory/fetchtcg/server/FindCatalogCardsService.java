@@ -36,7 +36,9 @@ public class FindCatalogCardsService {
                   "1st Edition Holofoil", "holofoil",
                   "Unlimited Holofoil", "holofoil")),
           "pokemon_cn",
-          new CatalogGame("pkcn", Map.of("normal", "normal", "foil", "holofoil")));
+          new CatalogGame("pkcn", Map.of("normal", "normal", "foil", "holofoil")),
+          "riftbound",
+          new CatalogGame("rift", Map.of("normal", "normal", "foil", "foil")));
 
   private final HttpFetchTcgClient client;
 

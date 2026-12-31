@@ -180,6 +180,22 @@ public class FakeGamesService implements GamesService {
               "promo"),
           List.of("promo"));
 
+  public static final Game RIFTBOUND =
+      new Game(
+          "riftbound",
+          "Riftbound",
+          "tcgplayer",
+          Language.ENGLISH,
+          false,
+          false,
+          false,
+          null,
+          "normal",
+          List.of(new Finish("normal", "Normal"), new Finish("foil", "Foil")),
+          List.of(new ScanReviewImageRegion("lower_left", "Lower-left corner", 0, 0.85, 0.5, 0.15)),
+          List.of(),
+          List.of());
+
   private final Map<String, Game> gamesById = new LinkedHashMap<>();
 
   public FakeGamesService() {
@@ -187,6 +203,7 @@ public class FakeGamesService implements GamesService {
     seed(POKEMON_ENGLISH);
     seed(POKEMON_JAPANESE);
     seed(POKEMON_CHINESE);
+    seed(RIFTBOUND);
   }
 
   public void seed(Game game) {

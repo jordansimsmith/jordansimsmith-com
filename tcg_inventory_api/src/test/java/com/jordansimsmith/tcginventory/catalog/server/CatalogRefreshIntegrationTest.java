@@ -13,6 +13,8 @@ import com.jordansimsmith.s3.S3Container;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.TcgInventoryTestFactory;
+import com.jordansimsmith.tcginventory.catalog.client.FetchTcgCard;
+import com.jordansimsmith.tcginventory.catalog.client.GetCardRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.CatalogCard;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FakeFetchTcgService;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsRequest;
@@ -87,6 +89,82 @@ public class CatalogRefreshIntegrationTest {
     for (var offset = 0; offset < 21; offset++) {
       fetchTcg.seedCatalogPage("pokemon_cn", continuation(offset), page(offset, 2001));
     }
+  }
+
+  @Test
+  void handleMessageShouldPublishRiftboundCatalogWithTcgPlayerIdentitiesAndFinishes()
+      throws Exception {
+    // arrange
+    var set = new CatalogCard.CatalogSet("4370", null, "Origins");
+    var cards = new ArrayList<CatalogCard>();
+    for (var finish : List.of("normal", "foil")) {
+      cards.add(
+          new CatalogCard(
+              "rift_o-001:298_C_standard_" + finish,
+              "Blazing Scorcher",
+              "rift",
+              set,
+              "001/298",
+              finish,
+              new CatalogCard.PrintVersion("standard", "standard"),
+              null,
+              null,
+              null,
+              null,
+              Map.of("tcgId", "652771"),
+              null));
+    }
+    cards.add(
+        new CatalogCard(
+            "rift_o-027a:298_AA_AA_normal",
+            "Darius - Trifarian (Alternate Art)",
+            "rift",
+            set,
+            "027a/298",
+            "foil",
+            new CatalogCard.PrintVersion("AA", "AA"),
+            null,
+            null,
+            null,
+            null,
+            Map.of("tcgId", "652799"),
+            null));
+    fetchTcg.seedCatalogPage(
+        "riftbound", null, new FindCatalogCardsResponse(cards, 0, 100, 1, 3, null));
+    var refresh = new CatalogRefreshMessage("riftbound", message.scheduledAt(), 2);
+
+    // act
+    handler.handleMessage(ctx, refresh);
+    var item = repository.getLatestSnapshot("riftbound", 2);
+    var snapshot = store.getPublishedSnapshot(item);
+    var regular = factory.catalogService().getCard(ctx, new GetCardRequest("riftbound", "652771"));
+    var alternate =
+        factory.catalogService().getCard(ctx, new GetCardRequest("riftbound", "652799"));
+
+    // assert
+    assertThat(fetchTcg.getCatalogRequests())
+        .containsExactly(new FindCatalogCardsRequest("riftbound", 100, null));
+    assertThat(item.getPk()).isEqualTo("CATALOG#v2#riftbound");
+    assertThat(snapshot.sourceMetadata().gameId()).isEqualTo("rift");
+    assertThat(snapshot.products()).hasSize(3);
+    assertThat(regular.card().game()).isEqualTo("riftbound");
+    assertThat(regular.card().externalId()).isEqualTo("652771");
+    assertThat(regular.card().setCode()).isNull();
+    assertThat(regular.card().availableFinishes()).containsExactly("normal", "foil");
+    assertThat(regular.card().imageUrls().normal())
+        .isEqualTo("https://tcgplayer-cdn.tcgplayer.com/product/652771_in_1000x1000.jpg");
+    assertThat(regular.fetchTcgCards())
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of(
+                "normal", List.of(new FetchTcgCard("rift_o-001:298_C_standard_normal", "4370")),
+                "foil", List.of(new FetchTcgCard("rift_o-001:298_C_standard_foil", "4370"))));
+    assertThat(alternate.card().externalId()).isEqualTo("652799");
+    assertThat(alternate.card().name()).isEqualTo("Darius - Trifarian (Alternate Art)");
+    assertThat(alternate.card().collectorNumber()).isEqualTo("027a/298");
+    assertThat(alternate.card().availableFinishes()).containsExactly("foil");
+    assertThat(alternate.fetchTcgCards())
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of("foil", List.of(new FetchTcgCard("rift_o-027a:298_AA_AA_normal", "4370"))));
   }
 
   @Test

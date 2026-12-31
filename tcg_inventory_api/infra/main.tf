@@ -636,6 +636,36 @@ resource "aws_scheduler_schedule" "catalog_refresh_v2_pokemon_jp" {
   }
 }
 
+resource "aws_scheduler_schedule" "catalog_refresh_v2_riftbound" {
+  name                         = "${local.application_id}_refresh_v2_riftbound_catalog"
+  description                  = "Queues the daily Riftbound v2 catalog snapshot"
+  schedule_expression          = "cron(0 2 * * ? *)"
+  schedule_expression_timezone = "UTC"
+  depends_on                   = [aws_iam_role_policy_attachment.catalog_scheduler_sqs]
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = "arn:aws:scheduler:::aws-sdk:sqs:sendMessage"
+    role_arn = aws_iam_role.catalog_scheduler.arn
+    input    = <<-JSON
+      {
+        "QueueUrl": "${module.sqs_queue["catalog"].queue_url}",
+        "MessageBody": "{\"game\":\"riftbound\",\"scheduled_at\":\"<aws.scheduler.scheduled-time>\",\"schema_version\":2}",
+        "MessageGroupId": "catalog_v2",
+        "MessageDeduplicationId": "v2#riftbound#<aws.scheduler.scheduled-time>"
+      }
+    JSON
+
+    retry_policy {
+      maximum_event_age_in_seconds = 3600
+      maximum_retry_attempts       = 5
+    }
+  }
+}
+
 data "aws_iam_policy_document" "lambda_secretsmanager" {
   statement {
     effect = "Allow"
