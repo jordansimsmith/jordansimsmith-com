@@ -170,8 +170,15 @@ public class FakeGamesService implements GamesService {
           "normal",
           List.of(new Finish("normal", "Normal"), new Finish("holofoil", "Holofoil")),
           List.of(),
-          List.of(),
-          List.of());
+          List.of(
+              "poke ball",
+              "master ball",
+              "slim pack",
+              "jumbo pack",
+              "reverse holo",
+              "mirror holo",
+              "promo"),
+          List.of("promo"));
 
   private final Map<String, Game> gamesById = new LinkedHashMap<>();
 

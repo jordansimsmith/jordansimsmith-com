@@ -88,6 +88,25 @@ const WARNING_GAMES: Game[] = [
     scan_confirmation_name_keywords: ['quick ball', 'master ball', 'promo'],
     scan_confirmation_set_keywords: ['promo'],
   },
+  {
+    ...REGISTERED_GAMES[0],
+    id: 'pokemon_cn',
+    language: 'zh-Hans',
+    finishes: [
+      { id: 'normal', display_name: 'Normal' },
+      { id: 'holofoil', display_name: 'Holofoil' },
+    ],
+    scan_confirmation_name_keywords: [
+      'poke ball',
+      'master ball',
+      'slim pack',
+      'jumbo pack',
+      'reverse holo',
+      'mirror holo',
+      'promo',
+    ],
+    scan_confirmation_set_keywords: ['promo'],
+  },
 ];
 
 function card(
@@ -347,88 +366,144 @@ describe('ScanReview', () => {
     },
   );
 
-  it('requires a fresh second C press for each special English printing', async () => {
-    // arrange
-    const user = userEvent.setup();
-    const games = WARNING_GAMES;
-    const special = card('cosmos', {
+  it.each([
+    {
       game: 'pokemon',
       name: 'Abra - 063/165 (Cosmos Holo)',
-      available_finishes: ['holofoil'],
-    });
-    mockSuggestionLookup([special]);
-    const detail = {
-      ...scan([
-        row({ suggestions: [{ card: special, score: 0.98 }] }),
-        row({
-          scan_position: 2,
-          filename: '002.jpg',
-          suggestions: [{ card: special, score: 0.97 }],
-        }),
-      ]),
-      game: 'pokemon',
-      finish: 'holofoil',
-    };
-    renderReview(detail, { games });
+      keyword: 'cosmos holo',
+    },
+    {
+      game: 'pokemon_cn',
+      name: 'Onix (Poke Ball Pattern)',
+      keyword: 'poke ball',
+    },
+    {
+      game: 'pokemon_cn',
+      name: 'Onix (Master Ball Pattern)',
+      keyword: 'master ball',
+    },
+    {
+      game: 'pokemon_cn',
+      name: 'Venusaur V (Slim Pack)',
+      keyword: 'slim pack',
+    },
+    {
+      game: 'pokemon_cn',
+      name: 'Venusaur V (Jumbo Pack)',
+      keyword: 'jumbo pack',
+    },
+    {
+      game: 'pokemon_cn',
+      name: 'Blipbug (Reverse Holo)',
+      keyword: 'reverse holo',
+    },
+    {
+      game: 'pokemon_cn',
+      name: 'Leafeon (Mirror Holo)',
+      keyword: 'mirror holo',
+    },
+  ])(
+    'requires a fresh second C press for each $name printing',
+    async ({ game, name, keyword }) => {
+      // arrange
+      const user = userEvent.setup();
+      const games = WARNING_GAMES;
+      const special = card('special-printing', {
+        game,
+        name,
+        available_finishes: ['holofoil'],
+      });
+      mockSuggestionLookup([special]);
+      const detail = {
+        ...scan([
+          row({ suggestions: [{ card: special, score: 0.98 }] }),
+          row({
+            scan_position: 2,
+            filename: '002.jpg',
+            suggestions: [{ card: special, score: 0.97 }],
+          }),
+        ]),
+        game,
+        finish: 'holofoil',
+      };
+      renderReview(detail, { games });
 
-    // act / assert
-    await user.keyboard('c');
-    expect(
-      await screen.findByRole('dialog', { name: 'Confirm special printing' }),
-    ).toBeDefined();
-    expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
-    fireEvent.keyDown(window, { key: 'c', repeat: true });
-    expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
+      // act / assert
+      await user.keyboard('c');
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Confirm special printing',
+      });
+      expect(within(dialog).getByText(keyword)).toBeDefined();
+      expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
+      fireEvent.keyDown(window, { key: 'c', repeat: true });
+      expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.getByText('0 of 2 confirmed')).toBeDefined();
 
-    await user.keyboard('cc');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
-    fireEvent.keyDown(window, { key: 'c', repeat: true });
-    expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
-    await user.keyboard('c');
-    expect(
-      await screen.findByRole('dialog', { name: 'Confirm special printing' }),
-    ).toBeDefined();
-    expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
-    await user.keyboard('c');
-    expect(screen.getByText('2 of 2 confirmed')).toBeDefined();
-  });
+      await user.keyboard('cc');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
+      fireEvent.keyDown(window, { key: 'c', repeat: true });
+      expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
+      await user.keyboard('c');
+      expect(
+        await screen.findByRole('dialog', { name: 'Confirm special printing' }),
+      ).toBeDefined();
+      expect(screen.getByText('1 of 2 confirmed')).toBeDefined();
+      await user.keyboard('c');
+      expect(screen.getByText('2 of 2 confirmed')).toBeDefined();
+    },
+  );
 
-  it('requires a second C press for a Normal Flareon promo', async () => {
-    // arrange
-    const user = userEvent.setup();
-    const games = WARNING_GAMES;
-    const promo = card('flareon-promo', {
+  it.each([
+    {
       game: 'pokemon',
       name: 'Flareon (Promo)',
-      set_code: 'PR-SM',
-      set_name: 'SM Black Star Promos',
-      collector_number: 'SM186',
-      available_finishes: ['normal'],
-    });
-    mockSuggestionLookup([promo]);
-    renderReview(
-      {
-        ...scan([row({ suggestions: [{ card: promo, score: 0.98 }] })]),
-        game: 'pokemon',
-      },
-      { games },
-    );
+      setName: 'SM Black Star Promos',
+    },
+    { game: 'pokemon_cn', name: 'Flareon (Promo)', setName: 'Ordinary Set' },
+    { game: 'pokemon_cn', name: 'Flareon', setName: 'Scarlet & Violet Promos' },
+    {
+      game: 'pokemon_cn',
+      name: 'Flareon (Promo)',
+      setName: 'Scarlet & Violet Promos',
+    },
+  ])(
+    'requires a second C press for $game $name in $setName',
+    async ({ game, name, setName }) => {
+      // arrange
+      const user = userEvent.setup();
+      const games = WARNING_GAMES;
+      const promo = card('flareon-promo', {
+        game,
+        name,
+        set_code: 'PR-SM',
+        set_name: setName,
+        collector_number: 'SM186',
+        available_finishes: ['normal'],
+      });
+      mockSuggestionLookup([promo]);
+      renderReview(
+        {
+          ...scan([row({ suggestions: [{ card: promo, score: 0.98 }] })]),
+          game,
+        },
+        { games },
+      );
 
-    // act / assert
-    await user.keyboard('c');
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Confirm special printing',
-    });
-    expect(within(dialog).getByText('promo')).toBeDefined();
-    expect(screen.getByText('0 of 1 confirmed')).toBeDefined();
-    await user.keyboard('c');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.getByText('1 of 1 confirmed')).toBeDefined();
-  });
+      // act / assert
+      await user.keyboard('c');
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Confirm special printing',
+      });
+      expect(within(dialog).getByText('promo')).toBeDefined();
+      expect(screen.getByText('0 of 1 confirmed')).toBeDefined();
+      await user.keyboard('c');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.getByText('1 of 1 confirmed')).toBeDefined();
+    },
+  );
 
   it('clears the warning when changing printing or row and guards alternative printings', async () => {
     // arrange

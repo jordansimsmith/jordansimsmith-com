@@ -31,8 +31,10 @@ remains disabled.
 
 Scan detail responses enrich each recognition suggestion with its score and the
 current catalog card, including images, set metadata, and available finishes.
-Game metadata includes scan confirmation keywords for English and Japanese
-Pokémon name qualifiers and special sets, including deck exclusives.
+Game metadata includes scan confirmation keywords for English, Japanese, and
+Simplified Chinese Pokémon name qualifiers and special sets, including deck
+exclusives. Chinese keywords cover ball patterns, slim and jumbo packs, reverse
+holo, mirror holo, and promos in card-name qualifiers and set names.
 It also includes each game's default sift price threshold in USD. Magic defaults
 to US$0.30; games with sifting disabled have no default threshold.
 Order units and SKU detail responses include catalog image URLs. Image lookup

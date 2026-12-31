@@ -101,8 +101,8 @@ bazel run //:apply -- --path tcg_inventory_web/infra
   active suggestion's printings.
   Each row defaults to the highest-scoring suggestion supporting the scan's
   finish, or the top suggestion if none support it.
-  `/` focuses search, and `c` confirms the selected printing. English and Japanese
-  Pokémon printings matching game-configured treatment or special-set keywords
+  `/` focuses search, and `c` confirms the selected printing. Pokémon printings
+  matching game-configured treatment or special-set keywords
   open a warning first; press `c` again or use the dialog button to confirm.
   Escape cancels, and changing the row or printing clears the pending warning.
   `Shift+C` confirms the whole scan once every row is confirmed.

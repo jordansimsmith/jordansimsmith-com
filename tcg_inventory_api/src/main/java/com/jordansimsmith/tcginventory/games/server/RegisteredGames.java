@@ -184,8 +184,15 @@ public class RegisteredGames {
                   0.54,
                   0.58,
                   0.35)),
-          List.of(),
-          List.of());
+          List.of(
+              "poke ball",
+              "master ball",
+              "slim pack",
+              "jumbo pack",
+              "reverse holo",
+              "mirror holo",
+              "promo"),
+          List.of("promo"));
 
   private static final List<Game> GAMES =
       List.of(MAGIC_THE_GATHERING, POKEMON_ENGLISH, POKEMON_JAPANESE, POKEMON_CHINESE);

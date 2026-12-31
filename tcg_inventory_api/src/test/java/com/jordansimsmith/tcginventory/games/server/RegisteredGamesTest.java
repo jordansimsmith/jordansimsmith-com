@@ -76,13 +76,14 @@ public class RegisteredGamesTest {
   }
 
   @Test
-  void gameShouldExposeScanConfirmationRulesForEnglishAndJapanesePokemonOnly() {
+  void gameShouldExposeScanConfirmationRulesForPokemon() {
     // arrange
     var objectMapper = new ObjectMapper();
 
     // act
     var english = objectMapper.valueToTree(RegisteredGames.POKEMON_ENGLISH);
     var japanese = objectMapper.valueToTree(RegisteredGames.POKEMON_JAPANESE);
+    var chinese = objectMapper.valueToTree(RegisteredGames.POKEMON_CHINESE);
 
     // assert
     assertThat(english.get("scan_confirmation_name_keywords"))
@@ -93,10 +94,21 @@ public class RegisteredGamesTest {
         .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("quick ball"));
     assertThat(japanese.get("scan_confirmation_set_keywords"))
         .anySatisfy(keyword -> assertThat(keyword.asText()).isEqualTo("deck"));
+    assertThat(chinese.get("scan_confirmation_name_keywords"))
+        .extracting(keyword -> keyword.asText())
+        .containsExactly(
+            "poke ball",
+            "master ball",
+            "slim pack",
+            "jumbo pack",
+            "reverse holo",
+            "mirror holo",
+            "promo");
+    assertThat(chinese.get("scan_confirmation_set_keywords"))
+        .extracting(keyword -> keyword.asText())
+        .containsExactly("promo");
     assertThat(RegisteredGames.MAGIC_THE_GATHERING.scanConfirmationNameKeywords()).isEmpty();
     assertThat(RegisteredGames.MAGIC_THE_GATHERING.scanConfirmationSetKeywords()).isEmpty();
-    assertThat(RegisteredGames.POKEMON_CHINESE.scanConfirmationNameKeywords()).isEmpty();
-    assertThat(RegisteredGames.POKEMON_CHINESE.scanConfirmationSetKeywords()).isEmpty();
   }
 
   @Test
