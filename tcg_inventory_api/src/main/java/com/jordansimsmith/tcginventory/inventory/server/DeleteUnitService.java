@@ -7,7 +7,9 @@ import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.inventory.client.DeleteUnitRequest;
 import com.jordansimsmith.tcginventory.inventory.client.DeleteUnitResponse;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class DeleteUnitService {
   private final InventoryReadRepository inventoryReadRepository;
   private final InventoryMutationRepository inventoryMutationRepository;
@@ -21,7 +23,7 @@ public class DeleteUnitService {
 
   public DeleteUnitResponse deleteUnit(RequestContext ctx, DeleteUnitRequest request)
       throws ServiceException {
-    if (request.skuId() == null || request.skuId().isBlank()) {
+    if (request.skuId().isBlank()) {
       throw new BadRequestException("sku_id is required");
     }
     if (request.sequenceNumber() < 0) {

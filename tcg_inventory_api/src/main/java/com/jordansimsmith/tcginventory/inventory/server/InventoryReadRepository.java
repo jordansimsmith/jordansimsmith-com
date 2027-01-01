@@ -2,6 +2,7 @@ package com.jordansimsmith.tcginventory.inventory.server;
 
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
@@ -10,6 +11,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
+@NullMarked
 public class InventoryReadRepository {
   private final DynamoDbTable<InventorySkuItem> skuTable;
   private final DynamoDbTable<InventoryUnitItem> unitTable;
@@ -111,7 +113,7 @@ public class InventoryReadRepository {
         .toList();
   }
 
-  public Page<InventoryUnitItem> findUnits(
+  public @Nullable Page<InventoryUnitItem> findUnits(
       String user, String skuId, int limit, @Nullable Map<String, AttributeValue> continuation) {
     var request =
         QueryEnhancedRequest.builder()

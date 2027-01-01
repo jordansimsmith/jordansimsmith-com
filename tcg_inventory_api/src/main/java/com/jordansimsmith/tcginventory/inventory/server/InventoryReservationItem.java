@@ -1,24 +1,28 @@
 package com.jordansimsmith.tcginventory.inventory.server;
 
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class InventoryReservationItem {
-  private String pk;
-  private String sk;
-  private String user;
-  private String reservationId;
-  private String skuId;
-  private int sequenceNumber;
-  private String status;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String user;
+  private @Nullable String reservationId;
+  private @Nullable String skuId;
+  private @Nullable Integer sequenceNumber;
+  private @Nullable String status;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute("pk")
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -28,7 +32,7 @@ public class InventoryReservationItem {
   @DynamoDbSortKey
   @DynamoDbAttribute("sk")
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -37,7 +41,7 @@ public class InventoryReservationItem {
 
   @DynamoDbAttribute("user")
   public String getUser() {
-    return user;
+    return Objects.requireNonNull(user);
   }
 
   public void setUser(String user) {
@@ -46,7 +50,7 @@ public class InventoryReservationItem {
 
   @DynamoDbAttribute("reservation_id")
   public String getReservationId() {
-    return reservationId;
+    return Objects.requireNonNull(reservationId);
   }
 
   public void setReservationId(String reservationId) {
@@ -55,7 +59,7 @@ public class InventoryReservationItem {
 
   @DynamoDbAttribute("sku_id")
   public String getSkuId() {
-    return skuId;
+    return Objects.requireNonNull(skuId);
   }
 
   public void setSkuId(String skuId) {
@@ -63,17 +67,17 @@ public class InventoryReservationItem {
   }
 
   @DynamoDbAttribute("sequence_number")
-  public int getSequenceNumber() {
-    return sequenceNumber;
+  public Integer getSequenceNumber() {
+    return Objects.requireNonNull(sequenceNumber);
   }
 
-  public void setSequenceNumber(int sequenceNumber) {
+  public void setSequenceNumber(Integer sequenceNumber) {
     this.sequenceNumber = sequenceNumber;
   }
 
   @DynamoDbAttribute("status")
   public String getStatus() {
-    return status;
+    return Objects.requireNonNull(status);
   }
 
   public void setStatus(String status) {

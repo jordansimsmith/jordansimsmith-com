@@ -8,7 +8,9 @@ import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
 import com.jordansimsmith.tcginventory.inventory.client.CreateUnitRequest;
 import com.jordansimsmith.tcginventory.inventory.client.CreateUnitResponse;
 import java.math.RoundingMode;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class CreateUnitService {
   private final InventoryReadRepository readRepository;
   private final InventoryMutationRepository mutationRepository;
@@ -25,7 +27,7 @@ public class CreateUnitService {
 
   public CreateUnitResponse createUnit(RequestContext ctx, CreateUnitRequest request)
       throws ServiceException {
-    if (request.operationId() == null || request.operationId().isBlank()) {
+    if (request.operationId().isBlank()) {
       throw new BadRequestException("operation_id is required");
     }
 
@@ -45,7 +47,7 @@ public class CreateUnitService {
           request.collectorNumber()
         };
     for (var field : fields) {
-      if (field == null || field.isBlank()) {
+      if (field.isBlank()) {
         throw new BadRequestException("unit identity and metadata are required");
       }
     }
@@ -53,12 +55,7 @@ public class CreateUnitService {
       throw new BadRequestException("unit identity and metadata are required");
     }
 
-    if (request.condition() == null) {
-      throw new BadRequestException("condition is required");
-    }
-
-    if (request.photos() == null
-        || request.photos().stream().anyMatch(id -> id == null || id.isBlank())) {
+    if (request.photos().stream().anyMatch(String::isBlank)) {
       throw new BadRequestException("photos must contain nonblank photo IDs");
     }
 

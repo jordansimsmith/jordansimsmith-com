@@ -9,7 +9,9 @@ import com.jordansimsmith.tcginventory.games.client.GamesService;
 import com.jordansimsmith.tcginventory.games.client.GetGameRequest;
 import com.jordansimsmith.tcginventory.inventory.client.UpdateUnitRequest;
 import com.jordansimsmith.tcginventory.inventory.client.UpdateUnitResponse;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class UpdateUnitService {
   private final InventoryReadRepository inventoryReadRepository;
   private final InventoryMutationRepository inventoryMutationRepository;
@@ -26,7 +28,7 @@ public class UpdateUnitService {
 
   public UpdateUnitResponse updateUnit(RequestContext ctx, UpdateUnitRequest request)
       throws ServiceException {
-    if (request.skuId() == null || request.skuId().isBlank()) {
+    if (request.skuId().isBlank()) {
       throw new BadRequestException("sku_id is required");
     }
     if (request.sequenceNumber() < 0) {

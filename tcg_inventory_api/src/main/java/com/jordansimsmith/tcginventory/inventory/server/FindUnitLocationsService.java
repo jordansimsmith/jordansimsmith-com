@@ -18,9 +18,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class FindUnitLocationsService {
   private final InventoryReadRepository inventoryRepository;
 
@@ -38,17 +41,11 @@ public class FindUnitLocationsService {
   }
 
   private void checkRequest(FindUnitLocationsRequest request) throws BadRequestException {
-    if (request.units() == null) {
-      throw new BadRequestException("units is required");
-    }
     if (request.units().size() > 100) {
       throw new BadRequestException("units must contain at most 100 entries");
     }
     for (var unit : request.units()) {
-      if (unit == null) {
-        throw new BadRequestException("units must not contain null");
-      }
-      if (unit.skuId() == null || unit.skuId().isBlank()) {
+      if (unit.skuId().isBlank()) {
         throw new BadRequestException("sku_id is required");
       }
       if (unit.sequenceNumber() < 0) {
@@ -120,7 +117,8 @@ public class FindUnitLocationsService {
     var blockNumber = reference.sequenceNumber() / 100;
     var position =
         findPosition(
-            blockUnits.get(new GameBlock(sku.getGame(), blockNumber)), reference.sequenceNumber());
+            Objects.requireNonNull(blockUnits.get(new GameBlock(sku.getGame(), blockNumber))),
+            reference.sequenceNumber());
     if (position == null) {
       return null;
     }
@@ -181,7 +179,7 @@ public class FindUnitLocationsService {
         item.getSuggestedPrice() == null ? null : new BigDecimal(item.getSuggestedPrice()),
         item.getFetchtcgCardId(),
         item.getFetchtcgSetId(),
-        item.getVersion() == null ? 0 : item.getVersion());
+        item.getVersion());
   }
 
   private record GameBlock(String game, int blockNumber) {}

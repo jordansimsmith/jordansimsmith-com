@@ -42,6 +42,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -71,6 +74,7 @@ import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledExcepti
 import software.amazon.awssdk.services.dynamodb.waiters.DynamoDbWaiter;
 
 @Testcontainers
+@NullMarked
 class InventoryReadServiceIntegrationTest {
   private static final String TABLE_NAME = "inventory_units_test";
 
@@ -243,7 +247,7 @@ class InventoryReadServiceIntegrationTest {
 
     // assert
     assertThat(response.sequenceNumber()).isEqualTo(100);
-    var reserved = reads.getUnit("alice", "sku", 100);
+    var reserved = Objects.requireNonNull(reads.getUnit("alice", "sku", 100));
     assertThat(reserved.getStatus()).isEqualTo("reserved");
     assertThat(reserved.getReservationId()).isEqualTo("order");
     var storedUnit =
@@ -263,15 +267,15 @@ class InventoryReadServiceIntegrationTest {
                                         .s(InventoryUnitItem.formatSk(100))
                                         .build())))
             .item();
-    assertThat(storedUnit.get("reservation_id").s()).isEqualTo("order");
+    assertThat(Objects.requireNonNull(storedUnit.get("reservation_id")).s()).isEqualTo("order");
     assertThat(storedUnit).doesNotContainKey("order_id");
     assertThat(reserved.getCreatedAt()).isEqualTo(Instant.ofEpochSecond(1700000000));
     assertThat(reserved.getUpdatedAt()).isEqualTo(Instant.ofEpochSecond(1700000010));
     assertThat(reserved.getPhotos())
         .extracting(InventoryUnitItem.PhotoItem::getPhotoId)
         .containsExactly("front");
-    assertThat(reads.getSku("alice", "sku").getVersion()).isEqualTo(2);
-    assertThat(reads.getSku("alice", "sku").getGsi1pk())
+    assertThat(Objects.requireNonNull(reads.getSku("alice", "sku")).getVersion()).isEqualTo(2);
+    assertThat(Objects.requireNonNull(reads.getSku("alice", "sku")).getGsi1pk())
         .isEqualTo(InventorySkuItem.formatGsi1pk("alice", true));
     assertThat(
             auditTable.scan().items().stream().filter(item -> item.getEventType() != null).toList())
@@ -289,7 +293,9 @@ class InventoryReadServiceIntegrationTest {
                 .build());
     assertThat(lifecycle.getStatus()).isEqualTo("reserved");
     assertThat(lifecycle.getReservationId()).isEqualTo("order");
-    assertThat(mutations.getReserveUnitOperation("alice", "allocation").getSkuId())
+    assertThat(
+            Objects.requireNonNull(mutations.getReserveUnitOperation("alice", "allocation"))
+                .getSkuId())
         .isEqualTo("sku");
     assertThat(mutations.getReserveUnitOperation("bob", "allocation")).isNull();
 
@@ -298,10 +304,11 @@ class InventoryReadServiceIntegrationTest {
     unitTable.putItem(reserved);
 
     // act / assert
-    assertThat(service.reserveUnit(ctx, new ReserveUnitRequest("allocation", null, null)))
+    assertThat(service.reserveUnit(ctx, new ReserveUnitRequest("allocation", "", "")))
         .isEqualTo(response);
-    assertThat(reads.getUnit("alice", "sku", 101).getStatus()).isEqualTo("in_stock");
-    assertThat(reads.getSku("alice", "sku").getVersion()).isEqualTo(2);
+    assertThat(Objects.requireNonNull(reads.getUnit("alice", "sku", 101)).getStatus())
+        .isEqualTo("in_stock");
+    assertThat(Objects.requireNonNull(reads.getSku("alice", "sku")).getVersion()).isEqualTo(2);
     assertThat(
             auditTable.scan().items().stream().filter(item -> item.getEventType() != null).toList())
         .hasSize(1);
@@ -343,7 +350,7 @@ class InventoryReadServiceIntegrationTest {
     service.releaseUnit(ctx, request);
 
     // assert
-    var released = reads.getUnit("alice", "sku", 1);
+    var released = Objects.requireNonNull(reads.getUnit("alice", "sku", 1));
     assertThat(released.getStatus()).isEqualTo("in_stock");
     assertThat(released.getReservationId()).isNull();
     assertThat(released.getCreatedAt()).isEqualTo(Instant.ofEpochSecond(1700000000));
@@ -351,8 +358,8 @@ class InventoryReadServiceIntegrationTest {
     assertThat(released.getPhotos())
         .extracting(InventoryUnitItem.PhotoItem::getPhotoId)
         .containsExactly("front");
-    assertThat(reads.getSku("alice", "sku").getVersion()).isEqualTo(2);
-    assertThat(reads.getSku("alice", "sku").getGsi1pk())
+    assertThat(Objects.requireNonNull(reads.getSku("alice", "sku")).getVersion()).isEqualTo(2);
+    assertThat(Objects.requireNonNull(reads.getSku("alice", "sku")).getGsi1pk())
         .isEqualTo(InventorySkuItem.formatGsi1pk("alice", true));
     assertThat(
             auditTable.scan().items().stream().filter(item -> item.getEventType() != null).toList())
@@ -364,7 +371,9 @@ class InventoryReadServiceIntegrationTest {
               assertThat(audit.getBeforeStatus()).isEqualTo("reserved");
               assertThat(audit.getAfterStatus()).isEqualTo("in_stock");
             });
-    assertThat(mutations.getReservation("alice", "reservation-a", "sku", 1).getStatus())
+    assertThat(
+            Objects.requireNonNull(mutations.getReservation("alice", "reservation-a", "sku", 1))
+                .getStatus())
         .isEqualTo("released");
 
     // act
@@ -374,54 +383,14 @@ class InventoryReadServiceIntegrationTest {
     service.releaseUnit(ctx, request);
 
     // assert
-    assertThat(reads.getUnit("alice", "sku", 1).getStatus()).isEqualTo("reserved");
-    assertThat(reads.getUnit("alice", "sku", 1).getReservationId()).isEqualTo("reservation-b");
-    assertThat(reads.getSku("alice", "sku").getVersion()).isEqualTo(3);
+    assertThat(Objects.requireNonNull(reads.getUnit("alice", "sku", 1)).getStatus())
+        .isEqualTo("reserved");
+    assertThat(Objects.requireNonNull(reads.getUnit("alice", "sku", 1)).getReservationId())
+        .isEqualTo("reservation-b");
+    assertThat(Objects.requireNonNull(reads.getSku("alice", "sku")).getVersion()).isEqualTo(3);
     assertThat(
             auditTable.scan().items().stream().filter(item -> item.getEventType() != null).toList())
         .hasSize(2);
-  }
-
-  @Test
-  void releaseUnitShouldAdoptLegacyReservationAndReplayWithoutUnit() throws Exception {
-    // arrange
-    var mutations =
-        new InventoryMutationRepository(
-            dynamoDbClient,
-            createUnitOperationTable,
-            reserveUnitOperationTable,
-            reservationTable,
-            TABLE_NAME,
-            () -> Instant.ofEpochSecond(1700000050),
-            () -> "legacy-release-audit");
-    var reads = new InventoryReadRepository(skuTable, unitTable);
-    var service = new ReleaseUnitService(reads, mutations);
-    skuTable.putItem(sku("alice", "sku", "Card", null));
-    var legacyUnit = unit("alice", "sku", 3, "reserved");
-    legacyUnit.setReservationId("legacy-order");
-    unitTable.putItem(legacyUnit);
-    var ctx = new RequestContext("alice");
-    var request = new ReleaseUnitRequest("sku", 3, "legacy-order");
-
-    // act
-    service.releaseUnit(ctx, request);
-
-    // assert
-    assertThat(mutations.getReservation("alice", "legacy-order", "sku", 3).getStatus())
-        .isEqualTo("released");
-
-    // arrange
-    unitTable.deleteItem(
-        Key.builder().partitionValue(legacyUnit.getPk()).sortValue(legacyUnit.getSk()).build());
-
-    // act
-    service.releaseUnit(ctx, request);
-
-    // assert
-    assertThat(
-            auditTable.scan().items().stream().filter(item -> item.getEventType() != null).toList())
-        .singleElement()
-        .satisfies(audit -> assertThat(audit.getEventType()).isEqualTo("release"));
   }
 
   @Test
@@ -449,6 +418,9 @@ class InventoryReadServiceIntegrationTest {
     unitTable.putItem(unit("alice", "sku", 4, "in_stock"));
     reservationTable.putItem(
         InventoryReservationItem.create("alice", "reservation-in-stock", "sku", 4, "reserved"));
+    var missingReservation = unit("alice", "sku", 5, "reserved");
+    missingReservation.setReservationId("missing-record");
+    unitTable.putItem(missingReservation);
 
     // act / assert
     assertThatThrownBy(
@@ -462,6 +434,10 @@ class InventoryReadServiceIntegrationTest {
     assertThatThrownBy(
             () ->
                 service.releaseUnit(ctx, new ReleaseUnitRequest("sku", 4, "reservation-in-stock")))
+        .isInstanceOf(ConflictException.class)
+        .hasMessage("unit is not reserved for this reservation");
+    assertThatThrownBy(
+            () -> service.releaseUnit(ctx, new ReleaseUnitRequest("sku", 5, "missing-record")))
         .isInstanceOf(ConflictException.class)
         .hasMessage("unit is not reserved for this reservation");
     assertThatThrownBy(() -> service.releaseUnit(ctx, new ReleaseUnitRequest("sku", 3, "missing")))
@@ -490,6 +466,8 @@ class InventoryReadServiceIntegrationTest {
     var reserved = unit("alice", "missing-sku", 1, "reserved");
     reserved.setReservationId("reservation");
     unitTable.putItem(reserved);
+    reservationTable.putItem(
+        InventoryReservationItem.create("alice", "reservation", "missing-sku", 1, "reserved"));
 
     // act / assert
     assertThatThrownBy(
@@ -498,8 +476,13 @@ class InventoryReadServiceIntegrationTest {
                     new RequestContext("alice"),
                     new ReleaseUnitRequest("missing-sku", 1, "reservation")))
         .isInstanceOf(TransactionCanceledException.class);
-    assertThat(reads.getUnit("alice", "missing-sku", 1).getStatus()).isEqualTo("reserved");
-    assertThat(mutations.getReservation("alice", "reservation", "missing-sku", 1)).isNull();
+    assertThat(Objects.requireNonNull(reads.getUnit("alice", "missing-sku", 1)).getStatus())
+        .isEqualTo("reserved");
+    assertThat(
+            Objects.requireNonNull(
+                    mutations.getReservation("alice", "reservation", "missing-sku", 1))
+                .getStatus())
+        .isEqualTo("reserved");
     assertThat(
             auditTable.scan().items().stream().filter(item -> item.getEventType() != null).toList())
         .isEmpty();
@@ -585,12 +568,12 @@ class InventoryReadServiceIntegrationTest {
         InventoryReservationItem.create("alice", "reservation-a", "sku", 1, "reserved"));
     var ctx = new RequestContext("alice");
     var request = new SellUnitRequest("sku", 1, "reservation-a");
-    var skuBefore = reads.getSku("alice", "sku");
+    var skuBefore = Objects.requireNonNull(reads.getSku("alice", "sku"));
 
     // act
     service.sellUnit(ctx, request);
-    var sold = reads.getUnit("alice", "sku", 1);
-    var skuAfter = reads.getSku("alice", "sku");
+    var sold = Objects.requireNonNull(reads.getUnit("alice", "sku", 1));
+    var skuAfter = Objects.requireNonNull(reads.getSku("alice", "sku"));
 
     // assert
     assertThat(sold.getStatus()).isEqualTo("sold");
@@ -601,18 +584,19 @@ class InventoryReadServiceIntegrationTest {
         .extracting(InventoryUnitItem.PhotoItem::getPhotoId)
         .containsExactly("front");
     assertThat(
-            dynamoDbClient
-                .getItem(
-                    getRequest ->
-                        getRequest
-                            .tableName(TABLE_NAME)
-                            .key(
-                                Map.of(
-                                    "pk", AttributeValue.builder().s(sold.getPk()).build(),
-                                    "sk", AttributeValue.builder().s(sold.getSk()).build()))
-                            .consistentRead(true))
-                .item()
-                .get("custom_attribute")
+            Objects.requireNonNull(
+                    dynamoDbClient
+                        .getItem(
+                            getRequest ->
+                                getRequest
+                                    .tableName(TABLE_NAME)
+                                    .key(
+                                        Map.of(
+                                            "pk", AttributeValue.builder().s(sold.getPk()).build(),
+                                            "sk", AttributeValue.builder().s(sold.getSk()).build()))
+                                    .consistentRead(true))
+                        .item()
+                        .get("custom_attribute"))
                 .s())
         .isEqualTo("preserve");
     assertThat(skuAfter.getVersion()).isEqualTo(skuBefore.getVersion() + 1);
@@ -628,7 +612,9 @@ class InventoryReadServiceIntegrationTest {
               assertThat(audit.getBeforeStatus()).isEqualTo("reserved");
               assertThat(audit.getAfterStatus()).isEqualTo("sold");
             });
-    assertThat(mutations.getReservation("alice", "reservation-a", "sku", 1).getStatus())
+    assertThat(
+            Objects.requireNonNull(mutations.getReservation("alice", "reservation-a", "sku", 1))
+                .getStatus())
         .isEqualTo("sold");
 
     // arrange
@@ -639,14 +625,15 @@ class InventoryReadServiceIntegrationTest {
     service.sellUnit(ctx, request);
 
     // assert
-    assertThat(reads.getSku("alice", "sku").getVersion()).isEqualTo(skuAfter.getVersion());
+    assertThat(Objects.requireNonNull(reads.getSku("alice", "sku")).getVersion())
+        .isEqualTo(skuAfter.getVersion());
     assertThat(
             auditTable.scan().items().stream().filter(item -> item.getEventType() != null).toList())
         .hasSize(1);
   }
 
   @Test
-  void sellUnitShouldAdoptLegacyReservationAndRejectConflictingStates() throws Exception {
+  void sellUnitShouldRejectConflictingStates() throws Exception {
     // arrange
     var mutations =
         new InventoryMutationRepository(
@@ -656,13 +643,10 @@ class InventoryReadServiceIntegrationTest {
             reservationTable,
             TABLE_NAME,
             () -> Instant.ofEpochSecond(1700000070),
-            () -> "legacy-sell-audit");
+            () -> "sell-audit");
     var reads = new InventoryReadRepository(skuTable, unitTable);
     var service = new SellUnitService(reads, mutations);
     skuTable.putItem(sku("alice", "sku", "Card", "1.00"));
-    var legacyUnit = unit("alice", "sku", 1, "reserved");
-    legacyUnit.setReservationId("legacy-order");
-    unitTable.putItem(legacyUnit);
     reservationTable.putItem(
         InventoryReservationItem.create("alice", "released-order", "sku", 2, "released"));
     reservationTable.putItem(
@@ -673,15 +657,12 @@ class InventoryReadServiceIntegrationTest {
     var reservedForOther = unit("alice", "sku", 4, "reserved");
     reservedForOther.setReservationId("another-reservation");
     unitTable.putItem(reservedForOther);
+    var missingReservation = unit("alice", "sku", 5, "reserved");
+    missingReservation.setReservationId("missing-record");
+    unitTable.putItem(missingReservation);
     var ctx = new RequestContext("alice");
 
-    // act
-    service.sellUnit(ctx, new SellUnitRequest("sku", 1, "legacy-order"));
-
-    // assert
-    assertThat(mutations.getReservation("alice", "legacy-order", "sku", 1).getStatus())
-        .isEqualTo("sold");
-    assertThat(reads.getUnit("alice", "sku", 1).getStatus()).isEqualTo("sold");
+    // act / assert
     assertThatThrownBy(() -> service.sellUnit(ctx, new SellUnitRequest("sku", 2, "released-order")))
         .isInstanceOf(ConflictException.class)
         .hasMessage("reservation has already been released");
@@ -691,9 +672,12 @@ class InventoryReadServiceIntegrationTest {
     assertThatThrownBy(
             () ->
                 service.sellUnit(
-                    new RequestContext("bob"), new SellUnitRequest("sku", 1, "legacy-order")))
+                    new RequestContext("bob"), new SellUnitRequest("sku", 1, "other-order")))
         .isInstanceOf(NotFoundException.class)
         .hasMessage("Not Found");
+    assertThatThrownBy(() -> service.sellUnit(ctx, new SellUnitRequest("sku", 5, "missing-record")))
+        .isInstanceOf(ConflictException.class)
+        .hasMessage("unit is not reserved for this reservation");
     assertThatThrownBy(() -> service.sellUnit(ctx, new SellUnitRequest("sku", 9, "missing")))
         .isInstanceOf(NotFoundException.class)
         .hasMessage("Not Found");
@@ -722,18 +706,25 @@ class InventoryReadServiceIntegrationTest {
     var reserved = unit("alice", "missing-sku", 1, "reserved");
     reserved.setReservationId("reservation");
     unitTable.putItem(reserved);
+    reservationTable.putItem(
+        InventoryReservationItem.create("alice", "reservation", "missing-sku", 1, "reserved"));
     var ctx = new RequestContext("alice");
     var request = new SellUnitRequest("missing-sku", 1, "reservation");
 
     // act / assert
     assertThatThrownBy(() -> service.sellUnit(ctx, request))
         .isInstanceOf(TransactionCanceledException.class);
-    assertThat(reads.getUnit("alice", "missing-sku", 1).getStatus()).isEqualTo("reserved");
-    assertThat(mutations.getReservation("alice", "reservation", "missing-sku", 1)).isNull();
+    assertThat(Objects.requireNonNull(reads.getUnit("alice", "missing-sku", 1)).getStatus())
+        .isEqualTo("reserved");
+    assertThat(
+            Objects.requireNonNull(
+                    mutations.getReservation("alice", "reservation", "missing-sku", 1))
+                .getStatus())
+        .isEqualTo("reserved");
     assertThat(
             auditTable.scan().items().stream().filter(item -> item.getEventType() != null).toList())
         .isEmpty();
-    assertThat(reads.getUnit("alice", "missing-sku", 1).getReservationId())
+    assertThat(Objects.requireNonNull(reads.getUnit("alice", "missing-sku", 1)).getReservationId())
         .isEqualTo("reservation");
   }
 
@@ -825,7 +816,7 @@ class InventoryReadServiceIntegrationTest {
         .isInstanceOf(BadRequestException.class);
     assertThatThrownBy(() -> service.reserveUnit(ctx, new ReserveUnitRequest("a", " ", "s")))
         .isInstanceOf(BadRequestException.class);
-    assertThatThrownBy(() -> service.reserveUnit(ctx, new ReserveUnitRequest("a", "r", null)))
+    assertThatThrownBy(() -> service.reserveUnit(ctx, new ReserveUnitRequest("a", "r", " ")))
         .isInstanceOf(BadRequestException.class);
     assertThatThrownBy(() -> service.reserveUnit(ctx, new ReserveUnitRequest("a", "r", "s")))
         .isInstanceOf(NotFoundException.class);
@@ -861,7 +852,10 @@ class InventoryReadServiceIntegrationTest {
     assertThatThrownBy(() -> mutations.reserveUnit("alice", "a", "r", "sku", 1))
         .isInstanceOf(TransactionCanceledException.class);
     assertThat(mutations.getReserveUnitOperation("alice", "a")).isNull();
-    assertThat(new InventoryReadRepository(skuTable, unitTable).getSku("alice", "sku").getVersion())
+    assertThat(
+            Objects.requireNonNull(
+                    new InventoryReadRepository(skuTable, unitTable).getSku("alice", "sku"))
+                .getVersion())
         .isEqualTo(1);
     assertThat(
             auditTable.scan().items().stream().filter(item -> item.getEventType() != null).toList())
@@ -921,18 +915,18 @@ class InventoryReadServiceIntegrationTest {
             ctx,
             new CreateUnitRequest(
                 request.operationId(),
+                "",
+                "",
+                "",
+                Condition.NM,
+                "",
                 null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
+                "",
+                "",
                 null,
                 null,
                 0,
-                null));
+                List.of()));
     var second =
         service.createUnit(
             ctx,
@@ -955,13 +949,13 @@ class InventoryReadServiceIntegrationTest {
     assertThat(created.location()).isEqualTo("A0-0");
     assertThat(replay).isEqualTo(created);
     assertThat(second.sequenceNumber()).isEqualTo(1);
-    var sku = reads.getSku(ctx.user(), created.skuId());
+    var sku = Objects.requireNonNull(reads.getSku(ctx.user(), created.skuId()));
     assertThat(sku.getName()).isEqualTo("Original");
     assertThat(sku.getSetCode()).isNull();
     assertThat(sku.getSuggestedPrice()).isEqualTo("2.50");
     assertThat(sku.getFetchtcgSetId()).isEqualTo(42);
     assertThat(sku.getVersion()).isEqualTo(3);
-    var unit = reads.getUnit(ctx.user(), created.skuId(), 0);
+    var unit = Objects.requireNonNull(reads.getUnit(ctx.user(), created.skuId(), 0));
     assertThat(unit.getStatus()).isEqualTo("removed");
     assertThat(unit.getPhotos())
         .extracting(InventoryUnitItem.PhotoItem::getPhotoId)
@@ -980,7 +974,19 @@ class InventoryReadServiceIntegrationTest {
             service.createUnit(
                 ctx,
                 new CreateUnitRequest(
-                    "second", null, null, null, null, null, null, null, null, null, null, 0, null)))
+                    "second",
+                    "",
+                    "",
+                    "",
+                    Condition.NM,
+                    "",
+                    null,
+                    "",
+                    "",
+                    null,
+                    null,
+                    0,
+                    List.of())))
         .isEqualTo(second);
     assertThat(reads.getUnit(ctx.user(), second.skuId(), second.sequenceNumber())).isNull();
     assertThat(reads.getUnit(ctx.user(), moved.skuId(), second.sequenceNumber())).isNotNull();
@@ -1051,11 +1057,12 @@ class InventoryReadServiceIntegrationTest {
                 mutations.createUnit(
                     ctx.user(),
                     request.operationId(),
-                    reads.getSku(ctx.user(), created.skuId()),
+                    Objects.requireNonNull(reads.getSku(ctx.user(), created.skuId())),
                     request.photos(),
                     false))
         .isInstanceOf(TransactionCanceledException.class);
-    assertThat(reads.getSku(ctx.user(), created.skuId()).getVersion()).isEqualTo(1);
+    assertThat(Objects.requireNonNull(reads.getSku(ctx.user(), created.skuId())).getVersion())
+        .isEqualTo(1);
   }
 
   @Test
@@ -1122,8 +1129,8 @@ class InventoryReadServiceIntegrationTest {
         dynamoDbClient
             .getItem(request -> request.tableName(TABLE_NAME).key(skuKey).consistentRead(true))
             .item();
-    assertThat(rawSku.get("unrelated_price").s()).isEqualTo("2.90");
-    assertThat(rawSku.get("unrelated_quantity").n()).isEqualTo("1");
+    assertThat(Objects.requireNonNull(rawSku.get("unrelated_price")).s()).isEqualTo("2.90");
+    assertThat(Objects.requireNonNull(rawSku.get("unrelated_quantity")).n()).isEqualTo("1");
 
     // act
     updateSkuService.updateSku(
@@ -1268,11 +1275,11 @@ class InventoryReadServiceIntegrationTest {
         dynamoDbClient.getItem(r -> r.tableName(TABLE_NAME).key(key).consistentRead(true)).item();
 
     // assert
-    assertThat(raw.get("dirty").bool()).isFalse();
-    assertThat(raw.get("gsi1pk").s()).isEqualTo("USER#clear-user#CLEAN");
-    assertThat(raw.get("version").n()).isEqualTo("5");
-    assertThat(raw.get("suggested_price").s()).isEqualTo("2.50");
-    assertThat(raw.get("custom_attribute").s()).isEqualTo("preserve");
+    assertThat(Objects.requireNonNull(raw.get("dirty")).bool()).isFalse();
+    assertThat(Objects.requireNonNull(raw.get("gsi1pk")).s()).isEqualTo("USER#clear-user#CLEAN");
+    assertThat(Objects.requireNonNull(raw.get("version")).n()).isEqualTo("5");
+    assertThat(Objects.requireNonNull(raw.get("suggested_price")).s()).isEqualTo("2.50");
+    assertThat(Objects.requireNonNull(raw.get("custom_attribute")).s()).isEqualTo("preserve");
     assertThat(
             auditTable.getItem(
                 r ->
@@ -1314,11 +1321,11 @@ class InventoryReadServiceIntegrationTest {
         dynamoDbClient.getItem(r -> r.tableName(TABLE_NAME).key(key).consistentRead(true)).item();
 
     // assert
-    assertThat(raw.get("dirty").bool()).isTrue();
-    assertThat(raw.get("gsi1pk").s()).isEqualTo("USER#mark-user#DIRTY");
-    assertThat(raw.get("gsi1sk").s()).isEqualTo("SKU#priced");
-    assertThat(raw.get("version").n()).isEqualTo("4");
-    assertThat(raw.get("suggested_price").s()).isEqualTo("2.50");
+    assertThat(Objects.requireNonNull(raw.get("dirty")).bool()).isTrue();
+    assertThat(Objects.requireNonNull(raw.get("gsi1pk")).s()).isEqualTo("USER#mark-user#DIRTY");
+    assertThat(Objects.requireNonNull(raw.get("gsi1sk")).s()).isEqualTo("SKU#priced");
+    assertThat(Objects.requireNonNull(raw.get("version")).n()).isEqualTo("4");
+    assertThat(Objects.requireNonNull(raw.get("suggested_price")).s()).isEqualTo("2.50");
     assertThat(
             auditTable.getItem(
                 r ->
@@ -1332,44 +1339,29 @@ class InventoryReadServiceIntegrationTest {
   }
 
   @Test
-  void updateSkuShouldTreatMissingVersionAsZeroAndPropagateAlreadyCleanAcknowledgement()
-      throws Exception {
+  void updateSkuShouldRejectMissingStoredVersion() {
     // arrange
-    var versionless = sku("versionless-user", "mtg", "priced", "Priced Card", true, "2.50");
-    versionless.setVersion(null);
-    skuTable.putItem(versionless);
-    var key = rawSkuKey("versionless-user", "priced");
+    var item = sku("alice", "mtg", "priced", "Priced Card", true, "2.50");
+    skuTable.putItem(item);
+    var key = rawSkuKey("alice", "priced");
     dynamoDbClient.updateItem(
         request ->
             request
                 .tableName(TABLE_NAME)
                 .key(key)
-                .updateExpression("SET dirty = :dirty")
-                .expressionAttributeValues(
-                    Map.of(":dirty", AttributeValue.builder().bool(true).build())));
+                .updateExpression("REMOVE #version")
+                .expressionAttributeNames(Map.of("#version", "version")));
 
-    // act
-    updateSkuService.updateSku(
-        new RequestContext("versionless-user"), new UpdateSkuRequest("priced", null, false, 0));
+    // act / assert
     assertThatThrownBy(
             () ->
                 updateSkuService.updateSku(
-                    new RequestContext("versionless-user"),
-                    new UpdateSkuRequest("priced", null, false, 0)))
-        .isInstanceOf(ConditionalCheckFailedException.class);
-    var raw =
-        dynamoDbClient.getItem(r -> r.tableName(TABLE_NAME).key(key).consistentRead(true)).item();
-
-    // assert
-    assertThat(raw.get("dirty").bool()).isFalse();
-    assertThat(raw.get("gsi1pk").s()).isEqualTo("USER#versionless-user#CLEAN");
-    assertThat(raw).doesNotContainKey("version");
-    assertThatThrownBy(
-            () ->
-                updateSkuService.updateSku(
-                    new RequestContext("another-user"),
-                    new UpdateSkuRequest("priced", null, false, 0)))
-        .isInstanceOf(NotFoundException.class);
+                    new RequestContext("alice"),
+                    new UpdateSkuRequest("priced", new BigDecimal("3.00"), null, null)))
+        .isInstanceOf(TransactionCanceledException.class);
+    var stored = dynamoDbClient.getItem(request -> request.tableName(TABLE_NAME).key(key)).item();
+    assertThat(stored).doesNotContainKey("version");
+    assertThat(Objects.requireNonNull(stored.get("suggested_price")).s()).isEqualTo("2.50");
   }
 
   @Test
@@ -1531,10 +1523,6 @@ class InventoryReadServiceIntegrationTest {
     item.setFetchtcgSetId(123);
     item.setVersion(7);
     skuTable.putItem(item);
-    var versionless = sku("alice", "mtg", "versionless", "Versionless Card", false);
-    versionless.setVersion(null);
-    versionless.setSuggestedPrice("0.00");
-    skuTable.putItem(versionless);
 
     // act
     var listed =
@@ -1542,8 +1530,6 @@ class InventoryReadServiceIntegrationTest {
             new RequestContext("alice"), new FindSkusRequest("mtg", null, null, null, null));
     var fetched =
         getSkuService.getSku(new RequestContext("alice"), new GetSkuRequest("alpha")).sku();
-    var oldSku =
-        getSkuService.getSku(new RequestContext("alice"), new GetSkuRequest("versionless")).sku();
 
     // assert
     assertThat(listed.skus().getFirst().price()).isEqualByComparingTo("2.50");
@@ -1551,8 +1537,6 @@ class InventoryReadServiceIntegrationTest {
     assertThat(listed.skus().getFirst().fetchtcgSetId()).isEqualTo(123);
     assertThat(listed.skus().getFirst().version()).isEqualTo(7);
     assertThat(fetched).isEqualTo(listed.skus().getFirst());
-    assertThat(oldSku.version()).isZero();
-    assertThat(oldSku.price()).isEqualByComparingTo(BigDecimal.ZERO);
   }
 
   @Test
@@ -1708,12 +1692,12 @@ class InventoryReadServiceIntegrationTest {
     assertThat(first.sequenceNumber()).isEqualTo(103);
     assertThat(first.location()).isEqualTo("A1-3");
     assertThat(first.currentLocation()).isEqualTo("A1-1");
-    assertThat(first.previousCard().skuId()).isEqualTo("reserved");
-    assertThat(first.nextCard().skuId()).isEqualTo("next");
+    assertThat(Objects.requireNonNull(first.previousCard()).skuId()).isEqualTo("reserved");
+    assertThat(Objects.requireNonNull(first.nextCard()).skuId()).isEqualTo("next");
     var last = response.locations().get(1);
     assertThat(last.sequenceNumber()).isEqualTo(105);
     assertThat(last.currentLocation()).isEqualTo("A1-3");
-    assertThat(last.previousCard().skuId()).isEqualTo("next");
+    assertThat(Objects.requireNonNull(last.previousCard()).skuId()).isEqualTo("next");
     assertThat(last.nextCard()).isNull();
     assertThat(response.locations().get(2)).isEqualTo(first);
     var json = new ObjectMapper().valueToTree(last);
@@ -1767,20 +1751,6 @@ class InventoryReadServiceIntegrationTest {
                     new RequestContext("alice"), new FindUnitLocationsRequest(List.of()))
                 .locations())
         .isEmpty();
-    assertThatThrownBy(
-            () ->
-                service.findUnitLocations(
-                    new RequestContext("alice"), new FindUnitLocationsRequest(null)))
-        .isInstanceOf(BadRequestException.class)
-        .hasMessage("units is required");
-    var nullReference = new ArrayList<UnitReference>();
-    nullReference.add(null);
-    assertThatThrownBy(
-            () ->
-                service.findUnitLocations(
-                    new RequestContext("alice"), new FindUnitLocationsRequest(nullReference)))
-        .isInstanceOf(BadRequestException.class)
-        .hasMessage("units must not contain null");
     var tooManyReferences = new ArrayList<UnitReference>();
     for (var index = 0; index < 101; index++) {
       tooManyReferences.add(new UnitReference("sku", index));
@@ -2029,12 +1999,14 @@ class InventoryReadServiceIntegrationTest {
       String skuId,
       int sequenceNumber,
       String status,
-      List<InventoryUnitItem.PhotoItem> photos) {
+      @Nullable List<InventoryUnitItem.PhotoItem> photos) {
     var item = new InventoryUnitItem();
     item.setPk(InventoryUnitItem.formatPk(user, skuId));
     item.setSk(InventoryUnitItem.UNIT_PREFIX + "%010d".formatted(sequenceNumber));
     item.setSequenceNumber(sequenceNumber);
     item.setStatus(status);
+    item.setGame("mtg");
+    item.setGsi3pk(InventoryUnitItem.formatGsi3pk(user, "mtg"));
     item.setCreatedAt(Instant.ofEpochSecond(1700000000));
     item.setPhotos(photos);
     return item;
@@ -2060,7 +2032,8 @@ class InventoryReadServiceIntegrationTest {
         "sk", AttributeValue.builder().s("SKU").build());
   }
 
-  private static InventorySkuItem sku(String user, String skuId, String name, String price) {
+  private static InventorySkuItem sku(
+      String user, String skuId, String name, @Nullable String price) {
     return sku(user, "mtg", skuId, name, true, price);
   }
 
@@ -2070,7 +2043,7 @@ class InventoryReadServiceIntegrationTest {
   }
 
   private static InventorySkuItem sku(
-      String user, String game, String skuId, String name, boolean dirty, String price) {
+      String user, String game, String skuId, String name, boolean dirty, @Nullable String price) {
     var item = new InventorySkuItem();
     item.setPk(InventorySkuItem.formatPk(user, skuId));
     item.setSk("SKU");

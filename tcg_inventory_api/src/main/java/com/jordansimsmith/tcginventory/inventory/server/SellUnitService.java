@@ -7,7 +7,9 @@ import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.inventory.client.SellUnitRequest;
 import com.jordansimsmith.tcginventory.inventory.client.SellUnitResponse;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class SellUnitService {
   private final InventoryReadRepository readRepository;
   private final InventoryMutationRepository mutationRepository;
@@ -20,13 +22,13 @@ public class SellUnitService {
 
   public SellUnitResponse sellUnit(RequestContext ctx, SellUnitRequest request)
       throws ServiceException {
-    if (request.skuId() == null || request.skuId().isBlank()) {
+    if (request.skuId().isBlank()) {
       throw new BadRequestException("sku_id is required");
     }
     if (request.sequenceNumber() < 0) {
       throw new BadRequestException("sequence_number must be nonnegative");
     }
-    if (request.reservationId() == null || request.reservationId().isBlank()) {
+    if (request.reservationId().isBlank()) {
       throw new BadRequestException("reservation_id is required");
     }
 
@@ -50,6 +52,10 @@ public class SellUnitService {
     }
     if (!"reserved".equals(unit.getStatus())
         || !request.reservationId().equals(unit.getReservationId())) {
+      throw new ConflictException("unit is not reserved for this reservation");
+    }
+
+    if (reservation == null) {
       throw new ConflictException("unit is not reserved for this reservation");
     }
 

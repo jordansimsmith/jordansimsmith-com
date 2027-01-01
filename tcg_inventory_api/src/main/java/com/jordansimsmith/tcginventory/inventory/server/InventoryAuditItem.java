@@ -2,6 +2,8 @@ package com.jordansimsmith.tcginventory.inventory.server;
 
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
@@ -10,24 +12,24 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class InventoryAuditItem {
-  private String pk;
-  private String sk;
-  private String eventType;
-  private String skuId;
-  private Integer sequenceNumber;
-  private String decisionReason;
-  private String beforeStatus;
-  private String afterStatus;
-  private String targetSkuId;
-  private String beforePrice;
-  private String afterPrice;
-  private Instant createdAt;
-  private String reservationId;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String eventType;
+  private @Nullable String skuId;
+  private @Nullable Integer sequenceNumber;
+  private @Nullable String decisionReason;
+  private @Nullable String beforeStatus;
+  private @Nullable String afterStatus;
+  private @Nullable String targetSkuId;
+  private @Nullable String beforePrice;
+  private @Nullable String afterPrice;
+  private @Nullable Instant createdAt;
+  private @Nullable String reservationId;
 
-  @Nullable
   @DynamoDbAttribute("reservation_id")
-  public String getReservationId() {
+  public @Nullable String getReservationId() {
     return reservationId;
   }
 
@@ -38,7 +40,7 @@ public class InventoryAuditItem {
   @DynamoDbPartitionKey
   @DynamoDbAttribute("pk")
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -48,7 +50,7 @@ public class InventoryAuditItem {
   @DynamoDbSortKey
   @DynamoDbAttribute("sk")
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -56,7 +58,7 @@ public class InventoryAuditItem {
   }
 
   @DynamoDbAttribute("event_type")
-  public String getEventType() {
+  public @Nullable String getEventType() {
     return eventType;
   }
 
@@ -66,7 +68,7 @@ public class InventoryAuditItem {
 
   @DynamoDbAttribute("sku_id")
   public String getSkuId() {
-    return skuId;
+    return Objects.requireNonNull(skuId);
   }
 
   public void setSkuId(String skuId) {
@@ -74,7 +76,7 @@ public class InventoryAuditItem {
   }
 
   @DynamoDbAttribute("sequence_number")
-  public Integer getSequenceNumber() {
+  public @Nullable Integer getSequenceNumber() {
     return sequenceNumber;
   }
 
@@ -83,7 +85,7 @@ public class InventoryAuditItem {
   }
 
   @DynamoDbAttribute("decision_reason")
-  public String getDecisionReason() {
+  public @Nullable String getDecisionReason() {
     return decisionReason;
   }
 
@@ -92,7 +94,7 @@ public class InventoryAuditItem {
   }
 
   @DynamoDbAttribute("before_status")
-  public String getBeforeStatus() {
+  public @Nullable String getBeforeStatus() {
     return beforeStatus;
   }
 
@@ -101,7 +103,7 @@ public class InventoryAuditItem {
   }
 
   @DynamoDbAttribute("after_status")
-  public String getAfterStatus() {
+  public @Nullable String getAfterStatus() {
     return afterStatus;
   }
 
@@ -110,7 +112,7 @@ public class InventoryAuditItem {
   }
 
   @DynamoDbAttribute("target_sku_id")
-  public String getTargetSkuId() {
+  public @Nullable String getTargetSkuId() {
     return targetSkuId;
   }
 
@@ -119,7 +121,7 @@ public class InventoryAuditItem {
   }
 
   @DynamoDbAttribute("before_price")
-  public String getBeforePrice() {
+  public @Nullable String getBeforePrice() {
     return beforePrice;
   }
 
@@ -128,7 +130,7 @@ public class InventoryAuditItem {
   }
 
   @DynamoDbAttribute("after_price")
-  public String getAfterPrice() {
+  public @Nullable String getAfterPrice() {
     return afterPrice;
   }
 
@@ -139,7 +141,7 @@ public class InventoryAuditItem {
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   @DynamoDbAttribute("created_at")
   public Instant getCreatedAt() {
-    return createdAt;
+    return Objects.requireNonNull(createdAt);
   }
 
   public void setCreatedAt(Instant createdAt) {

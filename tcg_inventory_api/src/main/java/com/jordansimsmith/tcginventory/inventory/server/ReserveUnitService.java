@@ -8,8 +8,10 @@ import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.inventory.client.ReserveUnitRequest;
 import com.jordansimsmith.tcginventory.inventory.client.ReserveUnitResponse;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
+@NullMarked
 public class ReserveUnitService {
   private final InventoryReadRepository readRepository;
   private final InventoryMutationRepository mutationRepository;
@@ -22,7 +24,7 @@ public class ReserveUnitService {
 
   public ReserveUnitResponse reserveUnit(RequestContext ctx, ReserveUnitRequest request)
       throws ServiceException {
-    if (request.operationId() == null || request.operationId().isBlank()) {
+    if (request.operationId().isBlank()) {
       throw new BadRequestException("operation_id is required");
     }
     var previous = mutationRepository.getReserveUnitOperation(ctx.user(), request.operationId());
@@ -30,10 +32,10 @@ public class ReserveUnitService {
       return new ReserveUnitResponse(previous.getSequenceNumber());
     }
 
-    if (request.reservationId() == null || request.reservationId().isBlank()) {
+    if (request.reservationId().isBlank()) {
       throw new BadRequestException("reservation_id is required");
     }
-    if (request.skuId() == null || request.skuId().isBlank()) {
+    if (request.skuId().isBlank()) {
       throw new BadRequestException("sku_id is required");
     }
     if (readRepository.getSku(ctx.user(), request.skuId()) == null) {
@@ -43,6 +45,9 @@ public class ReserveUnitService {
     Map<String, AttributeValue> continuation = null;
     do {
       var page = readRepository.findUnits(ctx.user(), request.skuId(), 100, continuation);
+      if (page == null) {
+        break;
+      }
       for (var unit : page.items()) {
         if ("in_stock".equals(unit.getStatus())) {
           var allocation =

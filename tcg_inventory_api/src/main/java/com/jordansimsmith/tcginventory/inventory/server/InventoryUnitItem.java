@@ -3,6 +3,8 @@ package com.jordansimsmith.tcginventory.inventory.server;
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
@@ -13,6 +15,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class InventoryUnitItem {
   public static final String PK = "pk";
   public static final String SK = "sk";
@@ -27,21 +30,21 @@ public class InventoryUnitItem {
   public static final String UPDATED_AT = "updated_at";
   public static final String UNIT_PREFIX = "UNIT#";
 
-  private String pk;
-  private String sk;
-  private Integer sequenceNumber;
-  private String status;
-  private String game;
-  private String reservationId;
-  private String gsi3pk;
-  private List<PhotoItem> photos;
-  private Instant createdAt;
-  private Instant updatedAt;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable Integer sequenceNumber;
+  private @Nullable String status;
+  private @Nullable String game;
+  private @Nullable String reservationId;
+  private @Nullable String gsi3pk;
+  private @Nullable List<PhotoItem> photos;
+  private @Nullable Instant createdAt;
+  private @Nullable Instant updatedAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -51,7 +54,7 @@ public class InventoryUnitItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -61,16 +64,16 @@ public class InventoryUnitItem {
   @DynamoDbSecondarySortKey(indexNames = GSI3_NAME)
   @DynamoDbAttribute(SEQUENCE_NUMBER)
   public Integer getSequenceNumber() {
-    return sequenceNumber;
+    return Objects.requireNonNull(sequenceNumber);
   }
 
-  public void setSequenceNumber(@Nullable Integer sequenceNumber) {
+  public void setSequenceNumber(Integer sequenceNumber) {
     this.sequenceNumber = sequenceNumber;
   }
 
   @DynamoDbAttribute(STATUS)
   public String getStatus() {
-    return status;
+    return Objects.requireNonNull(status);
   }
 
   public void setStatus(String status) {
@@ -79,15 +82,15 @@ public class InventoryUnitItem {
 
   @DynamoDbAttribute(GAME)
   public String getGame() {
-    return game;
+    return Objects.requireNonNull(game);
   }
 
-  public void setGame(@Nullable String game) {
+  public void setGame(String game) {
     this.game = game;
   }
 
   @DynamoDbAttribute(RESERVATION_ID)
-  public String getReservationId() {
+  public @Nullable String getReservationId() {
     return reservationId;
   }
 
@@ -98,26 +101,26 @@ public class InventoryUnitItem {
   @DynamoDbSecondaryPartitionKey(indexNames = GSI3_NAME)
   @DynamoDbAttribute(GSI3PK)
   public String getGsi3pk() {
-    return gsi3pk;
+    return Objects.requireNonNull(gsi3pk);
   }
 
-  public void setGsi3pk(@Nullable String gsi3pk) {
+  public void setGsi3pk(String gsi3pk) {
     this.gsi3pk = gsi3pk;
   }
 
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   @DynamoDbAttribute(CREATED_AT)
   public Instant getCreatedAt() {
-    return createdAt;
+    return Objects.requireNonNull(createdAt, "Inventory unit has no created_at");
   }
 
-  public void setCreatedAt(@Nullable Instant createdAt) {
+  public void setCreatedAt(Instant createdAt) {
     this.createdAt = createdAt;
   }
 
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   @DynamoDbAttribute(UPDATED_AT)
-  public Instant getUpdatedAt() {
+  public @Nullable Instant getUpdatedAt() {
     return updatedAt;
   }
 
@@ -126,7 +129,7 @@ public class InventoryUnitItem {
   }
 
   @DynamoDbAttribute(PHOTOS)
-  public List<PhotoItem> getPhotos() {
+  public @Nullable List<PhotoItem> getPhotos() {
     return photos;
   }
 
@@ -168,11 +171,11 @@ public class InventoryUnitItem {
   public static class PhotoItem {
     public static final String PHOTO_ID = "photo_id";
 
-    private String photoId;
+    private @Nullable String photoId;
 
     @DynamoDbAttribute(PHOTO_ID)
     public String getPhotoId() {
-      return photoId;
+      return Objects.requireNonNull(photoId);
     }
 
     public void setPhotoId(String photoId) {

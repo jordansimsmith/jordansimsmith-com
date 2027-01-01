@@ -11,10 +11,11 @@ import com.jordansimsmith.tcginventory.inventory.client.UnitStatus;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
+@NullMarked
 public class FindUnitsService {
   private static final int DEFAULT_LIMIT = 100;
   private static final int MAX_LIMIT = 100;
@@ -28,7 +29,7 @@ public class FindUnitsService {
 
   public FindUnitsResponse findUnits(RequestContext ctx, FindUnitsRequest request)
       throws BadRequestException {
-    if (request.skuId() == null || request.skuId().isBlank()) {
+    if (request.skuId().isBlank()) {
       throw new BadRequestException("sku_id is required");
     }
     var limit = request.limit() == null ? DEFAULT_LIMIT : request.limit();
@@ -56,9 +57,7 @@ public class FindUnitsService {
                             : item.getPhotos().stream()
                                 .map(InventoryUnitItem.PhotoItem::getPhotoId)
                                 .toList(),
-                        Objects.requireNonNull(
-                                item.getCreatedAt(), "Inventory unit has no created_at")
-                            .getEpochSecond(),
+                        item.getCreatedAt().getEpochSecond(),
                         item.getUpdatedAt() == null ? null : item.getUpdatedAt().getEpochSecond(),
                         item.getReservationId()))
             .toList();

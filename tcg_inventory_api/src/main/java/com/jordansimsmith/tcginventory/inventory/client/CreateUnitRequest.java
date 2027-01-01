@@ -3,8 +3,10 @@ package com.jordansimsmith.tcginventory.inventory.client;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public record CreateUnitRequest(
     @JsonProperty("operation_id") String operationId,
     @JsonProperty("game") String game,

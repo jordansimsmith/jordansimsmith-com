@@ -3,7 +3,6 @@ package com.jordansimsmith.tcginventory.pricing.server;
 import com.jordansimsmith.queue.QueueClient;
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
-import com.jordansimsmith.tcginventory.inventory.client.Condition;
 import com.jordansimsmith.tcginventory.inventory.client.FindSkusRequest;
 import com.jordansimsmith.tcginventory.inventory.client.FindUnitsRequest;
 import com.jordansimsmith.tcginventory.inventory.client.GetSkuRequest;
@@ -116,7 +115,7 @@ public class RepricingMessageHandler {
   private void processSku(RequestContext ctx, Sku candidate) throws ServiceException {
     var skuId = candidate.skuId();
     var sku = inventoryService.getSku(ctx, new GetSkuRequest(skuId)).sku();
-    var condition = requireCondition(sku);
+    var condition = sku.condition();
 
     var units = collectUnits(ctx, skuId);
     if (units.stream().noneMatch(unit -> unit.status() == UnitStatus.IN_STOCK)) {
@@ -147,12 +146,5 @@ public class RepricingMessageHandler {
       continuation = response.nextContinuation();
     } while (continuation != null);
     return units;
-  }
-
-  private Condition requireCondition(Sku sku) {
-    if (sku.condition() == null) {
-      throw new IllegalStateException("unsupported condition for SKU " + sku.skuId());
-    }
-    return sku.condition();
   }
 }

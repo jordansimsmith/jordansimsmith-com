@@ -19,8 +19,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class FakeInventoryService implements InventoryService {
   private final Map<CreationKey, ReserveUnitResponse> allocations = new HashMap<>();
   private final Map<ReservationKey, String> reservations = new HashMap<>();
@@ -82,13 +86,13 @@ public class FakeInventoryService implements InventoryService {
   @Override
   public ReleaseUnitResponse releaseUnit(RequestContext ctx, ReleaseUnitRequest request)
       throws ServiceException {
-    if (request.skuId() == null || request.skuId().isBlank()) {
+    if (request.skuId().isBlank()) {
       throw new BadRequestException("sku_id is required");
     }
     if (request.sequenceNumber() < 0) {
       throw new BadRequestException("sequence_number must be nonnegative");
     }
-    if (request.reservationId() == null || request.reservationId().isBlank()) {
+    if (request.reservationId().isBlank()) {
       throw new BadRequestException("reservation_id is required");
     }
 
@@ -110,6 +114,10 @@ public class FakeInventoryService implements InventoryService {
             .orElseThrow(() -> new NotFoundException("Not Found"));
     if (selected.status() != UnitStatus.RESERVED
         || !request.reservationId().equals(selected.reservationId())) {
+      throw new ConflictException("unit is not reserved for this reservation");
+    }
+
+    if (previous == null) {
       throw new ConflictException("unit is not reserved for this reservation");
     }
 
@@ -154,13 +162,13 @@ public class FakeInventoryService implements InventoryService {
   @Override
   public SellUnitResponse sellUnit(RequestContext ctx, SellUnitRequest request)
       throws ServiceException {
-    if (request.skuId() == null || request.skuId().isBlank()) {
+    if (request.skuId().isBlank()) {
       throw new BadRequestException("sku_id is required");
     }
     if (request.sequenceNumber() < 0) {
       throw new BadRequestException("sequence_number must be nonnegative");
     }
-    if (request.reservationId() == null || request.reservationId().isBlank()) {
+    if (request.reservationId().isBlank()) {
       throw new BadRequestException("reservation_id is required");
     }
 
@@ -182,6 +190,10 @@ public class FakeInventoryService implements InventoryService {
             .orElseThrow(() -> new NotFoundException("Not Found"));
     if (selected.status() != UnitStatus.RESERVED
         || !request.reservationId().equals(selected.reservationId())) {
+      throw new ConflictException("unit is not reserved for this reservation");
+    }
+
+    if (previous == null) {
       throw new ConflictException("unit is not reserved for this reservation");
     }
 
@@ -403,17 +415,11 @@ public class FakeInventoryService implements InventoryService {
   @Override
   public FindUnitLocationsResponse findUnitLocations(
       RequestContext ctx, FindUnitLocationsRequest request) throws ServiceException {
-    if (request.units() == null) {
-      throw new BadRequestException("units is required");
-    }
     if (request.units().size() > 100) {
       throw new BadRequestException("units must contain at most 100 entries");
     }
     for (var reference : request.units()) {
-      if (reference == null) {
-        throw new BadRequestException("units must not contain null");
-      }
-      if (reference.skuId() == null || reference.skuId().isBlank()) {
+      if (reference.skuId().isBlank()) {
         throw new BadRequestException("sku_id is required");
       }
       if (reference.sequenceNumber() < 0) {
@@ -459,7 +465,8 @@ public class FakeInventoryService implements InventoryService {
       var reference = request.units().get(index);
       var sku = requestedSkus.get(index);
       var blockNumber = reference.sequenceNumber() / 100;
-      var unitsInBlock = blockUnits.get(new BlockKey(sku.game(), blockNumber));
+      var unitsInBlock =
+          Objects.requireNonNull(blockUnits.get(new BlockKey(sku.game(), blockNumber)));
       var position = findPosition(unitsInBlock, reference.sequenceNumber());
       if (position != null) {
         locations.add(
@@ -508,7 +515,7 @@ public class FakeInventoryService implements InventoryService {
                     candidate.sequenceNumber() == request.sequenceNumber() ? removed : candidate)
             .toList());
     var skuKey = new SkuKey(ctx.user(), request.skuId());
-    var sku = skus.get(skuKey);
+    var sku = Objects.requireNonNull(skus.get(skuKey));
     skus.put(skuKey, withVersion(sku, sku.version() + 1));
     dirtySkus.add(skuKey);
     return new DeleteUnitResponse();
@@ -532,12 +539,13 @@ public class FakeInventoryService implements InventoryService {
     if (unit.status() != UnitStatus.IN_STOCK) {
       throw new ConflictException("unit is not in stock");
     }
-    if (request.condition() == null || sourceSku.condition() == request.condition()) {
+    var condition = request.condition();
+    if (condition == null || sourceSku.condition() == condition) {
       return new UpdateUnitResponse(request.skuId());
     }
     var parts = request.skuId().split("#");
     var destinationSkuId =
-        String.join("#", Arrays.copyOf(parts, parts.length - 1)) + "#" + request.condition();
+        String.join("#", Arrays.copyOf(parts, parts.length - 1)) + "#" + condition;
     var destinationKey = new SkuKey(ctx.user(), destinationSkuId);
     var destinationSku =
         skus.computeIfAbsent(
@@ -552,7 +560,7 @@ public class FakeInventoryService implements InventoryService {
                     sourceSku.setName(),
                     sourceSku.collectorNumber(),
                     sourceSku.finish(),
-                    request.condition(),
+                    condition,
                     sourceSku.price(),
                     sourceSku.fetchtcgCardId(),
                     sourceSku.fetchtcgSetId(),
@@ -585,16 +593,17 @@ public class FakeInventoryService implements InventoryService {
   @Override
   public UpdateSkuResponse updateSku(RequestContext ctx, UpdateSkuRequest request)
       throws ServiceException {
-    if (request.skuId() == null || request.skuId().isBlank()) {
+    if (request.skuId().isBlank()) {
       throw new BadRequestException("sku_id is required");
     }
+    var version = request.version();
     if (request.price() != null && request.dirty() != null) {
       throw new BadRequestException("price and dirty cannot be updated together");
     }
-    if (request.dirty() != null && request.version() == null) {
+    if (request.dirty() != null && version == null) {
       throw new BadRequestException("version is required when updating dirty state");
     }
-    if (request.dirty() == null && request.version() != null) {
+    if (request.dirty() == null && version != null) {
       throw new BadRequestException("version requires a dirty update");
     }
     var key = new SkuKey(ctx.user(), request.skuId());
@@ -603,7 +612,7 @@ public class FakeInventoryService implements InventoryService {
       throw new NotFoundException("Not Found");
     }
     if (request.dirty() != null) {
-      if (request.version() != sku.version()) {
+      if (Objects.requireNonNull(version) != sku.version()) {
         return new UpdateSkuResponse();
       }
       if (request.dirty()) {
@@ -664,6 +673,13 @@ public class FakeInventoryService implements InventoryService {
     this.units.put(
         new Key(user, skuId),
         units.stream().sorted(Comparator.comparingInt(Unit::sequenceNumber)).toList());
+    for (var unit : units) {
+      var reservationId = unit.reservationId();
+      if (unit.status() == UnitStatus.RESERVED && reservationId != null) {
+        reservations.putIfAbsent(
+            new ReservationKey(user, reservationId, skuId, unit.sequenceNumber()), "reserved");
+      }
+    }
   }
 
   public void seedSku(String user, Sku sku, boolean dirty) {
@@ -697,7 +713,7 @@ public class FakeInventoryService implements InventoryService {
         version);
   }
 
-  private Position findPosition(List<UnitWithSku> units, int sequenceNumber) {
+  private @Nullable Position findPosition(List<UnitWithSku> units, int sequenceNumber) {
     var positionIndex = 0;
     while (positionIndex < units.size()
         && units.get(positionIndex).unit().sequenceNumber() < sequenceNumber) {
@@ -713,7 +729,7 @@ public class FakeInventoryService implements InventoryService {
         positionIndex, unitAt(units, positionIndex - 1), unitAt(units, positionIndex + 1));
   }
 
-  private UnitWithSku unitAt(List<UnitWithSku> units, int index) {
+  private @Nullable UnitWithSku unitAt(List<UnitWithSku> units, int index) {
     return index < 0 || index >= units.size() ? null : units.get(index);
   }
 
@@ -730,5 +746,5 @@ public class FakeInventoryService implements InventoryService {
 
   private record UnitWithSku(Unit unit, Sku sku) {}
 
-  private record Position(int offset, UnitWithSku previous, UnitWithSku next) {}
+  private record Position(int offset, @Nullable UnitWithSku previous, @Nullable UnitWithSku next) {}
 }

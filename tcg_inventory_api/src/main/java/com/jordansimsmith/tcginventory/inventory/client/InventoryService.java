@@ -2,7 +2,9 @@ package com.jordansimsmith.tcginventory.inventory.client;
 
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public interface InventoryService {
   ReserveUnitResponse reserveUnit(RequestContext ctx, ReserveUnitRequest request)
       throws ServiceException;

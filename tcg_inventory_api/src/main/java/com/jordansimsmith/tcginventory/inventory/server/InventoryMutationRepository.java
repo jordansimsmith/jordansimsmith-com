@@ -6,6 +6,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
@@ -19,6 +21,7 @@ import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest;
 import software.amazon.awssdk.services.dynamodb.model.Update;
 
+@NullMarked
 public class InventoryMutationRepository {
   private final DynamoDbClient dynamoDbClient;
   private final DynamoDbTable<InventoryCreateUnitOperationItem> createUnitOperationTable;
@@ -84,7 +87,10 @@ public class InventoryMutationRepository {
                             ":one",
                             AttributeValue.builder().n("1").build()))
                     .returnValues(ReturnValue.ALL_NEW));
-    var sequence = Integer.parseInt(allocated.attributes().get("next_sequence_number").n()) - 1;
+    var sequence =
+        Integer.parseInt(
+                Objects.requireNonNull(allocated.attributes().get("next_sequence_number")).n())
+            - 1;
 
     var now = clock.now();
     var unit = new InventoryUnitItem();
@@ -145,7 +151,8 @@ public class InventoryMutationRepository {
                                 .updateExpression(
                                     "SET dirty = :dirty, gsi1pk = :pk, gsi1sk = :sk ADD #version"
                                         + " :one")
-                                .conditionExpression("attribute_exists(pk)")
+                                .conditionExpression(
+                                    "attribute_exists(pk) AND attribute_exists(#version)")
                                 .expressionAttributeNames(Map.of("#version", "version"))
                                 .expressionAttributeValues(
                                     Map.of(
@@ -287,7 +294,8 @@ public class InventoryMutationRepository {
                                     AttributeValue.builder().s("SKU").build()))
                             .updateExpression(
                                 "SET dirty = :dirty, gsi1pk = :pk, gsi1sk = :sk ADD #version :one")
-                            .conditionExpression("attribute_exists(pk)")
+                            .conditionExpression(
+                                "attribute_exists(pk) AND attribute_exists(#version)")
                             .expressionAttributeNames(Map.of("#version", "version"))
                             .expressionAttributeValues(
                                 Map.of(
@@ -321,7 +329,7 @@ public class InventoryMutationRepository {
                             .item(
                                 TableSchema.fromBean(InventoryReservationItem.class)
                                     .itemToMap(reservation, true))
-                            .conditionExpression("attribute_not_exists(pk) OR #status = :reserved")
+                            .conditionExpression("#status = :reserved")
                             .expressionAttributeNames(Map.of("#status", "status"))
                             .expressionAttributeValues(
                                 Map.of(":reserved", AttributeValue.builder().s("reserved").build()))
@@ -397,7 +405,8 @@ public class InventoryMutationRepository {
                                     "sk",
                                     AttributeValue.builder().s("SKU").build()))
                             .updateExpression("ADD #version :one")
-                            .conditionExpression("attribute_exists(pk)")
+                            .conditionExpression(
+                                "attribute_exists(pk) AND attribute_exists(#version)")
                             .expressionAttributeNames(Map.of("#version", "version"))
                             .expressionAttributeValues(
                                 Map.of(":one", AttributeValue.builder().n("1").build()))
@@ -419,7 +428,7 @@ public class InventoryMutationRepository {
                             .item(
                                 TableSchema.fromBean(InventoryReservationItem.class)
                                     .itemToMap(reservation, true))
-                            .conditionExpression("attribute_not_exists(pk) OR #status = :reserved")
+                            .conditionExpression("#status = :reserved")
                             .expressionAttributeNames(Map.of("#status", "status"))
                             .expressionAttributeValues(
                                 Map.of(":reserved", AttributeValue.builder().s("reserved").build()))
@@ -502,7 +511,8 @@ public class InventoryMutationRepository {
                                     AttributeValue.builder().s("SKU").build()))
                             .updateExpression(
                                 "SET dirty = :dirty, gsi1pk = :pk, gsi1sk = :sk ADD #version :one")
-                            .conditionExpression("attribute_exists(pk)")
+                            .conditionExpression(
+                                "attribute_exists(pk) AND attribute_exists(#version)")
                             .expressionAttributeNames(Map.of("#version", "version"))
                             .expressionAttributeValues(
                                 Map.of(
@@ -609,7 +619,8 @@ public class InventoryMutationRepository {
                                     "sk", AttributeValue.builder().s("SKU").build()))
                             .updateExpression(
                                 "SET dirty = :dirty, gsi1pk = :gsi1pk ADD #version :one")
-                            .conditionExpression("attribute_exists(pk)")
+                            .conditionExpression(
+                                "attribute_exists(pk) AND attribute_exists(#version)")
                             .expressionAttributeNames(Map.of("#version", "version"))
                             .expressionAttributeValues(
                                 Map.of(
@@ -654,7 +665,8 @@ public class InventoryMutationRepository {
                             .updateExpression(
                                 "SET suggested_price = :price, dirty = :dirty, "
                                     + "gsi1pk = :gsi1pk, gsi1sk = :gsi1sk ADD #version :one")
-                            .conditionExpression("attribute_exists(pk)")
+                            .conditionExpression(
+                                "attribute_exists(pk) AND attribute_exists(#version)")
                             .expressionAttributeNames(Map.of("#version", "version"))
                             .expressionAttributeValues(
                                 Map.of(
@@ -683,9 +695,7 @@ public class InventoryMutationRepository {
                         "sk", AttributeValue.builder().s("SKU").build()))
                 .updateExpression("SET dirty = :clean, gsi1pk = :gsi1pk")
                 .conditionExpression(
-                    "attribute_exists(pk) AND dirty = :dirty AND "
-                        + "(#version = :version OR (attribute_not_exists(#version) "
-                        + "AND :version = :zero))")
+                    "attribute_exists(pk) AND dirty = :dirty AND #version = :version")
                 .expressionAttributeNames(Map.of("#version", InventorySkuItem.VERSION))
                 .expressionAttributeValues(
                     Map.of(
@@ -695,8 +705,8 @@ public class InventoryMutationRepository {
                             AttributeValue.builder()
                                 .s(InventorySkuItem.formatGsi1pk(user, false))
                                 .build(),
-                        ":version", AttributeValue.builder().n(Integer.toString(version)).build(),
-                        ":zero", AttributeValue.builder().n("0").build())));
+                        ":version",
+                            AttributeValue.builder().n(Integer.toString(version)).build())));
   }
 
   public void markSkuDirty(String user, String skuId, int version) {
@@ -711,10 +721,7 @@ public class InventoryMutationRepository {
                         "sk", AttributeValue.builder().s("SKU").build()))
                 .updateExpression(
                     "SET dirty = :dirty, gsi1pk = :gsi1pk, gsi1sk = :gsi1sk " + "ADD #version :one")
-                .conditionExpression(
-                    "attribute_exists(pk) AND "
-                        + "(#version = :version OR (attribute_not_exists(#version) "
-                        + "AND :version = :zero))")
+                .conditionExpression("attribute_exists(pk) AND #version = :version")
                 .expressionAttributeNames(Map.of("#version", InventorySkuItem.VERSION))
                 .expressionAttributeValues(
                     Map.of(
@@ -728,7 +735,6 @@ public class InventoryMutationRepository {
                                 .s(InventorySkuItem.formatGsi1skPrefix() + skuId)
                                 .build(),
                         ":version", AttributeValue.builder().n(Integer.toString(version)).build(),
-                        ":zero", AttributeValue.builder().n("0").build(),
                         ":one", AttributeValue.builder().n("1").build())));
   }
 
@@ -877,7 +883,8 @@ public class InventoryMutationRepository {
                                     "sk", AttributeValue.builder().s("SKU").build()))
                             .updateExpression(
                                 "SET dirty = :dirty, gsi1pk = :dirtyPk ADD #version :one")
-                            .conditionExpression("attribute_exists(pk)")
+                            .conditionExpression(
+                                "attribute_exists(pk) AND attribute_exists(#version)")
                             .expressionAttributeNames(Map.of("#version", "version"))
                             .expressionAttributeValues(sourceValues)
                             .build())
@@ -891,6 +898,8 @@ public class InventoryMutationRepository {
                                     "pk", AttributeValue.builder().s(destinationPk).build(),
                                     "sk", AttributeValue.builder().s("SKU").build()))
                             .updateExpression(destinationExpression.toString())
+                            .conditionExpression(
+                                "attribute_not_exists(pk) OR attribute_exists(#version)")
                             .expressionAttributeNames(
                                 Map.of(
                                     "#version",

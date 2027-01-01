@@ -1,6 +1,8 @@
 package com.jordansimsmith.tcginventory.inventory.server;
 
 import java.util.Locale;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
@@ -10,6 +12,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSecon
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class InventorySkuItem {
   public static final String PK = "pk";
   public static final String SK = "sk";
@@ -35,31 +38,31 @@ public class InventorySkuItem {
   public static final String GSI2SK = "gsi2sk";
   public static final String GSI1_NAME = "gsi1";
   public static final String GSI2_NAME = "gsi2";
-  private String pk;
-  private String sk;
-  private String game;
-  private String skuId;
-  private String externalId;
-  private String name;
-  private String setCode;
-  private String setName;
-  private String collectorNumber;
-  private String finish;
-  private String condition;
-  private String suggestedPrice;
-  private String fetchtcgCardId;
-  private int fetchtcgSetId;
-  private Integer version;
-  private Boolean dirty;
-  private String gsi1pk;
-  private String gsi1sk;
-  private String gsi2pk;
-  private String gsi2sk;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String game;
+  private @Nullable String skuId;
+  private @Nullable String externalId;
+  private @Nullable String name;
+  private @Nullable String setCode;
+  private @Nullable String setName;
+  private @Nullable String collectorNumber;
+  private @Nullable String finish;
+  private @Nullable String condition;
+  private @Nullable String suggestedPrice;
+  private @Nullable String fetchtcgCardId;
+  private @Nullable Integer fetchtcgSetId;
+  private @Nullable Integer version;
+  private @Nullable Boolean dirty;
+  private @Nullable String gsi1pk;
+  private @Nullable String gsi1sk;
+  private @Nullable String gsi2pk;
+  private @Nullable String gsi2sk;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -69,7 +72,7 @@ public class InventorySkuItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -78,43 +81,42 @@ public class InventorySkuItem {
 
   @DynamoDbAttribute(GAME)
   public String getGame() {
-    return game;
+    return Objects.requireNonNull(game);
   }
 
-  public void setGame(@Nullable String game) {
+  public void setGame(String game) {
     this.game = game;
   }
 
   @DynamoDbAttribute(SKU_ID)
   public String getSkuId() {
-    return skuId;
+    return Objects.requireNonNull(skuId);
   }
 
-  public void setSkuId(@Nullable String skuId) {
+  public void setSkuId(String skuId) {
     this.skuId = skuId;
   }
 
   @DynamoDbAttribute(EXTERNAL_ID)
   public String getExternalId() {
-    return externalId;
+    return Objects.requireNonNull(externalId);
   }
 
-  public void setExternalId(@Nullable String externalId) {
+  public void setExternalId(String externalId) {
     this.externalId = externalId;
   }
 
   @DynamoDbAttribute(NAME)
   public String getName() {
-    return name;
+    return Objects.requireNonNull(name);
   }
 
-  public void setName(@Nullable String name) {
+  public void setName(String name) {
     this.name = name;
   }
 
   @DynamoDbAttribute(SET_CODE)
-  @Nullable
-  public String getSetCode() {
+  public @Nullable String getSetCode() {
     return setCode;
   }
 
@@ -124,42 +126,42 @@ public class InventorySkuItem {
 
   @DynamoDbAttribute(SET_NAME)
   public String getSetName() {
-    return setName;
+    return Objects.requireNonNull(setName);
   }
 
-  public void setSetName(@Nullable String setName) {
+  public void setSetName(String setName) {
     this.setName = setName;
   }
 
   @DynamoDbAttribute(COLLECTOR_NUMBER)
   public String getCollectorNumber() {
-    return collectorNumber;
+    return Objects.requireNonNull(collectorNumber);
   }
 
-  public void setCollectorNumber(@Nullable String collectorNumber) {
+  public void setCollectorNumber(String collectorNumber) {
     this.collectorNumber = collectorNumber;
   }
 
   @DynamoDbAttribute(FINISH)
   public String getFinish() {
-    return finish;
+    return Objects.requireNonNull(finish);
   }
 
-  public void setFinish(@Nullable String finish) {
+  public void setFinish(String finish) {
     this.finish = finish;
   }
 
   @DynamoDbAttribute(CONDITION)
   public String getCondition() {
-    return condition;
+    return Objects.requireNonNull(condition);
   }
 
-  public void setCondition(@Nullable String condition) {
+  public void setCondition(String condition) {
     this.condition = condition;
   }
 
   @DynamoDbAttribute(SUGGESTED_PRICE)
-  public String getSuggestedPrice() {
+  public @Nullable String getSuggestedPrice() {
     return suggestedPrice;
   }
 
@@ -168,7 +170,7 @@ public class InventorySkuItem {
   }
 
   @DynamoDbAttribute(FETCHTCG_CARD_ID)
-  public String getFetchtcgCardId() {
+  public @Nullable String getFetchtcgCardId() {
     return fetchtcgCardId;
   }
 
@@ -177,70 +179,69 @@ public class InventorySkuItem {
   }
 
   @DynamoDbAttribute(FETCHTCG_SET_ID)
-  public int getFetchtcgSetId() {
-    return fetchtcgSetId;
+  public Integer getFetchtcgSetId() {
+    return Objects.requireNonNull(fetchtcgSetId);
   }
 
-  public void setFetchtcgSetId(int fetchtcgSetId) {
+  public void setFetchtcgSetId(Integer fetchtcgSetId) {
     this.fetchtcgSetId = fetchtcgSetId;
   }
 
   @DynamoDbAttribute(VERSION)
   public Integer getVersion() {
-    return version;
+    return Objects.requireNonNull(version);
   }
 
-  public void setVersion(@Nullable Integer version) {
+  public void setVersion(Integer version) {
     this.version = version;
   }
 
-  @Nullable
   @DynamoDbAttribute(DIRTY)
   public Boolean getDirty() {
-    return dirty;
+    return Objects.requireNonNull(dirty);
   }
 
-  public void setDirty(@Nullable Boolean dirty) {
+  public void setDirty(Boolean dirty) {
     this.dirty = dirty;
   }
 
   @DynamoDbSecondaryPartitionKey(indexNames = GSI1_NAME)
   @DynamoDbAttribute(GSI1PK)
   public String getGsi1pk() {
-    return gsi1pk;
+    return Objects.requireNonNull(gsi1pk);
   }
 
-  public void setGsi1pk(@Nullable String gsi1pk) {
+  public void setGsi1pk(String gsi1pk) {
     this.gsi1pk = gsi1pk;
   }
 
   @DynamoDbSecondarySortKey(indexNames = GSI1_NAME)
   @DynamoDbAttribute(GSI1SK)
   public String getGsi1sk() {
-    return gsi1sk;
+    return Objects.requireNonNull(gsi1sk);
   }
 
-  public void setGsi1sk(@Nullable String gsi1sk) {
+  public void setGsi1sk(String gsi1sk) {
     this.gsi1sk = gsi1sk;
   }
 
   @DynamoDbSecondaryPartitionKey(indexNames = GSI2_NAME)
   @DynamoDbAttribute(GSI2PK)
   public String getGsi2pk() {
-    return gsi2pk;
+    return Objects.requireNonNull(gsi2pk);
   }
 
-  public void setGsi2pk(@Nullable String gsi2pk) {
+  public void setGsi2pk(String gsi2pk) {
     this.gsi2pk = gsi2pk;
   }
 
   @DynamoDbSecondarySortKey(indexNames = GSI2_NAME)
   @DynamoDbAttribute(GSI2SK)
   public String getGsi2sk() {
-    return gsi2sk;
+    return Objects.requireNonNull(gsi2sk);
   }
 
-  public void setGsi2sk(@Nullable String gsi2sk) {
+  public void setGsi2sk(String gsi2sk) {
     this.gsi2sk = gsi2sk;
   }
 
@@ -252,7 +253,7 @@ public class InventorySkuItem {
       String finish,
       String condition,
       String name,
-      String setCode,
+      @Nullable String setCode,
       String setName,
       String collectorNumber,
       @Nullable String price,

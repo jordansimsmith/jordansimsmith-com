@@ -12,8 +12,10 @@ import com.jordansimsmith.tcginventory.inventory.client.GetSkuResponse;
 import com.jordansimsmith.tcginventory.inventory.client.Sku;
 import java.math.BigDecimal;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class GetSkuService {
   private final InventoryReadRepository inventoryRepository;
   private final CatalogService catalogService;
@@ -24,7 +26,7 @@ public class GetSkuService {
   }
 
   public GetSkuResponse getSku(RequestContext ctx, GetSkuRequest request) throws ServiceException {
-    if (request.skuId() == null || request.skuId().isBlank()) {
+    if (request.skuId().isBlank()) {
       throw new BadRequestException("sku_id is required");
     }
     var item = inventoryRepository.getSku(ctx.user(), request.skuId());
@@ -55,7 +57,7 @@ public class GetSkuService {
         parsePrice(item.getSuggestedPrice()),
         item.getFetchtcgCardId(),
         item.getFetchtcgSetId(),
-        item.getVersion() == null ? 0 : item.getVersion());
+        item.getVersion());
   }
 
   @Nullable

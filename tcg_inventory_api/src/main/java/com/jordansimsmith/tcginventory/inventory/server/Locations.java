@@ -1,5 +1,8 @@
 package com.jordansimsmith.tcginventory.inventory.server;
 
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
 public class Locations {
   public static String format(int sequenceNumber) {
     var blockNumber = sequenceNumber / 100;

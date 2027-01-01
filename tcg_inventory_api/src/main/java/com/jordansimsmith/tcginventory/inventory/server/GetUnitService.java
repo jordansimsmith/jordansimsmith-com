@@ -9,8 +9,9 @@ import com.jordansimsmith.tcginventory.inventory.client.Unit;
 import com.jordansimsmith.tcginventory.inventory.client.UnitStatus;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class GetUnitService {
   private final InventoryReadRepository inventoryRepository;
 
@@ -20,7 +21,7 @@ public class GetUnitService {
 
   public GetUnitResponse getUnit(RequestContext ctx, GetUnitRequest request)
       throws BadRequestException, NotFoundException {
-    if (request.skuId() == null || request.skuId().isBlank()) {
+    if (request.skuId().isBlank()) {
       throw new BadRequestException("sku_id is required");
     }
     var item = inventoryRepository.getUnit(ctx.user(), request.skuId(), request.sequenceNumber());
@@ -35,8 +36,7 @@ public class GetUnitService {
             item.getPhotos() == null
                 ? List.of()
                 : item.getPhotos().stream().map(InventoryUnitItem.PhotoItem::getPhotoId).toList(),
-            Objects.requireNonNull(item.getCreatedAt(), "Inventory unit has no created_at")
-                .getEpochSecond(),
+            item.getCreatedAt().getEpochSecond(),
             item.getUpdatedAt() == null ? null : item.getUpdatedAt().getEpochSecond(),
             item.getReservationId()));
   }

@@ -13,10 +13,12 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
+@NullMarked
 public class FindSkusService {
   private static final int DEFAULT_LIMIT = 20;
   private static final int MAX_LIMIT = 100;
@@ -75,7 +77,7 @@ public class FindSkusService {
         parsePrice(item.getSuggestedPrice()),
         item.getFetchtcgCardId(),
         item.getFetchtcgSetId(),
-        item.getVersion() == null ? 0 : item.getVersion());
+        item.getVersion());
   }
 
   @Nullable
