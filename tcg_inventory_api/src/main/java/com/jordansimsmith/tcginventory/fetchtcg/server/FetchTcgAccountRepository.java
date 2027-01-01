@@ -1,9 +1,11 @@
 package com.jordansimsmith.tcginventory.fetchtcg.server;
 
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
+@NullMarked
 public class FetchTcgAccountRepository {
   private final DynamoDbTable<FetchTcgAccountItem> accountTable;
 

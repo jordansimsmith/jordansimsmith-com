@@ -5,7 +5,9 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FetchTcgRequestPacer implements Runnable {
   private static final long MINIMUM_INTERVAL_NANOS = TimeUnit.MILLISECONDS.toNanos(500);
   private static final long MAXIMUM_INTERVAL_NANOS = TimeUnit.MILLISECONDS.toNanos(1000);

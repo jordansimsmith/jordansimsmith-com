@@ -13,7 +13,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class HttpFetchTcgTokenExchange {
   private final URI firebaseTokenUri;
   private final HttpClient httpClient;
@@ -61,10 +64,14 @@ public class HttpFetchTcgTokenExchange {
         || tokenResponse.idToken().isBlank()) {
       throw new IllegalStateException("Firebase returned a malformed token response");
     }
+    var expiresInValue = tokenResponse.expiresIn();
+    if (expiresInValue == null) {
+      throw new IllegalStateException("Firebase returned a malformed token response");
+    }
     long expiresIn;
     try {
-      expiresIn = Long.parseLong(tokenResponse.expiresIn());
-    } catch (NumberFormatException | NullPointerException e) {
+      expiresIn = Long.parseLong(expiresInValue);
+    } catch (NumberFormatException e) {
       throw new IllegalStateException("Firebase returned a malformed token response");
     }
     if (expiresIn <= 0) {
@@ -88,7 +95,7 @@ public class HttpFetchTcgTokenExchange {
     }
   }
 
-  private FirebaseTokenResponse readTokenResponse(String responseBody) {
+  private @Nullable FirebaseTokenResponse readTokenResponse(String responseBody) {
     try {
       return objectMapper.readValue(responseBody, FirebaseTokenResponse.class);
     } catch (IOException e) {
@@ -107,9 +114,9 @@ public class HttpFetchTcgTokenExchange {
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record FirebaseTokenResponse(
-      @JsonProperty("id_token") String idToken,
-      @JsonProperty("refresh_token") String refreshToken,
-      @JsonProperty("expires_in") String expiresIn) {
+      @JsonProperty("id_token") @Nullable String idToken,
+      @JsonProperty("refresh_token") @Nullable String refreshToken,
+      @JsonProperty("expires_in") @Nullable String expiresIn) {
     @Override
     public String toString() {
       return "FirebaseTokenResponse[idToken=<redacted>, refreshToken=<redacted>]";

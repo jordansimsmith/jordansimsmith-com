@@ -13,8 +13,10 @@ import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetCardRequest;
 import java.math.BigDecimal;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class GetCardServiceTest {
   private final HttpFetchTcgClient fetchTcgClient = mock(HttpFetchTcgClient.class);
   private final GetCardService service = new GetCardService(fetchTcgClient);
@@ -41,8 +43,7 @@ public class GetCardServiceTest {
 
   @Test
   void getCardShouldRejectBlankIdsBeforeProviderCall() {
-    for (var request :
-        new GetCardRequest[] {null, new GetCardRequest(null), new GetCardRequest(" ")}) {
+    for (var request : new GetCardRequest[] {new GetCardRequest(" ")}) {
       // act
       var thrown = catchThrowable(() -> service.getCard(ctx, request));
 

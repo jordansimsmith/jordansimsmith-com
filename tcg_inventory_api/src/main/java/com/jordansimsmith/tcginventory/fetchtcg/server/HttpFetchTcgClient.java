@@ -20,14 +20,17 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@NullMarked
 public class HttpFetchTcgClient {
   private static final Logger LOGGER = LoggerFactory.getLogger(HttpFetchTcgClient.class);
   private static final String USER_AGENT =
@@ -60,9 +63,9 @@ public class HttpFetchTcgClient {
             .build();
 
     var body = sendRequest(request, "profile lookup", MAX_READ_RETRIES);
-    GetProfileResponse response;
+    ProviderProfileResponse response;
     try {
-      response = objectMapper.readValue(body, GetProfileResponse.class);
+      response = objectMapper.readValue(body, ProviderProfileResponse.class);
     } catch (IOException e) {
       throw new IllegalStateException("FetchTCG returned a malformed profile response");
     }
@@ -71,7 +74,7 @@ public class HttpFetchTcgClient {
       throw new IllegalStateException("FetchTCG profile did not include a username");
     }
 
-    return response;
+    return new GetProfileResponse(response.username());
   }
 
   public GetCardResponse getCard(String cardId) throws ServiceException {
@@ -95,10 +98,13 @@ public class HttpFetchTcgClient {
       throw new IllegalStateException("FetchTCG card response did not match the requested card");
     }
 
+    if (response.name() == null) {
+      throw new IllegalStateException("FetchTCG returned a malformed card response");
+    }
+
     var nzPricing = response.pricingData() != null ? response.pricingData().get("NZ") : null;
     var marketPrice = nzPricing != null ? nzPricing.tcgMarketPrice() : null;
-    return new GetCardResponse(
-        response.id(), response.name(), marketPrice, response.externalReferences());
+    return new GetCardResponse(cardId, response.name(), marketPrice, response.externalReferences());
   }
 
   public CatalogCardsPage findCatalogCards(String gameId, int limit, int pageOffset)
@@ -444,7 +450,28 @@ public class HttpFetchTcgClient {
       throws IOException, ServiceException {
     var request = createCatalogRequest(gameId, limit, pageOffset);
     var body = sendRequest(request, "catalog search", MAX_READ_RETRIES);
-    return objectMapper.readValue(body, ProviderCatalogCardsWrapper.class).searchResults();
+    var wrapper = objectMapper.readValue(body, ProviderCatalogCardsWrapper.class);
+    if (wrapper == null || wrapper.searchResults() == null) {
+      throw new IllegalStateException("FetchTCG catalog search did not include a page");
+    }
+    var page = wrapper.searchResults();
+    if (page.number() == null
+        || page.size() == null
+        || page.totalPages() == null
+        || page.totalElements() == null
+        || page.last() == null
+        || page.content() == null) {
+      throw new IllegalStateException("FetchTCG catalog search returned an invalid page");
+    }
+    var cards = new ArrayList<ProviderCatalogCard>();
+    for (var card : page.content()) {
+      if (card == null) {
+        throw new IllegalStateException("FetchTCG catalog search returned an invalid page");
+      }
+      cards.add(card);
+    }
+    return new CatalogCardsPage(
+        page.number(), page.size(), page.totalPages(), page.totalElements(), page.last(), cards);
   }
 
   private HttpRequest createCatalogRequest(String gameId, int limit, int pageOffset)
@@ -464,10 +491,16 @@ public class HttpFetchTcgClient {
   }
 
   public record GetCardResponse(
-      String id, String name, BigDecimal marketPrice, Map<String, String> externalReferences) {}
+      String id,
+      String name,
+      @Nullable BigDecimal marketPrice,
+      @Nullable Map<String, String> externalReferences) {}
 
   public record ListingsPage(
-      Integer number, Integer size, Boolean last, List<ProviderCardListing> content) {}
+      @Nullable Integer number,
+      @Nullable Integer size,
+      @Nullable Boolean last,
+      @Nullable List<ProviderCardListing> content) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record CatalogCardsPage(
@@ -479,7 +512,10 @@ public class HttpFetchTcgClient {
       @JsonProperty("content") List<ProviderCatalogCard> content) {}
 
   public record OffersPage(
-      Integer number, Integer size, Boolean last, List<ProviderOffer> content) {}
+      @Nullable Integer number,
+      @Nullable Integer size,
+      @Nullable Boolean last,
+      @Nullable List<@Nullable ProviderOffer> content) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record ProviderSellerOffer(
@@ -505,17 +541,18 @@ public class HttpFetchTcgClient {
       @JsonProperty("remainingQuantity") @Nullable Integer remainingQuantity) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  private record ProviderImageUploadResponse(@JsonProperty("imageUrl") String imageUrl) {}
+  private record ProviderImageUploadResponse(@JsonProperty("imageUrl") @Nullable String imageUrl) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record ProviderCardResponse(
-      @JsonProperty("id") String id,
-      @JsonProperty("name") String name,
+      @JsonProperty("id") @Nullable String id,
+      @JsonProperty("name") @Nullable String name,
       @JsonProperty("pricingData") @Nullable Map<String, ProviderPricingData> pricingData,
       @JsonProperty("externalReferences") @Nullable Map<String, String> externalReferences) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  private record ProviderPricingData(@JsonProperty("tcgMarketPrice") BigDecimal tcgMarketPrice) {}
+  private record ProviderPricingData(
+      @JsonProperty("tcgMarketPrice") @Nullable BigDecimal tcgMarketPrice) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record ProviderListingsWrapper(
@@ -548,7 +585,7 @@ public class HttpFetchTcgClient {
       @JsonProperty("deliveryInstructions") @Nullable String deliveryInstructions,
       @JsonProperty("shippingOption") @Nullable ProviderShippingOption shippingOption,
       @JsonProperty("totalOfferPrice") @Nullable BigDecimal totalOfferPrice,
-      @JsonProperty("items") @Nullable List<ProviderOfferItem> items) {}
+      @JsonProperty("items") @Nullable List<@Nullable ProviderOfferItem> items) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record ProviderShippingOption(@JsonProperty("title") @Nullable String title) {}
@@ -570,23 +607,34 @@ public class HttpFetchTcgClient {
       @JsonProperty("number") @Nullable Integer number,
       @JsonProperty("size") @Nullable Integer size,
       @JsonProperty("last") @Nullable Boolean last,
-      @JsonProperty("content") @Nullable List<ProviderOffer> content) {}
+      @JsonProperty("content") @Nullable List<@Nullable ProviderOffer> content) {}
+
+  public record GetProfileResponse(String username) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record GetProfileResponse(@JsonProperty("username") String username) {}
+  private record ProviderProfileResponse(@JsonProperty("username") @Nullable String username) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record ProviderCatalogCardsWrapper(
-      @JsonProperty("searchResults") CatalogCardsPage searchResults) {}
+      @JsonProperty("searchResults") @Nullable ProviderCatalogCardsPage searchResults) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  private record ProviderCatalogCardsPage(
+      @JsonProperty("number") @Nullable Integer number,
+      @JsonProperty("size") @Nullable Integer size,
+      @JsonProperty("totalPages") @Nullable Integer totalPages,
+      @JsonProperty("totalElements") @Nullable Integer totalElements,
+      @JsonProperty("last") @Nullable Boolean last,
+      @JsonProperty("content") @Nullable List<@Nullable ProviderCatalogCard> content) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record ProviderCatalogCard(
-      @JsonProperty("id") String id,
-      @JsonProperty("name") String name,
-      @JsonProperty("game") ProviderCatalogGame game,
-      @JsonProperty("set") ProviderCatalogSet set,
-      @JsonProperty("cardCode") String cardCode,
-      @JsonProperty("printFinish") ProviderCatalogFinish printFinish,
+      @JsonProperty("id") @Nullable String id,
+      @JsonProperty("name") @Nullable String name,
+      @JsonProperty("game") @Nullable ProviderCatalogGame game,
+      @JsonProperty("set") @Nullable ProviderCatalogSet set,
+      @JsonProperty("cardCode") @Nullable String cardCode,
+      @JsonProperty("printFinish") @Nullable ProviderCatalogFinish printFinish,
       @JsonProperty("printVersion") @Nullable ProviderCatalogPrintVersion printVersion,
       @JsonProperty("frontImageSmallUrl") @Nullable String frontImageSmallUrl,
       @JsonProperty("frontImageLargeUrl") @Nullable String frontImageLargeUrl,
@@ -596,18 +644,18 @@ public class HttpFetchTcgClient {
       @JsonProperty("cardGroupId") @Nullable Integer cardGroupId) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record ProviderCatalogGame(@JsonProperty("id") String id) {}
+  public record ProviderCatalogGame(@JsonProperty("id") @Nullable String id) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record ProviderCatalogSet(
-      @JsonProperty("id") String id,
+      @JsonProperty("id") @Nullable String id,
       @JsonProperty("setCode") @Nullable String setCode,
-      @JsonProperty("displayName") String displayName) {}
+      @JsonProperty("displayName") @Nullable String displayName) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record ProviderCatalogFinish(@JsonProperty("name") String name) {}
+  public record ProviderCatalogFinish(@JsonProperty("name") @Nullable String name) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record ProviderCatalogPrintVersion(
-      @JsonProperty("code") String code, @JsonProperty("name") @Nullable String name) {}
+      @JsonProperty("code") @Nullable String code, @JsonProperty("name") @Nullable String name) {}
 }

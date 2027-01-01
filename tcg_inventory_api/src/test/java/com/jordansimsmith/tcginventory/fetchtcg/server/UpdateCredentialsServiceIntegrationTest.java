@@ -27,8 +27,11 @@ import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -45,6 +48,7 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
 @Testcontainers
+@NullMarked
 public class UpdateCredentialsServiceIntegrationTest {
   private static final String TABLE_NAME = "tcg_inventory";
   private static final String CANDIDATE_TOKEN = "candidate +/?&=";
@@ -71,8 +75,8 @@ public class UpdateCredentialsServiceIntegrationTest {
   private FakeSecrets secrets;
   private FakeClock clock;
   private FetchTcgAccountRepository accountRepository;
-  private String firebaseRequestBody;
-  private String profileAuthorization;
+  private @Nullable String firebaseRequestBody;
+  private @Nullable String profileAuthorization;
 
   @BeforeAll
   static void setUpBeforeClass() {
@@ -160,7 +164,7 @@ public class UpdateCredentialsServiceIntegrationTest {
     assertThat(profileAuthorization).isEqualTo("Bearer bearer");
     assertThat(firebaseRequestCount.get()).isEqualTo(1);
     assertThat(profileRequestCount.get()).isEqualTo(1);
-    var savedAccount = accountRepository.get("alice");
+    var savedAccount = Objects.requireNonNull(accountRepository.get("alice"));
     assertThat(savedAccount.getSellerUsername()).isEqualTo("Verified Seller");
     assertThat(savedAccount.getCredentialsUpdatedAt())
         .isEqualTo(Instant.ofEpochSecond(1_700_000_000));
@@ -210,8 +214,10 @@ public class UpdateCredentialsServiceIntegrationTest {
         new RequestContext("alice"), new UpdateCredentialsRequest(CANDIDATE_TOKEN));
 
     // assert
-    assertThat(accountRepository.get("alice").getSellerUsername()).isEqualTo("Verified Seller");
-    assertThat(accountRepository.get("bob").getSellerUsername()).isEqualTo("Bob Seller");
+    assertThat(Objects.requireNonNull(accountRepository.get("alice")).getSellerUsername())
+        .isEqualTo("Verified Seller");
+    assertThat(Objects.requireNonNull(accountRepository.get("bob")).getSellerUsername())
+        .isEqualTo("Bob Seller");
     assertThat(objectMapper.readTree(secrets.get("tcg_inventory")).path("bob").asText())
         .isEqualTo("bob-token");
     var settings =
@@ -227,7 +233,8 @@ public class UpdateCredentialsServiceIntegrationTest {
                                 FetchTcgAccountItem.SK,
                                 AttributeValue.fromS("SETTINGS"))))
             .item();
-    assertThat(settings.get("track_orders_after").n()).isEqualTo("1600000000");
+    assertThat(Objects.requireNonNull(settings.get("track_orders_after")).n())
+        .isEqualTo("1600000000");
   }
 
   @Test
@@ -263,7 +270,8 @@ public class UpdateCredentialsServiceIntegrationTest {
                     new RequestContext("alice"), new UpdateCredentialsRequest(CANDIDATE_TOKEN)))
         .isInstanceOf(BadRequestException.class)
         .hasMessage("The refresh token was rejected. Check it and try again.");
-    assertThat(accountRepository.get("alice").getSellerUsername()).isEqualTo("Existing Seller");
+    assertThat(Objects.requireNonNull(accountRepository.get("alice")).getSellerUsername())
+        .isEqualTo("Existing Seller");
     assertThat(objectMapper.readTree(secrets.get("tcg_inventory")).path("alice").asText())
         .isEqualTo("old-alice-token");
     assertThat(profileRequestCount.get()).isZero();
@@ -285,7 +293,8 @@ public class UpdateCredentialsServiceIntegrationTest {
                     new RequestContext("alice"), new UpdateCredentialsRequest(CANDIDATE_TOKEN)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("FetchTCG profile did not include a username");
-    assertThat(accountRepository.get("alice").getSellerUsername()).isEqualTo("Existing Seller");
+    assertThat(Objects.requireNonNull(accountRepository.get("alice")).getSellerUsername())
+        .isEqualTo("Existing Seller");
     assertThat(objectMapper.readTree(secrets.get("tcg_inventory")).path("alice").asText())
         .isEqualTo("old-alice-token");
   }
@@ -306,7 +315,8 @@ public class UpdateCredentialsServiceIntegrationTest {
                     new RequestContext("alice"), new UpdateCredentialsRequest(CANDIDATE_TOKEN)))
         .isInstanceOf(BadRequestException.class)
         .hasMessage("The refresh token was rejected. Check it and try again.");
-    assertThat(accountRepository.get("alice").getSellerUsername()).isEqualTo("Existing Seller");
+    assertThat(Objects.requireNonNull(accountRepository.get("alice")).getSellerUsername())
+        .isEqualTo("Existing Seller");
     assertThat(objectMapper.readTree(secrets.get("tcg_inventory")).path("alice").asText())
         .isEqualTo("old-alice-token");
   }
@@ -391,7 +401,8 @@ public class UpdateCredentialsServiceIntegrationTest {
     // assert
     assertThat(objectMapper.readTree(secrets.get("tcg_inventory")).path("alice").asText())
         .isEqualTo("rotated-token");
-    assertThat(accountRepository.get("alice").getSellerUsername()).isEqualTo("Existing Seller");
+    assertThat(Objects.requireNonNull(accountRepository.get("alice")).getSellerUsername())
+        .isEqualTo("Existing Seller");
 
     // act
     clock.setTime(Instant.ofEpochSecond(1_700_000_010));
@@ -402,7 +413,7 @@ public class UpdateCredentialsServiceIntegrationTest {
 
     // assert
     assertThat(response.sellerUsername()).isEqualTo("Verified Seller");
-    assertThat(accountRepository.get("alice").getCredentialsUpdatedAt())
+    assertThat(Objects.requireNonNull(accountRepository.get("alice")).getCredentialsUpdatedAt())
         .isEqualTo(Instant.ofEpochSecond(1_700_000_010));
   }
 

@@ -1,5 +1,8 @@
 package com.jordansimsmith.tcginventory.fetchtcg.server;
 
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
 public class FetchTcgAuthenticationException extends RuntimeException {
   private final int statusCode;
 

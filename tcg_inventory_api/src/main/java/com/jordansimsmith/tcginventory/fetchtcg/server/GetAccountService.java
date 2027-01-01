@@ -5,7 +5,9 @@ import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetAccountRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetAccountResponse;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class GetAccountService {
   private final FetchTcgAccountRepository accountRepository;
 

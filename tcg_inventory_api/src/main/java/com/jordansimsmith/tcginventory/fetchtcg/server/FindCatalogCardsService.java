@@ -7,8 +7,11 @@ import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCatalogCardsResponse;
 import com.jordansimsmith.tcginventory.fetchtcg.server.HttpFetchTcgClient.ProviderCatalogCard;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class FindCatalogCardsService {
   private record CatalogGame(String fetchTcgGameId, Map<String, String> finishIds) {}
 
@@ -77,16 +80,21 @@ public class FindCatalogCardsService {
   }
 
   private CatalogCard toCatalogCard(CatalogGame game, ProviderCatalogCard card) {
-    var set = card.set();
+    var set = Objects.requireNonNull(card.set());
     var version = card.printVersion();
     return new CatalogCard(
-        card.id(),
-        card.name(),
-        card.game().id(),
-        new CatalogCard.CatalogSet(set.id(), set.setCode(), set.displayName()),
-        card.cardCode(),
+        Objects.requireNonNull(card.id()),
+        Objects.requireNonNull(card.name()),
+        Objects.requireNonNull(Objects.requireNonNull(card.game()).id()),
+        new CatalogCard.CatalogSet(
+            Objects.requireNonNull(set.id()),
+            set.setCode(),
+            Objects.requireNonNull(set.displayName())),
+        Objects.requireNonNull(card.cardCode()),
         normalizeFinish(game, card),
-        version == null ? null : new CatalogCard.PrintVersion(version.code(), version.name()),
+        version == null
+            ? null
+            : new CatalogCard.PrintVersion(Objects.requireNonNull(version.code()), version.name()),
         normalizeImageUrl(card.frontImageSmallUrl()),
         normalizeImageUrl(card.frontImageLargeUrl()),
         normalizeImageUrl(card.backImageSmallUrl()),
@@ -96,7 +104,7 @@ public class FindCatalogCardsService {
   }
 
   private String normalizeFinish(CatalogGame game, ProviderCatalogCard card) {
-    var sourceFinish = card.printFinish().name();
+    var sourceFinish = Objects.requireNonNull(Objects.requireNonNull(card.printFinish()).name());
     var finishId = game.finishIds().get(sourceFinish);
     if (finishId == null) {
       throw new IllegalArgumentException(

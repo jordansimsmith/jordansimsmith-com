@@ -5,7 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.jordansimsmith.secrets.Secrets;
 import java.io.IOException;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public class FetchTcgCredentialStore {
   private static final String SECRET_NAME = "tcg_inventory";
 
@@ -17,7 +20,7 @@ public class FetchTcgCredentialStore {
     this.objectMapper = objectMapper;
   }
 
-  public String getRefreshToken(String user) {
+  public @Nullable String getRefreshToken(String user) {
     var secretNode = readSecret();
     var tokenNode = secretNode.get(user);
     if (tokenNode == null) {

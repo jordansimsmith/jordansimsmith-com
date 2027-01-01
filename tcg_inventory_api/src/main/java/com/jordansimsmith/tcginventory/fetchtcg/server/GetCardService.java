@@ -6,7 +6,9 @@ import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetCardRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetCardResponse;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class GetCardService {
   private final HttpFetchTcgClient fetchTcgClient;
 
@@ -16,7 +18,7 @@ public class GetCardService {
 
   public GetCardResponse getCard(RequestContext ctx, GetCardRequest request)
       throws ServiceException {
-    if (request == null || request.cardId() == null || request.cardId().isBlank()) {
+    if (request.cardId().isBlank()) {
       throw new BadRequestException("card_id is required");
     }
 

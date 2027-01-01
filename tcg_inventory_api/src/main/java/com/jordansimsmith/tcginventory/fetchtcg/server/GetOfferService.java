@@ -5,7 +5,9 @@ import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetOfferRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetOfferResponse;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class GetOfferService {
   private static final String RECONNECT_MESSAGE =
       "Save or re-save your FetchTCG refresh token in settings to verify your seller account.";

@@ -13,8 +13,10 @@ import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardListingsRequest;
 import java.math.BigDecimal;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class FindCardListingsServiceTest {
   private final HttpFetchTcgClient fetchTcgClient = mock(HttpFetchTcgClient.class);
   private final FindCardListingsService service = new FindCardListingsService(fetchTcgClient);

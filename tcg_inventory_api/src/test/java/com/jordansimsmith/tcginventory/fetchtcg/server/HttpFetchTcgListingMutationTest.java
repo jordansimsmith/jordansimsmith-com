@@ -29,9 +29,11 @@ import java.util.Optional;
 import java.util.concurrent.Flow;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.net.ssl.SSLSession;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+@NullMarked
 public class HttpFetchTcgListingMutationTest {
   @Test
   void updateListingShouldSendProviderPayloadAndReturnListingState()

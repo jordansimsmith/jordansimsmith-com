@@ -14,8 +14,10 @@ import com.jordansimsmith.tcginventory.fetchtcg.server.HttpFetchTcgClient.Provid
 import com.jordansimsmith.tcginventory.fetchtcg.server.HttpFetchTcgClient.ProviderCatalogSet;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class FindCatalogCardsServiceTest {
   @Test
   void findCatalogCardsShouldAllowMissingPrintVersionFromProvider() throws ServiceException {

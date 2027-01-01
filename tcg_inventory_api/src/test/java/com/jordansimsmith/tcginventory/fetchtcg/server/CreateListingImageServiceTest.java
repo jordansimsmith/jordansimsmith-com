@@ -31,12 +31,15 @@ import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.net.ssl.SSLSession;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+@NullMarked
 public class CreateListingImageServiceTest {
   private static final RequestContext CTX = new RequestContext("alice");
   private static final String RECONNECT_MESSAGE =
@@ -51,9 +54,6 @@ public class CreateListingImageServiceTest {
     var oversizedBytes = new byte[4 * 1024 * 1024 + 1];
 
     // act / assert
-    assertThatThrownBy(() -> service.createListingImage(CTX, null))
-        .isInstanceOf(BadRequestException.class)
-        .hasMessage("image_bytes is required");
     assertThatThrownBy(
             () ->
                 service.createListingImage(
@@ -221,7 +221,7 @@ public class CreateListingImageServiceTest {
     assertThat(requests.get(0).headers().firstValue("Authorization")).isEmpty();
     assertThat(requests.get(1).headers().firstValue("Authorization")).hasValue("Bearer bearer-one");
     assertThat(requests.get(2).headers().firstValue("Authorization")).hasValue("Bearer bearer-one");
-    assertThat(requests.stream().map(request -> request.uri().getPath()))
+    assertThat(requests.stream().map(request -> Objects.requireNonNull(request.uri().getPath())))
         .doesNotContain("/v1/private/profile");
   }
 

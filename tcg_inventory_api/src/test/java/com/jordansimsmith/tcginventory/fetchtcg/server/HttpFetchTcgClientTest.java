@@ -19,10 +19,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+@NullMarked
 public class HttpFetchTcgClientTest {
   private final HttpClient httpClient = mock(HttpClient.class);
   private final AtomicInteger pacerCalls = new AtomicInteger();
@@ -222,6 +224,28 @@ public class HttpFetchTcgClientTest {
           .hasMessageNotContaining("private-response")
           .hasMessageNotContaining("bearer-secret");
       assertThat(thrown.getCause()).isNull();
+    }
+  }
+
+  @Test
+  void findCatalogCardsShouldRejectMissingPageFields() throws IOException, InterruptedException {
+    for (var body :
+        new String[] {
+          "null",
+          "{}",
+          "{\"searchResults\":{\"content\":[],\"size\":100,\"totalPages\":1,\"totalElements\":0,\"last\":true}}",
+          "{\"searchResults\":{\"number\":0,\"size\":100,\"totalPages\":1,\"totalElements\":1,\"last\":true,\"content\":[null]}}"
+        }) {
+      // arrange
+      var response = createResponse(200, body);
+      when(httpClient.send(any(HttpRequest.class), eq(HttpResponse.BodyHandlers.ofString())))
+          .thenReturn(response);
+
+      // act
+      var thrown = catchThrowable(() -> client.findCatalogCards("poke", 100, 0));
+
+      // assert
+      assertThat(thrown).isInstanceOf(IllegalStateException.class);
     }
   }
 

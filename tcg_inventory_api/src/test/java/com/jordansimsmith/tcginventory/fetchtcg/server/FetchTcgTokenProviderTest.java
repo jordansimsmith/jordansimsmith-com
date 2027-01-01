@@ -23,8 +23,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class FetchTcgTokenProviderTest {
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final FakeClock clock = new FakeClock();

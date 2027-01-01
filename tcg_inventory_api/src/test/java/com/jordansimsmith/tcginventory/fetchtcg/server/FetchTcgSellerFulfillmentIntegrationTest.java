@@ -25,11 +25,14 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class FetchTcgSellerFulfillmentIntegrationTest {
   private record Reply(int status, String body) {}
 
@@ -63,7 +66,7 @@ public class FetchTcgSellerFulfillmentIntegrationTest {
           requests.add(
               new SellerRequest(
                   exchange.getRequestMethod(),
-                  exchange.getRequestURI().getPath(),
+                  Objects.requireNonNull(exchange.getRequestURI().getPath()),
                   exchange.getRequestHeaders().getFirst("Authorization"),
                   objectMapper.readTree(exchange.getRequestBody())));
           respond(exchange, replies.remove());

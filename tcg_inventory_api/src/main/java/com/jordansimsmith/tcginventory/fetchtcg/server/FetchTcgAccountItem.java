@@ -2,6 +2,9 @@ package com.jordansimsmith.tcginventory.fetchtcg.server;
 
 import com.jordansimsmith.dynamodb.EpochSecondConverter;
 import java.time.Instant;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbConvertedBy;
@@ -9,6 +12,7 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbParti
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 @DynamoDbBean
+@NullMarked
 public class FetchTcgAccountItem {
   public static final String DELIMITER = "#";
   public static final String USER_PREFIX = "USER" + DELIMITER;
@@ -19,16 +23,16 @@ public class FetchTcgAccountItem {
   public static final String CREDENTIALS_UPDATED_AT = "credentials_updated_at";
   public static final String ACCOUNT_SORT_KEY = "FETCHTCG_ACCOUNT";
 
-  private String pk;
-  private String sk;
-  private String user;
-  private String sellerUsername;
-  private Instant credentialsUpdatedAt;
+  private @Nullable String pk;
+  private @Nullable String sk;
+  private @Nullable String user;
+  private @Nullable String sellerUsername;
+  private @Nullable Instant credentialsUpdatedAt;
 
   @DynamoDbPartitionKey
   @DynamoDbAttribute(PK)
   public String getPk() {
-    return pk;
+    return Objects.requireNonNull(pk);
   }
 
   public void setPk(String pk) {
@@ -38,7 +42,7 @@ public class FetchTcgAccountItem {
   @DynamoDbSortKey
   @DynamoDbAttribute(SK)
   public String getSk() {
-    return sk;
+    return Objects.requireNonNull(sk);
   }
 
   public void setSk(String sk) {
@@ -47,7 +51,7 @@ public class FetchTcgAccountItem {
 
   @DynamoDbAttribute(USER)
   public String getUser() {
-    return user;
+    return Objects.requireNonNull(user);
   }
 
   public void setUser(String user) {
@@ -55,7 +59,7 @@ public class FetchTcgAccountItem {
   }
 
   @DynamoDbAttribute(SELLER_USERNAME)
-  public String getSellerUsername() {
+  public @Nullable String getSellerUsername() {
     return sellerUsername;
   }
 
@@ -65,7 +69,7 @@ public class FetchTcgAccountItem {
 
   @DynamoDbConvertedBy(EpochSecondConverter.class)
   @DynamoDbAttribute(CREDENTIALS_UPDATED_AT)
-  public Instant getCredentialsUpdatedAt() {
+  public @Nullable Instant getCredentialsUpdatedAt() {
     return credentialsUpdatedAt;
   }
 

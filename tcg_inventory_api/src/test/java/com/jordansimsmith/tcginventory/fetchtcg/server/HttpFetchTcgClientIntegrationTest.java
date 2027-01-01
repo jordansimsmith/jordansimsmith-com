@@ -17,11 +17,15 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class HttpFetchTcgClientIntegrationTest {
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final List<Integer> requestedPages = new ArrayList<>();
@@ -33,7 +37,7 @@ public class HttpFetchTcgClientIntegrationTest {
   private int status = 200;
   private int failures;
   private int totalProducts = 201;
-  private String retryAfter;
+  private @Nullable String retryAfter;
   private String printVersionCode = "MBP";
   private String printFinish = "foil";
   private String expectedProviderGameId = "pkcn";
@@ -107,7 +111,7 @@ public class HttpFetchTcgClientIntegrationTest {
     assertThat(card.set().id()).isEqualTo("5548");
     assertThat(card.set().code()).isNull();
     assertThat(card.collectorNumber()).isEqualTo("001/151");
-    assertThat(card.printVersion().code()).isEqualTo("MBP");
+    assertThat(Objects.requireNonNull(card.printVersion()).code()).isEqualTo("MBP");
     assertThat(card.externalReferences()).containsEntry("tcgId", "511042");
     assertThat(card.cardGroupId()).isEqualTo(255647);
     assertThat(last.cards()).hasSize(1);
@@ -161,8 +165,8 @@ public class HttpFetchTcgClientIntegrationTest {
 
     // assert
     assertThat(card.name()).isEqualTo("Bulbasaur");
-    assertThat(card.printFinish().name()).isEqualTo("foil");
-    assertThat(card.printVersion().code()).isEqualTo("MBP");
+    assertThat(Objects.requireNonNull(card.printFinish()).name()).isEqualTo("foil");
+    assertThat(Objects.requireNonNull(card.printVersion()).code()).isEqualTo("MBP");
     assertThat(card.backImageLargeUrl())
         .isEqualTo("https://storage.googleapis.com/fetch-cards/missing.png");
     assertThat(page.totalElements()).isEqualTo(201);
@@ -237,7 +241,7 @@ public class HttpFetchTcgClientIntegrationTest {
         .allSatisfy(
             card -> {
               assertThat(card.externalReferences()).isEmpty();
-              assertThat(card.printVersion().code()).isEqualTo("MBP");
+              assertThat(Objects.requireNonNull(card.printVersion()).code()).isEqualTo("MBP");
               assertThat(card.printVersion().name()).isNull();
             });
   }

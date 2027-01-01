@@ -8,7 +8,9 @@ import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.service.ServiceUnavailableException;
 import com.jordansimsmith.tcginventory.fetchtcg.client.CreateListingImageRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.CreateListingImageResponse;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class CreateListingImageService {
   private static final int MAX_IMAGE_BYTES = 4 * 1024 * 1024;
   private static final String RECONNECT_MESSAGE =
@@ -25,13 +27,13 @@ public class CreateListingImageService {
 
   public CreateListingImageResponse createListingImage(
       RequestContext ctx, CreateListingImageRequest request) throws ServiceException {
-    if (request == null || request.imageBytes() == null || request.imageBytes().length == 0) {
+    if (request.imageBytes().length == 0) {
       throw new BadRequestException("image_bytes is required");
     }
     if (request.imageBytes().length > MAX_IMAGE_BYTES) {
       throw new BadRequestException("image_bytes must not exceed 4 MiB");
     }
-    if (request.filename() == null || request.filename().isBlank()) {
+    if (request.filename().isBlank()) {
       throw new BadRequestException("filename is required");
     }
     if (request.filename().contains("\r")

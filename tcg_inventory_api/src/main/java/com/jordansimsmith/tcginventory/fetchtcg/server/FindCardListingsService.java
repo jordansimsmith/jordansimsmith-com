@@ -6,7 +6,10 @@ import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.fetchtcg.client.CardListing;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardListingsRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.FindCardListingsResponse;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FindCardListingsService {
   private static final int DEFAULT_LIMIT = 100;
   private static final int MAX_LIMIT = 100;
@@ -19,7 +22,7 @@ public class FindCardListingsService {
 
   public FindCardListingsResponse findCardListings(
       RequestContext ctx, FindCardListingsRequest request) throws ServiceException {
-    if (request == null || request.cardId() == null || request.cardId().isBlank()) {
+    if (request.cardId().isBlank()) {
       throw new BadRequestException("card_id is required");
     }
 
@@ -52,10 +55,10 @@ public class FindCardListingsService {
             .map(
                 listing ->
                     new CardListing(
-                        listing.id(),
-                        listing.condition(),
-                        listing.listedPriceInRequestedCurrency(),
-                        listing.sellerProfileName(),
+                        Objects.requireNonNull(listing.id()),
+                        Objects.requireNonNull(listing.condition()),
+                        Objects.requireNonNull(listing.listedPriceInRequestedCurrency()),
+                        Objects.requireNonNull(listing.sellerProfileName()),
                         listing.details()))
             .toList();
     if (!page.last() && pageOffset == Integer.MAX_VALUE) {

@@ -18,11 +18,14 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+@NullMarked
 public class HttpFetchTcgPricingLookupTest {
   private final HttpClient httpClient = mock(HttpClient.class);
   private final AtomicInteger pacerCalls = new AtomicInteger();
@@ -92,6 +95,7 @@ public class HttpFetchTcgPricingLookupTest {
         new String[] {
           "{\"id\":\"other\",\"name\":\"Card\"}",
           "provider-body-with-private-data",
+          "{\"id\":\"card\"}",
           "{\"id\":\"card\",\"pricingData\":{\"NZ\":{\"tcgMarketPrice\":\"bad\"}}}"
         }) {
       // arrange
@@ -132,9 +136,9 @@ public class HttpFetchTcgPricingLookupTest {
     assertThat(result.size()).isEqualTo(2);
     assertThat(result.last()).isTrue();
     assertThat(result.content()).hasSize(1);
-    assertThat(result.content().getFirst().listedPriceInRequestedCurrency())
+    assertThat(Objects.requireNonNull(result.content()).getFirst().listedPriceInRequestedCurrency())
         .isEqualByComparingTo("5.25");
-    assertThat(result.content().getFirst().details()).isEqualTo("Japanese");
+    assertThat(Objects.requireNonNull(result.content()).getFirst().details()).isEqualTo("Japanese");
     var requestCaptor = ArgumentCaptor.forClass(HttpRequest.class);
     verify(httpClient).send(requestCaptor.capture(), eq(HttpResponse.BodyHandlers.ofString()));
     var request = requestCaptor.getValue();
@@ -164,7 +168,7 @@ public class HttpFetchTcgPricingLookupTest {
     var result = client.findCardListings("card", 2, 0);
 
     // assert
-    assertThat(result.content().get(0).details()).isEmpty();
+    assertThat(Objects.requireNonNull(result.content()).get(0).details()).isEmpty();
     assertThat(result.content().get(1).details()).isNull();
   }
 

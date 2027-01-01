@@ -27,9 +27,12 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class FindOffersServiceTest {
   private static final RequestContext CTX = new RequestContext("alice");
   private static final String FIREBASE_URI = "https://firebase.example/token";
@@ -56,7 +59,7 @@ public class FindOffersServiceTest {
                     200,
                     "{\"id_token\":\"bearer-one\",\"refresh_token\":\"refresh-two\",\"expires_in\":\"3600\"}");
               }
-              if (request.uri().getRawQuery().endsWith("page=0")) {
+              if (Objects.requireNonNull(request.uri().getRawQuery()).endsWith("page=0")) {
                 return response(
                     200,
                     """
@@ -90,8 +93,11 @@ public class FindOffersServiceTest {
     assertThat(offer.acceptedAt()).isEqualTo("2026-08-11T04:42:12.476+0000");
     assertThat(offer.totalOfferPrice()).isEqualByComparingTo("3.33");
     assertThat(offer.deliveryInstructions()).isEqualTo("Checkout Street");
-    assertThat(offer.shippingOption().title()).isEqualTo("Economy Tracked");
-    assertThat(offer.items().get(0).listing().listedPrice()).isEqualByComparingTo("3.50");
+    assertThat(Objects.requireNonNull(offer.shippingOption()).title()).isEqualTo("Economy Tracked");
+    assertThat(
+            Objects.requireNonNull(Objects.requireNonNull(offer.items()).get(0).listing())
+                .listedPrice())
+        .isEqualByComparingTo("3.50");
     assertThat(secondPage.offers()).isEmpty();
     assertThat(secondPage.nextContinuation()).isNull();
     assertThat(pacerCalls.get()).isEqualTo(2);
@@ -115,7 +121,10 @@ public class FindOffersServiceTest {
     assertThat(requests.get(1).headers().firstValue("User-Agent"))
         .hasValueSatisfying(value -> assertThat(value).contains("Mozilla"));
     assertThat(requests.get(2).headers().firstValue("Authorization")).contains("Bearer bearer-one");
-    assertThat(requests.stream().map(HttpRequest::uri).map(URI::getPath))
+    assertThat(
+            requests.stream()
+                .map(HttpRequest::uri)
+                .map(uri -> Objects.requireNonNull(uri.getPath())))
         .doesNotContain("/v1/private/profile");
   }
 

@@ -10,7 +10,11 @@ import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.fetchtcg.client.GetAccountRequest;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +31,7 @@ import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
 @Testcontainers
+@NullMarked
 public class FetchTcgAccountRepositoryIntegrationTest {
   private static final String TABLE_NAME = "tcg_inventory";
 
@@ -104,7 +109,7 @@ public class FetchTcgAccountRepositoryIntegrationTest {
     // assert
     assertThat(response.sellerUsername()).isEqualTo("  Jordan Seller  ");
     assertThat(response.credentialsUpdatedAt()).isEqualTo(1_800_000_000L);
-    var storedAccount = accountRepository.get("jordan");
+    var storedAccount = Objects.requireNonNull(accountRepository.get("jordan"));
     assertThat(storedAccount.getSellerUsername()).isEqualTo("  Jordan Seller  ");
     assertThat(storedAccount.getCredentialsUpdatedAt())
         .isEqualTo(Instant.ofEpochSecond(1_800_000_000));
@@ -144,15 +149,23 @@ public class FetchTcgAccountRepositoryIntegrationTest {
 
   @Test
   void getAccountServiceShouldFailWhenStoredMetadataIsInvalid() {
-    for (var invalidAccount :
-        new FetchTcgAccountItem[] {
-          FetchTcgAccountItem.create("jordan", null, Instant.ofEpochSecond(1_700_000_000)),
-          FetchTcgAccountItem.create("jordan", "", Instant.ofEpochSecond(1_700_000_000)),
-          FetchTcgAccountItem.create("jordan", " \t\n ", Instant.ofEpochSecond(1_700_000_000)),
-          FetchTcgAccountItem.create("jordan", "Jordan Seller", null)
-        }) {
+    var valid =
+        FetchTcgAccountItem.create("jordan", "Jordan Seller", Instant.ofEpochSecond(1_700_000_000));
+    var attributes = accountTable.tableSchema().itemToMap(valid, true);
+    for (var invalidAttribute :
+        List.of("missing_username", "empty_username", "blank_username", "missing_timestamp")) {
       // arrange
-      accountRepository.update(invalidAccount);
+      var invalid = new HashMap<>(attributes);
+      switch (invalidAttribute) {
+        case "missing_username" -> invalid.remove(FetchTcgAccountItem.SELLER_USERNAME);
+        case "empty_username" ->
+            invalid.put(FetchTcgAccountItem.SELLER_USERNAME, AttributeValue.fromS(""));
+        case "blank_username" ->
+            invalid.put(FetchTcgAccountItem.SELLER_USERNAME, AttributeValue.fromS(" \t\n "));
+        case "missing_timestamp" -> invalid.remove(FetchTcgAccountItem.CREDENTIALS_UPDATED_AT);
+        default -> throw new IllegalStateException(invalidAttribute);
+      }
+      dynamoDbClient.putItem(PutItemRequest.builder().tableName(TABLE_NAME).item(invalid).build());
       var service = new GetAccountService(accountRepository);
 
       // act & assert
@@ -171,7 +184,7 @@ public class FetchTcgAccountRepositoryIntegrationTest {
 
     // act
     accountRepository.update(account);
-    var storedAccount = accountRepository.get("jordan");
+    var storedAccount = Objects.requireNonNull(accountRepository.get("jordan"));
     var rawItem =
         dynamoDbClient
             .getItem(
@@ -191,7 +204,8 @@ public class FetchTcgAccountRepositoryIntegrationTest {
     assertThat(storedAccount.getCredentialsUpdatedAt()).isEqualTo(updatedAt);
     assertThat(rawItem.keySet())
         .containsExactlyInAnyOrder("pk", "sk", "user", "seller_username", "credentials_updated_at");
-    assertThat(rawItem.get(FetchTcgAccountItem.CREDENTIALS_UPDATED_AT).n()).isEqualTo("1700000000");
+    assertThat(Objects.requireNonNull(rawItem.get(FetchTcgAccountItem.CREDENTIALS_UPDATED_AT)).n())
+        .isEqualTo("1700000000");
   }
 
   @Test
@@ -206,7 +220,7 @@ public class FetchTcgAccountRepositoryIntegrationTest {
     // act
     accountRepository.update(replacement);
     accountRepository.update(replacement);
-    var storedAccount = accountRepository.get("jordan");
+    var storedAccount = Objects.requireNonNull(accountRepository.get("jordan"));
 
     // assert
     assertThat(storedAccount).isNotNull();
@@ -236,8 +250,8 @@ public class FetchTcgAccountRepositoryIntegrationTest {
         FetchTcgAccountItem.create("jordan", "Jordan Seller", Instant.ofEpochSecond(1700000000)));
     accountRepository.update(
         FetchTcgAccountItem.create("alice", "Alice Seller", Instant.ofEpochSecond(1800000000)));
-    var jordanAccount = accountRepository.get("jordan");
-    var aliceAccount = accountRepository.get("alice");
+    var jordanAccount = Objects.requireNonNull(accountRepository.get("jordan"));
+    var aliceAccount = Objects.requireNonNull(accountRepository.get("alice"));
     var settingsItem =
         dynamoDbClient
             .getItem(
@@ -256,7 +270,7 @@ public class FetchTcgAccountRepositoryIntegrationTest {
     assertThat(jordanAccount.getSellerUsername()).isEqualTo("Jordan Seller");
     assertThat(aliceAccount).isNotNull();
     assertThat(aliceAccount.getSellerUsername()).isEqualTo("Alice Seller");
-    assertThat(settingsItem.get("updated_at").n()).isEqualTo("1700000000");
+    assertThat(Objects.requireNonNull(settingsItem.get("updated_at")).n()).isEqualTo("1700000000");
   }
 
   private Map<String, AttributeValue> key(String user) {

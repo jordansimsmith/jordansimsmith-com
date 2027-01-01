@@ -14,8 +14,10 @@ import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateListingRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateListingResponse;
 import java.math.BigDecimal;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 public class ListingMutationServiceTest {
   private static final RequestContext CTX = new RequestContext("alice");
   private static final String RECONNECT_MESSAGE =

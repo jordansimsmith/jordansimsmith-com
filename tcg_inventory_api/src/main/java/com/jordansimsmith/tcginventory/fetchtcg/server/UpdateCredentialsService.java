@@ -7,7 +7,9 @@ import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateCredentialsRequest;
 import com.jordansimsmith.tcginventory.fetchtcg.client.UpdateCredentialsResponse;
 import com.jordansimsmith.time.Clock;
 import java.time.temporal.ChronoUnit;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class UpdateCredentialsService {
   private final FetchTcgAccountRepository accountRepository;
   private final HttpFetchTcgTokenExchange tokenExchange;
@@ -30,7 +32,7 @@ public class UpdateCredentialsService {
 
   public UpdateCredentialsResponse updateCredentials(
       RequestContext ctx, UpdateCredentialsRequest request) throws ServiceException {
-    if (request == null || request.refreshToken() == null || request.refreshToken().isBlank()) {
+    if (request.refreshToken().isBlank()) {
       throw new BadRequestException("refresh_token is required");
     }
 
