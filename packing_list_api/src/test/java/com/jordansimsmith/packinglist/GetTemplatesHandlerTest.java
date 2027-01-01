@@ -2,7 +2,7 @@ package com.jordansimsmith.packinglist;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.util.List;
@@ -41,7 +41,7 @@ public class GetTemplatesHandlerTest {
     fakeTemplatesFactory.setBaseTemplate(baseTemplate);
     fakeTemplatesFactory.addVariation(variation);
 
-    var event = APIGatewayV2HTTPEvent.builder().build();
+    var event = new APIGatewayProxyRequestEvent();
 
     // act
     var response = handler.handleRequest(event, null);
@@ -69,7 +69,7 @@ public class GetTemplatesHandlerTest {
                 new TemplatesFactory.TemplateItem("toothbrush", "toiletries", 1, List.of())));
     fakeTemplatesFactory.setBaseTemplate(baseTemplate);
 
-    var event = APIGatewayV2HTTPEvent.builder().build();
+    var event = new APIGatewayProxyRequestEvent();
 
     // act
     var response = handler.handleRequest(event, null);
@@ -97,7 +97,7 @@ public class GetTemplatesHandlerTest {
                 new TemplatesFactory.TemplateItem("snacks", "misc/uncategorised", 1, List.of())));
     fakeTemplatesFactory.setBaseTemplate(baseTemplate);
 
-    var event = APIGatewayV2HTTPEvent.builder().build();
+    var event = new APIGatewayProxyRequestEvent();
 
     // act
     var response = handler.handleRequest(event, null);
@@ -133,7 +133,7 @@ public class GetTemplatesHandlerTest {
     fakeTemplatesFactory.addVariation(tramping);
     fakeTemplatesFactory.addVariation(skiing);
 
-    var event = APIGatewayV2HTTPEvent.builder().build();
+    var event = new APIGatewayProxyRequestEvent();
 
     // act
     var response = handler.handleRequest(event, null);
@@ -164,7 +164,7 @@ public class GetTemplatesHandlerTest {
     fakeTemplatesFactory.setBaseTemplate(baseTemplate);
     fakeTemplatesFactory.addVariation(variation);
 
-    var event = APIGatewayV2HTTPEvent.builder().build();
+    var event = new APIGatewayProxyRequestEvent();
 
     // act
     var response = handler.handleRequest(event, null);
@@ -188,7 +188,7 @@ public class GetTemplatesHandlerTest {
                     "passport", "travel", 1, List.of("hand luggage"))));
     fakeTemplatesFactory.setBaseTemplate(baseTemplate);
 
-    var event = APIGatewayV2HTTPEvent.builder().build();
+    var event = new APIGatewayProxyRequestEvent();
 
     // act
     var response = handler.handleRequest(event, null);
@@ -216,7 +216,7 @@ public class GetTemplatesHandlerTest {
             List.of(new TemplatesFactory.TemplateItem("underwear", "clothes", 7, List.of())));
     fakeTemplatesFactory.setBaseTemplate(baseTemplate);
 
-    var event = APIGatewayV2HTTPEvent.builder().build();
+    var event = new APIGatewayProxyRequestEvent();
 
     // act
     var response = handler.handleRequest(event, null);
@@ -246,7 +246,7 @@ public class GetTemplatesHandlerTest {
     fakeTemplatesFactory.setBaseTemplate(baseTemplate);
     fakeTemplatesFactory.addVariation(tramping);
 
-    var event = APIGatewayV2HTTPEvent.builder().build();
+    var event = new APIGatewayProxyRequestEvent();
 
     // act
     var response = handler.handleRequest(event, null);

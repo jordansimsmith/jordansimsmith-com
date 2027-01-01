@@ -182,7 +182,7 @@ Other services may add namespaced top-level keys alongside `users`; the authoriz
 ## Testing and quality gates
 
 - Unit tests cover allow/deny decisions, multiple users, colon-containing passwords, methodArn broadening, and malformed or missing headers (`AuthHandlerTest`).
-- Consumer services rely on these tests plus Terraform review for authorizer coverage; their LocalStack E2E stacks run without an authorizer because LocalStack community does not enforce CUSTOM authorizers.
+- Consumer services rely on these tests plus Terraform review for authorizer coverage. Their LocalStack E2E stacks supply fake authorizer principals because LocalStack community does not execute Lambda authorizers; production handlers require API Gateway's verified `requestContext.authorizer.principalId`.
 - Required checks before merge: `bazel test //auth_api:all` and `bazel build //auth_api:all`.
 
 ## Local development and smoke checks

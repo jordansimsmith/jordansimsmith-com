@@ -129,6 +129,7 @@ java_library(
 
 localstack_image(
     name = "local",
+    fake_authorizer = True,
     handler_jars = [
         ":immersion-tracker-api-handler_deploy.jar",
     ],

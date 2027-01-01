@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent.ProxyRequestContext;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -115,6 +116,7 @@ public class HttpHandlerTest {
               "path":"/scans/scan-1/confirm",
               "httpMethod":"POST",
               "headers":{"authorization":"Basic am9yZGFuOnBhc3N3b3Jk"},
+              "requestContext":{"authorizer":{"principalId":"jordan"}},
               "pathParameters":{"scan_id":"scan-1"},
               "body":"{\\\"rows\\\":[]}",
               "isBase64Encoded":false
@@ -1275,10 +1277,12 @@ public class HttpHandlerTest {
 
   private static APIGatewayProxyRequestEvent event(
       @Nullable String method, @Nullable String resource) {
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "jordan"));
     return new APIGatewayProxyRequestEvent()
         .withHttpMethod(method)
         .withResource(resource)
-        .withHeaders(Map.of("Authorization", "Basic am9yZGFuOnBhc3N3b3Jk"));
+        .withRequestContext(requestContext);
   }
 
   private record FindRequest(@Nullable Integer limit, @Nullable String continuation) {}

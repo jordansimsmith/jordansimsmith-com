@@ -3,6 +3,7 @@ package com.jordansimsmith.tcgaccounting;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent.ProxyRequestContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.http.HttpResponseFactory;
 import com.jordansimsmith.http.RequestContextFactory;
@@ -170,10 +171,12 @@ public class TcgAccountingApiHandlerTest {
   }
 
   private APIGatewayProxyRequestEvent event(String resource, Map<String, String> parameters) {
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "jordan"));
     return new APIGatewayProxyRequestEvent()
         .withHttpMethod("GET")
         .withResource(resource)
-        .withHeaders(Map.of("Authorization", "Basic am9yZGFuOnBhc3N3b3Jk"))
+        .withRequestContext(requestContext)
         .withPathParameters(parameters);
   }
 }

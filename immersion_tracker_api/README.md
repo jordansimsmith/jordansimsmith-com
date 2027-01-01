@@ -307,7 +307,7 @@ Movie item:
 
 ## Behavioral invariants and time semantics
 
-- User identity for reads and writes is derived from the HTTP Basic username in `Authorization`.
+- User identity for reads and writes comes from API Gateway's verified `requestContext.authorizer.principalId`.
 - A sync request only inserts new items; existing `pk`/`sk` records are skipped and not overwritten.
 - Movie progress reads name and image exclusively from TMDB fields, so legacy movie records must be migrated before deploying this version.
 - `POST /sync` creates a `SHOW` item when missing before creating `EPISODE` items.
@@ -324,17 +324,17 @@ Movie item:
 
 ## Source of truth
 
-| Entity                            | Authoritative source                                       | Notes                                                                |
-| --------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
-| User identity                     | Basic auth username                                        | Parsed from `Authorization` header in authorizer and request context |
-| Watched local episodes and movies | Client sync payloads accepted by `/sync` and `/syncmovies` | Persisted as canonical item records per user                         |
-| YouTube watch records             | Client-provided video IDs plus YouTube API metadata        | Video and channel metadata persisted at sync time                    |
-| Spotify watch records             | Client-provided episode IDs plus Spotify API metadata      | Episode and show metadata persisted at sync time                     |
-| TV show metadata                  | TVDB API lookups                                           | Persisted into `SHOW` records                                        |
-| Movie metadata                    | TMDB API lookups                                           | Persisted into `MOVIE` records                                       |
-| Progress metrics                  | Derived at read time from DynamoDB user partition          | No separate aggregate cache table                                    |
-| Credential set                    | Secrets Manager secret `auth_api`                          | Owned by the shared `auth_api` authorizer service                    |
-| Provider credentials              | Secrets Manager secret `immersion_tracker_api`             | Read by TVDB, TMDB, YouTube, and Spotify clients                     |
+| Entity                            | Authoritative source                                       | Notes                                                                                  |
+| --------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| User identity                     | Basic auth username                                        | Validated by the authorizer and passed through `requestContext.authorizer.principalId` |
+| Watched local episodes and movies | Client sync payloads accepted by `/sync` and `/syncmovies` | Persisted as canonical item records per user                                           |
+| YouTube watch records             | Client-provided video IDs plus YouTube API metadata        | Video and channel metadata persisted at sync time                                      |
+| Spotify watch records             | Client-provided episode IDs plus Spotify API metadata      | Episode and show metadata persisted at sync time                                       |
+| TV show metadata                  | TVDB API lookups                                           | Persisted into `SHOW` records                                                          |
+| Movie metadata                    | TMDB API lookups                                           | Persisted into `MOVIE` records                                                         |
+| Progress metrics                  | Derived at read time from DynamoDB user partition          | No separate aggregate cache table                                                      |
+| Credential set                    | Secrets Manager secret `auth_api`                          | Owned by the shared `auth_api` authorizer service                                      |
+| Provider credentials              | Secrets Manager secret `immersion_tracker_api`             | Read by TVDB, TMDB, YouTube, and Spotify clients                                       |
 
 ## Security and privacy
 

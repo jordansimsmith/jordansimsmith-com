@@ -2,7 +2,7 @@ package com.jordansimsmith.booktracker;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.common.annotations.VisibleForTesting;
@@ -23,7 +23,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
 
 @NullMarked
 public class FindBooksHandler
-    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+    implements RequestHandler<APIGatewayProxyRequestEvent, APIGatewayV2HTTPResponse> {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(FindBooksHandler.class);
 
@@ -53,7 +53,7 @@ public class FindBooksHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayV2HTTPEvent event, @Nullable Context context) {
+      APIGatewayProxyRequestEvent event, @Nullable Context context) {
     try {
       return doHandleRequest(event);
     } catch (Exception e) {
@@ -62,7 +62,7 @@ public class FindBooksHandler
     }
   }
 
-  private APIGatewayV2HTTPResponse doHandleRequest(APIGatewayV2HTTPEvent event) {
+  private APIGatewayV2HTTPResponse doHandleRequest(APIGatewayProxyRequestEvent event) {
     var user = requestContextFactory.createCtx(event).user();
 
     DynamoDbIndex<BookTrackerItem> gsi1Index = bookTrackerTable.index(BookTrackerItem.GSI1_NAME);

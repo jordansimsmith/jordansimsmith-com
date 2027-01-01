@@ -2,7 +2,7 @@ package com.jordansimsmith.japanesedictionary;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -34,7 +34,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.ReadBatch;
 
 @NullMarked
 public class SearchHandler
-    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+    implements RequestHandler<APIGatewayProxyRequestEvent, APIGatewayV2HTTPResponse> {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(SearchHandler.class);
 
@@ -80,7 +80,7 @@ public class SearchHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayV2HTTPEvent event, @Nullable Context context) {
+      APIGatewayProxyRequestEvent event, @Nullable Context context) {
     try {
       return doHandleRequest(event);
     } catch (Exception e) {
@@ -89,7 +89,8 @@ public class SearchHandler
     }
   }
 
-  private APIGatewayV2HTTPResponse doHandleRequest(APIGatewayV2HTTPEvent event) throws Exception {
+  private APIGatewayV2HTTPResponse doHandleRequest(APIGatewayProxyRequestEvent event)
+      throws Exception {
     var raw =
         event.getQueryStringParameters() == null ? null : event.getQueryStringParameters().get("q");
     var q = raw == null ? "" : Normalizer.normalize(raw, Normalizer.Form.NFC).trim();

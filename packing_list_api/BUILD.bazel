@@ -267,6 +267,7 @@ java_test_suite(
 
 localstack_image(
     name = "local",
+    fake_authorizer = True,
     handler_jars = [
         ":create-trip-handler_deploy.jar",
         ":delete-trip-handler_deploy.jar",

@@ -2,14 +2,13 @@ package com.jordansimsmith.japanesedictionary;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent.ProxyRequestContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
@@ -230,15 +229,13 @@ public class FindBookmarksHandlerIntegrationTest {
     return node == null || node.isNull();
   }
 
-  private static APIGatewayV2HTTPEvent buildEvent(String user, @Nullable String include) {
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    var builder = APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader));
+  private static APIGatewayProxyRequestEvent buildEvent(String user, @Nullable String include) {
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", user));
+    var event = new APIGatewayProxyRequestEvent().withRequestContext(requestContext);
     if (include != null) {
-      builder.withQueryStringParameters(Map.of("include", include));
+      event.withQueryStringParameters(Map.of("include", include));
     }
-    return builder.build();
+    return event;
   }
 }

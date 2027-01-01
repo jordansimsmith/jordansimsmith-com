@@ -219,6 +219,7 @@ java_library(
 
 localstack_image(
     name = "local",
+    fake_authorizer = True,
     handler_jars = [
         ":tcg-inventory-api-handler_deploy.jar",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/scans/worker:scan-worker-handler_deploy.jar",

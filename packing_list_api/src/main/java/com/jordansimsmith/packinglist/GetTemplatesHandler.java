@@ -2,7 +2,7 @@ package com.jordansimsmith.packinglist;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.common.annotations.VisibleForTesting;
@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
 
 @NullMarked
 public class GetTemplatesHandler
-    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+    implements RequestHandler<APIGatewayProxyRequestEvent, APIGatewayV2HTTPResponse> {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(GetTemplatesHandler.class);
 
@@ -58,7 +58,7 @@ public class GetTemplatesHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayV2HTTPEvent event, @Nullable Context context) {
+      APIGatewayProxyRequestEvent event, @Nullable Context context) {
     try {
       return doHandleRequest();
     } catch (Exception e) {

@@ -1,5 +1,7 @@
 load("@rules_java//java:defs.bzl", "java_library")
 
+exports_files(["src/main/python/fake_authorizer.py"])
+
 java_library(
     name = "lib",
     testonly = True,

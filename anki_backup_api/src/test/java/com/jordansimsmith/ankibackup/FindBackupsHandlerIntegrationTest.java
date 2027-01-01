@@ -2,16 +2,15 @@ package com.jordansimsmith.ankibackup;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent.ProxyRequestContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import com.jordansimsmith.time.FakeClock;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
@@ -53,12 +52,10 @@ public class FindBackupsHandlerIntegrationTest {
     findBackupsHandler = new FindBackupsHandler(factory);
   }
 
-  private APIGatewayV2HTTPEvent buildEvent(String user) {
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    return APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
+  private APIGatewayProxyRequestEvent buildEvent(String user) {
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", user));
+    return new APIGatewayProxyRequestEvent().withRequestContext(requestContext);
   }
 
   private AnkiBackupItem createCompletedBackup(

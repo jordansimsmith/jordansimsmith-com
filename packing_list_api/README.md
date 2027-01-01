@@ -22,7 +22,7 @@ The packing list API service provides an authenticated HTTP API for reading shar
 ### In scope
 
 - Require HTTP Basic authentication on all API endpoints.
-- Derive request user identity from the Basic username in `Authorization`.
+- Derive request user identity from API Gateway's verified `requestContext.authorizer.principalId`.
 - Return one base template plus predefined variations from `GET /templates`.
 - Create trips with fully materialized item snapshots via `POST /trips`.
 - List per-user trips in departure-date-descending order via `GET /trips`.
@@ -252,7 +252,7 @@ Representative key failures for delete:
 | ----------------------- | ------------------------------------------- | ------------------------------------------------------- |
 | Template catalog        | `TemplatesFactoryImpl` in service code      | returned by `GET /templates`; not persisted in DynamoDB |
 | User credentials        | Secrets Manager secret `auth_api`           | owned by the shared `auth_api` authorizer service       |
-| Request user identity   | Basic username from `Authorization` header  | used to scope all DynamoDB keys                         |
+| Request user identity   | `requestContext.authorizer.principalId`     | used to scope all DynamoDB keys                         |
 | Trip metadata and items | DynamoDB `TRIP#...` items in `packing_list` | canonical state for create/list/get/update/delete       |
 | Trip list ordering      | DynamoDB `gsi1sk` key format                | derived from persisted `departure_date` and `trip_id`   |
 

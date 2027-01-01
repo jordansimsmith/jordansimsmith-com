@@ -2,15 +2,14 @@ package com.jordansimsmith.packinglist;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent.ProxyRequestContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import com.jordansimsmith.time.FakeClock;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Base64;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
@@ -80,14 +79,10 @@ public class CreateTripHandlerIntegrationTest {
         }
         """;
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
     var event =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withBody(requestBody)
-            .build();
+        new APIGatewayProxyRequestEvent().withRequestContext(requestContext).withBody(requestBody);
 
     // act
     var response = createTripHandler.handleRequest(event, null);
@@ -151,14 +146,10 @@ public class CreateTripHandlerIntegrationTest {
         }
         """;
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
     var event =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withBody(requestBody)
-            .build();
+        new APIGatewayProxyRequestEvent().withRequestContext(requestContext).withBody(requestBody);
 
     // act
     var response = createTripHandler.handleRequest(event, null);
@@ -192,14 +183,10 @@ public class CreateTripHandlerIntegrationTest {
         }
         """;
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
     var event =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withBody(requestBody)
-            .build();
+        new APIGatewayProxyRequestEvent().withRequestContext(requestContext).withBody(requestBody);
 
     // act
     var response = createTripHandler.handleRequest(event, null);
@@ -240,14 +227,10 @@ public class CreateTripHandlerIntegrationTest {
         }
         """;
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
     var event =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withBody(requestBody)
-            .build();
+        new APIGatewayProxyRequestEvent().withRequestContext(requestContext).withBody(requestBody);
 
     // act
     var response = createTripHandler.handleRequest(event, null);
@@ -281,14 +264,10 @@ public class CreateTripHandlerIntegrationTest {
         }
         """;
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
     var event =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withBody(requestBody)
-            .build();
+        new APIGatewayProxyRequestEvent().withRequestContext(requestContext).withBody(requestBody);
 
     // act
     var response = createTripHandler.handleRequest(event, null);
@@ -322,14 +301,10 @@ public class CreateTripHandlerIntegrationTest {
         }
         """;
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
     var event =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withBody(requestBody)
-            .build();
+        new APIGatewayProxyRequestEvent().withRequestContext(requestContext).withBody(requestBody);
 
     // act
     var response = createTripHandler.handleRequest(event, null);
@@ -378,14 +353,10 @@ public class CreateTripHandlerIntegrationTest {
         }
         """;
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("bob:password".getBytes(StandardCharsets.UTF_8));
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "bob"));
     var event =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withBody(requestBody)
-            .build();
+        new APIGatewayProxyRequestEvent().withRequestContext(requestContext).withBody(requestBody);
 
     // act
     var response = createTripHandler.handleRequest(event, null);

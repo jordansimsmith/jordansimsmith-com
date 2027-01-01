@@ -2,15 +2,14 @@ package com.jordansimsmith.packinglist;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent.ProxyRequestContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import com.jordansimsmith.time.FakeClock;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
@@ -55,11 +54,10 @@ public class FindTripsHandlerIntegrationTest {
   @Test
   void handleRequestShouldReturnEmptyListWhenNoTrips() throws Exception {
     // arrange
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
-    var event =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
+
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
+    var event = new APIGatewayProxyRequestEvent().withRequestContext(requestContext);
 
     // act
     var response = findTripsHandler.handleRequest(event, null);
@@ -118,11 +116,9 @@ public class FindTripsHandlerIntegrationTest {
     packingListTable.putItem(trip2);
     packingListTable.putItem(trip3);
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
-    var event =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
+    var event = new APIGatewayProxyRequestEvent().withRequestContext(requestContext);
 
     // act
     var response = findTripsHandler.handleRequest(event, null);
@@ -180,11 +176,9 @@ public class FindTripsHandlerIntegrationTest {
     packingListTable.putItem(aliceTrip);
     packingListTable.putItem(bobTrip);
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
-    var event =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
+    var event = new APIGatewayProxyRequestEvent().withRequestContext(requestContext);
 
     // act
     var response = findTripsHandler.handleRequest(event, null);
@@ -225,11 +219,9 @@ public class FindTripsHandlerIntegrationTest {
 
     packingListTable.putItem(trip);
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
-    var event =
-        APIGatewayV2HTTPEvent.builder().withHeaders(Map.of("Authorization", authHeader)).build();
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
+    var event = new APIGatewayProxyRequestEvent().withRequestContext(requestContext);
 
     // act
     var response = findTripsHandler.handleRequest(event, null);

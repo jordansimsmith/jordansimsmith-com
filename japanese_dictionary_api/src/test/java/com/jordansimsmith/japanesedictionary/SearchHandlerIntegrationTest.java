@@ -2,7 +2,7 @@ package com.jordansimsmith.japanesedictionary;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
@@ -135,7 +135,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldShortCircuitForEmptyQ() throws Exception {
-    var event = APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", ""));
 
     var response = searchHandler.handleRequest(event, null);
 
@@ -146,7 +146,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldShortCircuitWhenQueryStringIsAbsent() throws Exception {
-    var event = APIGatewayV2HTTPEvent.builder().build();
+    var event = new APIGatewayProxyRequestEvent();
 
     var response = searchHandler.handleRequest(event, null);
 
@@ -157,8 +157,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldShortCircuitWhenQIsOnlyWhitespace() throws Exception {
-    var event =
-        APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "   ")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "   "));
 
     var response = searchHandler.handleRequest(event, null);
 
@@ -170,9 +169,7 @@ public class SearchHandlerIntegrationTest {
   @Test
   void handleRequestShouldRejectQTooLong() throws Exception {
     var event =
-        APIGatewayV2HTTPEvent.builder()
-            .withQueryStringParameters(Map.of("q", "x".repeat(65)))
-            .build();
+        new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "x".repeat(65)));
 
     var response = searchHandler.handleRequest(event, null);
 
@@ -184,8 +181,7 @@ public class SearchHandlerIntegrationTest {
   @Test
   void handleRequestShouldTrimBeforeLengthCheck() throws Exception {
     var padded = "  " + "x".repeat(65) + "  ";
-    var event =
-        APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", padded)).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", padded));
 
     var response = searchHandler.handleRequest(event, null);
 
@@ -196,7 +192,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldFindKanjiPrefixOnGsi1() throws Exception {
-    var event = APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "新")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "新"));
 
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
@@ -208,8 +204,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldFindKanaPrefixOnGsi2() throws Exception {
-    var event =
-        APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "しん")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "しん"));
 
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
@@ -221,8 +216,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldFindRomajiPrefixOnGsi3() throws Exception {
-    var event =
-        APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "shin")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "shin"));
 
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
@@ -234,8 +228,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldNormaliseKunreiRomajiBeforeMatchingGsi3() throws Exception {
-    var event =
-        APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "sin")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "sin"));
 
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
@@ -247,7 +240,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldOrderByExactMatchThenFrequencyAscWithNullsLast() throws Exception {
-    var event = APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "新")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "新"));
 
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
@@ -261,8 +254,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldCapAt10Results() throws Exception {
-    var event =
-        APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "しん")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "しん"));
 
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
@@ -272,8 +264,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldKeepExactMatchInTopNDespiteEvictionPressure() throws Exception {
-    var event =
-        APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "しん")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "しん"));
 
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
@@ -287,8 +278,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldDedupTermsReachableViaMultipleGsis() throws Exception {
-    var event =
-        APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "しんぱ")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "しんぱ"));
 
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
@@ -300,8 +290,7 @@ public class SearchHandlerIntegrationTest {
   void handleRequestShouldRetainExactMatchFromLaterIndex() throws Exception {
     // arrange
     putItem(99L, "しんこう", "しん", "shin", null, null, "{}");
-    var event =
-        APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "しん")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "しん"));
 
     // act
     var response = searchHandler.handleRequest(event, null);
@@ -315,8 +304,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldHydrateFullRecordIncludingGlossaryTree() throws Exception {
-    var event =
-        APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "新橋")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "新橋"));
 
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
@@ -335,7 +323,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldPassThroughImageGlossaryUntouched() throws Exception {
-    var event = APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "心")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "心"));
 
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);
@@ -349,7 +337,7 @@ public class SearchHandlerIntegrationTest {
 
   @Test
   void handleRequestShouldReturnEmptyForUnmatchedPrefix() throws Exception {
-    var event = APIGatewayV2HTTPEvent.builder().withQueryStringParameters(Map.of("q", "猫")).build();
+    var event = new APIGatewayProxyRequestEvent().withQueryStringParameters(Map.of("q", "猫"));
 
     var response = searchHandler.handleRequest(event, null);
     var body = objectMapper.readValue(response.getBody(), SearchHandler.SearchResponse.class);

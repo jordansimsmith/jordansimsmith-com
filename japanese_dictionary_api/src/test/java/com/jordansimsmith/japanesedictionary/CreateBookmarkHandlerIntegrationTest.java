@@ -2,14 +2,13 @@ package com.jordansimsmith.japanesedictionary;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent.ProxyRequestContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
 import com.jordansimsmith.time.FakeClock;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.BeforeAll;
@@ -186,14 +185,11 @@ public class CreateBookmarkHandlerIntegrationTest {
     assertThat(preserved).isEqualTo(termItem);
   }
 
-  private static APIGatewayV2HTTPEvent buildEvent(String user, String sequence) {
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    return APIGatewayV2HTTPEvent.builder()
-        .withHeaders(Map.of("Authorization", authHeader))
-        .withPathParameters(Map.of("sequence", sequence))
-        .build();
+  private static APIGatewayProxyRequestEvent buildEvent(String user, String sequence) {
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", user));
+    return new APIGatewayProxyRequestEvent()
+        .withRequestContext(requestContext)
+        .withPathParameters(Map.of("sequence", sequence));
   }
 }

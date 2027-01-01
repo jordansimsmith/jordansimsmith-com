@@ -287,7 +287,7 @@ Behaviour:
 
 - Idempotent upsert. Always responds `201` with the persisted bookmark record. Re-issuing the same `PUT` overwrites `created_at` to the current server time.
 - The bookmarked `sequence` is not validated against the term corpus; dangling bookmarks are tolerated.
-- The acting user is read from the request context (`Authorization: Basic`) and used as the partition key. A bookmark created by user `alice` is invisible to user `bob`.
+- The acting user is read from the verified authorizer context (`requestContext.authorizer.principalId`) and used as the partition key. A bookmark created by user `alice` is invisible to user `bob`.
 
 Example request:
 
@@ -329,7 +329,7 @@ Path parameters:
 Behaviour:
 
 - Idempotent delete. Always responds `204 No Content` with an empty body, whether or not a bookmark row existed for `(user, sequence)`. A single `DeleteItem` round-trip; no read-before-write, no conditional expression.
-- The acting user is read from the request context (`Authorization: Basic`) and used as the partition key. A user can only delete their own bookmarks; `bob` calling `DELETE /bookmarks/1316830` never affects `alice`'s rows.
+- The acting user is read from the verified authorizer context (`requestContext.authorizer.principalId`) and used as the partition key. A user can only delete their own bookmarks; `bob` calling `DELETE /bookmarks/1316830` never affects `alice`'s rows.
 - The deleted `sequence` is not validated against the term corpus.
 
 Example request:
@@ -557,19 +557,19 @@ Required attributes on every `BOOKMARK` item: `pk`, `sk`, `user`, `sequence`, `c
 
 ## Source of truth
 
-| Entity                 | Authoritative source                                          | Notes                                                                             |
-| ---------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| User identity          | Basic auth username                                           | parsed from `Authorization` header in authorizer and request context              |
-| Credential set         | Secrets Manager secret `auth_api`                             | owned by the shared `auth_api` authorizer service; never logged                   |
-| Term records           | DynamoDB `TERM#<sequence>` items                              | populated exclusively by `migrations/000-rebuild-terms.py`                        |
-| Frequency rank values  | JPDB Frequency Kana zip (consumed at ingest)                  | persisted on each term as `frequency_rank`; `null` when not in JPDB               |
-| Pitch values           | Kanjium Pitch Accents zip (consumed at ingest)                | persisted on each term as `pitch`; `null` when no kanjium match or no valid pitch |
-| Glossary content       | Jitendex zip (consumed at ingest)                             | persisted verbatim as `glossary_raw` JSON string                                  |
-| Romaji form            | Computed from `reading` at ingest by the Python script        | persisted as `reading_romaji`                                                     |
-| Search result ordering | Lambda code (`SearchHandler`)                                 | derived from persisted `frequency_rank` and `sequence`                            |
-| Bookmark records       | DynamoDB `BOOKMARK#<sequence>` items under `pk = USER#<user>` | written by `CreateBookmarkHandler`, removed by `DeleteBookmarkHandler`; per-user  |
-| Bookmark `created_at`  | `Clock` injected into `CreateBookmarkHandler`                 | epoch seconds at the moment of the most recent successful `PUT`                   |
-| Bookmark listing order | Lambda code (`FindBookmarksHandler`)                          | in-memory sort by `created_at` desc, `sequence` asc as tie-break                  |
+| Entity                 | Authoritative source                                          | Notes                                                                                  |
+| ---------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| User identity          | Basic auth username                                           | validated by the authorizer and passed through `requestContext.authorizer.principalId` |
+| Credential set         | Secrets Manager secret `auth_api`                             | owned by the shared `auth_api` authorizer service; never logged                        |
+| Term records           | DynamoDB `TERM#<sequence>` items                              | populated exclusively by `migrations/000-rebuild-terms.py`                             |
+| Frequency rank values  | JPDB Frequency Kana zip (consumed at ingest)                  | persisted on each term as `frequency_rank`; `null` when not in JPDB                    |
+| Pitch values           | Kanjium Pitch Accents zip (consumed at ingest)                | persisted on each term as `pitch`; `null` when no kanjium match or no valid pitch      |
+| Glossary content       | Jitendex zip (consumed at ingest)                             | persisted verbatim as `glossary_raw` JSON string                                       |
+| Romaji form            | Computed from `reading` at ingest by the Python script        | persisted as `reading_romaji`                                                          |
+| Search result ordering | Lambda code (`SearchHandler`)                                 | derived from persisted `frequency_rank` and `sequence`                                 |
+| Bookmark records       | DynamoDB `BOOKMARK#<sequence>` items under `pk = USER#<user>` | written by `CreateBookmarkHandler`, removed by `DeleteBookmarkHandler`; per-user       |
+| Bookmark `created_at`  | `Clock` injected into `CreateBookmarkHandler`                 | epoch seconds at the moment of the most recent successful `PUT`                        |
+| Bookmark listing order | Lambda code (`FindBookmarksHandler`)                          | in-memory sort by `created_at` desc, `sequence` asc as tie-break                       |
 
 ## Security and privacy
 
@@ -623,7 +623,7 @@ This service reads no secrets at runtime. Basic auth credentials live in the sha
 - Integration tests for `CreateBookmarkHandler` cover: happy-path creation writes the row at `clock.now()`; second `PUT` for the same `(user, sequence)` is idempotent and refreshes `created_at`; non-integer / non-positive `{sequence}` returns `400`; bookmarks created by one user are invisible to a different user's listing; bookmark writes never touch `TERM#` rows.
 - Integration tests for `DeleteBookmarkHandler` cover: happy-path delete removes the row and returns `204`; second `DELETE` for the same `(user, sequence)` is idempotent and still returns `204`; non-integer / non-positive `{sequence}` returns `400`; deletes never affect another user's bookmarks; deletes never touch `TERM#` rows.
 - Integration tests for `FindBookmarksHandler` cover: empty list when the user has no bookmarks; only the calling user's rows are returned; sort order is `created_at` desc with `sequence` ascending tie-break; pre-seeded `TERM#` rows in the same table are ignored in the default mode; `?include=term` happy path populates all term fields; `?include=term` drops dangling bookmarks; `?include=term` empty list for a user with no bookmarks; unknown `include` value → 400.
-- E2E tests use LocalStack (API Gateway + Lambda + DynamoDB) with no authorizer wired (LocalStack community does not enforce CUSTOM authorizers; authorizer coverage lives in `auth_api`) and exercise the full HTTP flow: `GET /search?q=新` returns the seed fixture, `GET /search?q=` returns `[]`, `q` length > 64 returns `400`, `PUT /bookmarks/{sequence}` creates a bookmark and `GET /bookmarks` lists it, `GET /bookmarks?include=term` returns the bookmark hydrated with term fields, `DELETE /bookmarks/{sequence}` removes the bookmark and is idempotent on a non-existent sequence. Deterministic; no outbound internet; no real AWS credentials.
+- E2E tests use LocalStack (API Gateway + Lambda + DynamoDB) with fake authorizer context (LocalStack community does not execute Lambda authorizers; credential validation coverage lives in `auth_api`) and exercise the full HTTP flow: `GET /search?q=新` returns the seed fixture, `GET /search?q=` returns `[]`, `q` length > 64 returns `400`, `PUT /bookmarks/{sequence}` creates a bookmark and `GET /bookmarks` lists it, `GET /bookmarks?include=term` returns the bookmark hydrated with term fields, `DELETE /bookmarks/{sequence}` removes the bookmark and is idempotent on a non-existent sequence. Deterministic; no outbound internet; no real AWS credentials.
 - Required service checks:
   - `bazel build //japanese_dictionary_api:all`
   - `bazel test //japanese_dictionary_api:all`

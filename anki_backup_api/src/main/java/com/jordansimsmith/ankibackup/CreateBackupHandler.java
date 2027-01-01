@@ -2,7 +2,7 @@ package com.jordansimsmith.ankibackup;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -36,7 +36,7 @@ import software.amazon.awssdk.services.s3.presigner.model.UploadPartPresignReque
 
 @NullMarked
 public class CreateBackupHandler
-    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+    implements RequestHandler<APIGatewayProxyRequestEvent, APIGatewayV2HTTPResponse> {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(CreateBackupHandler.class);
 
@@ -113,7 +113,7 @@ public class CreateBackupHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayV2HTTPEvent event, @Nullable Context context) {
+      APIGatewayProxyRequestEvent event, @Nullable Context context) {
     try {
       return doHandleRequest(event);
     } catch (Exception e) {
@@ -122,7 +122,8 @@ public class CreateBackupHandler
     }
   }
 
-  private APIGatewayV2HTTPResponse doHandleRequest(APIGatewayV2HTTPEvent event) throws Exception {
+  private APIGatewayV2HTTPResponse doHandleRequest(APIGatewayProxyRequestEvent event)
+      throws Exception {
     var user = requestContextFactory.createCtx(event).user();
     var body = objectMapper.readValue(event.getBody(), CreateBackupRequest.class);
 

@@ -136,9 +136,8 @@ public class JapaneseDictionaryE2ETest {
     assertThat(body.message()).isEqualTo("q too long");
   }
 
-  // missing-Authorization handling cannot be exercised here because LocalStack community does
-  // not enforce CUSTOM API Gateway authorizers; the authorizer logic is covered exhaustively
-  // in auth_api's AuthHandlerTest and the wiring is asserted in the infra Terraform plan.
+  // localstack supplies fake authorizer context; credential validation is covered in
+  // auth_api's AuthHandlerTest and the wiring is asserted in the infra Terraform plan.
 
   @Test
   void getSearchShouldHydrateGlossaryTreeForImageBearingFixture()

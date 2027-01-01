@@ -252,6 +252,7 @@ java_test_suite(
 
 localstack_image(
     name = "local",
+    fake_authorizer = True,
     handler_jars = [
         ":create-book-handler_deploy.jar",
         ":delete-book-handler_deploy.jar",

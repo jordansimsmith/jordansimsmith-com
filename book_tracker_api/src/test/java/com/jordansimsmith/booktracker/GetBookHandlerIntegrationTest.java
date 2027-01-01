@@ -2,14 +2,13 @@ package com.jordansimsmith.booktracker;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent.ProxyRequestContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
@@ -49,15 +48,12 @@ public class GetBookHandlerIntegrationTest {
     getBookHandler = new GetBookHandler(factory);
   }
 
-  private APIGatewayV2HTTPEvent buildEvent(String user, String workId) {
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder()
-                .encodeToString((user + ":password").getBytes(StandardCharsets.UTF_8));
-    return APIGatewayV2HTTPEvent.builder()
-        .withHeaders(Map.of("Authorization", authHeader))
-        .withPathParameters(Map.of("open_library_work_id", workId))
-        .build();
+  private APIGatewayProxyRequestEvent buildEvent(String user, String workId) {
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", user));
+    return new APIGatewayProxyRequestEvent()
+        .withRequestContext(requestContext)
+        .withPathParameters(Map.of("open_library_work_id", workId));
   }
 
   @Test

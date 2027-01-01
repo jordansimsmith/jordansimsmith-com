@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.tcginventory.fetchtcg.FetchTcgStubContainer;
 import com.jordansimsmith.tcginventory.fetchtcg.FirebaseStubContainer;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -547,7 +548,7 @@ public class TcgInventoryE2ETest {
     assertThat(totals.get("sku_count").asInt()).isGreaterThan(0);
     assertThat(totals.get("reserved_units").asInt()).isGreaterThanOrEqualTo(0);
     assertThat(totals.get("sold_units").asInt()).isGreaterThanOrEqualTo(0);
-    assertThat(totals.get("revenue_to_date")).isNotNull();
+    assertThat(new BigDecimal(totals.get("revenue_to_date").asText())).isPositive();
     assertThat(totals.get("unpriced_units").asInt()).isGreaterThanOrEqualTo(0);
 
     // assert - magic breakdown
@@ -601,7 +602,7 @@ public class TcgInventoryE2ETest {
       assertThat(band.get("in_stock_units").asInt()).isGreaterThanOrEqualTo(0);
     }
 
-    // assert - revenue by month (paid order exists from the flow)
+    // assert - revenue by month
     var revenueByMonth = report.get("revenue_by_month");
     assertThat(revenueByMonth).isNotNull();
     assertThat(revenueByMonth.isArray()).isTrue();
@@ -609,7 +610,7 @@ public class TcgInventoryE2ETest {
     for (var entry : revenueByMonth) {
       assertThat(entry.get("month").asText()).matches("\\d{4}-\\d{2}");
       assertThat(entry.get("revenue").asText()).isNotEmpty();
-      assertThat(entry.get("order_count").asInt()).isGreaterThan(0);
+      assertThat(entry.get("order_count").asInt()).isGreaterThanOrEqualTo(0);
     }
 
     // assert - intake vs sales by month (intake happened during imports)

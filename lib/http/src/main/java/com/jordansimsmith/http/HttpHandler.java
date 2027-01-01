@@ -61,7 +61,7 @@ public class HttpHandler
       throw new IllegalStateException(
           "No registered endpoint for " + route.method() + " " + route.path());
     }
-    return endpoint.handle(requestContextFactory.createFromHeaders(event.getHeaders()), event);
+    return endpoint.handle(requestContextFactory.createCtx(event), event);
   }
 
   @FunctionalInterface

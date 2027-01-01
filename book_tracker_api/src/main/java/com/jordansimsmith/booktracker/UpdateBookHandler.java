@@ -2,7 +2,7 @@ package com.jordansimsmith.booktracker;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -22,7 +22,7 @@ import software.amazon.awssdk.enhanced.dynamodb.Key;
 
 @NullMarked
 public class UpdateBookHandler
-    implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
+    implements RequestHandler<APIGatewayProxyRequestEvent, APIGatewayV2HTTPResponse> {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(UpdateBookHandler.class);
 
@@ -59,7 +59,7 @@ public class UpdateBookHandler
 
   @Override
   public APIGatewayV2HTTPResponse handleRequest(
-      APIGatewayV2HTTPEvent event, @Nullable Context context) {
+      APIGatewayProxyRequestEvent event, @Nullable Context context) {
     try {
       return doHandleRequest(event);
     } catch (Exception e) {
@@ -68,7 +68,8 @@ public class UpdateBookHandler
     }
   }
 
-  private APIGatewayV2HTTPResponse doHandleRequest(APIGatewayV2HTTPEvent event) throws Exception {
+  private APIGatewayV2HTTPResponse doHandleRequest(APIGatewayProxyRequestEvent event)
+      throws Exception {
     var user = requestContextFactory.createCtx(event).user();
     var openLibraryWorkId =
         Objects.requireNonNull(event.getPathParameters().get("open_library_work_id"));

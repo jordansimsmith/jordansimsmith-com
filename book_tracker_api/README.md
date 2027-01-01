@@ -316,7 +316,7 @@ Item attributes:
 
 ## Behavioral invariants and time semantics
 
-- User identity on reads and writes is derived from the validated Basic auth username on the incoming request.
+- User identity on reads and writes comes from API Gateway's verified `requestContext.authorizer.principalId`.
 - `finished_date` is stored as a day-level `YYYY-MM-DD` string with no timezone component.
 - `created_at` and `updated_at` are epoch seconds in UTC; `created_at` is preserved on update and `updated_at` is replaced.
 - A given `open_library_work_id` appears at most once per user; duplicate adds are rejected via conditional put and surface the existing entry's `finished_date`.
@@ -327,14 +327,14 @@ Item attributes:
 
 ## Source of truth
 
-| Entity                 | Authoritative source                                    | Notes                                                                        |
-| ---------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| User identity          | Basic auth username                                     | parsed from `Authorization` header in authorizer and handler request context |
-| Finished-book entries  | DynamoDB `BOOK#<open_library_work_id>` items            | client values are accepted only after server validation                      |
-| Open Library metadata  | browser capture at add time, persisted by API           | frozen snapshot; backend does not re-fetch Open Library in v1                |
-| Rolling 12-month count | derived at read time from persisted entries             | never materialized; uses server clock                                        |
-| Cover URL              | browser-constructed at add time, persisted verbatim     | backend does not re-derive or re-format; `null` when no cover was available  |
-| Credential set         | Secrets Manager `auth_api` secret (owned by `auth_api`) | no credential material in code or Terraform state                            |
+| Entity                 | Authoritative source                                    | Notes                                                                                  |
+| ---------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| User identity          | Basic auth username                                     | validated by the authorizer and passed through `requestContext.authorizer.principalId` |
+| Finished-book entries  | DynamoDB `BOOK#<open_library_work_id>` items            | client values are accepted only after server validation                                |
+| Open Library metadata  | browser capture at add time, persisted by API           | frozen snapshot; backend does not re-fetch Open Library in v1                          |
+| Rolling 12-month count | derived at read time from persisted entries             | never materialized; uses server clock                                                  |
+| Cover URL              | browser-constructed at add time, persisted verbatim     | backend does not re-derive or re-format; `null` when no cover was available            |
+| Credential set         | Secrets Manager `auth_api` secret (owned by `auth_api`) | no credential material in code or Terraform state                                      |
 
 ## Security and privacy
 

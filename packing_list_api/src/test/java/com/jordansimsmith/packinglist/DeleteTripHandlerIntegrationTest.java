@@ -2,14 +2,13 @@ package com.jordansimsmith.packinglist;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent.ProxyRequestContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jordansimsmith.dynamodb.DynamoDbContainer;
 import com.jordansimsmith.dynamodb.DynamoDbUtils;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
@@ -71,14 +70,12 @@ public class DeleteTripHandlerIntegrationTest {
 
     packingListTable.putItem(packingListItem);
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
     var event =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withPathParameters(Map.of("trip_id", tripId))
-            .build();
+        new APIGatewayProxyRequestEvent()
+            .withRequestContext(requestContext)
+            .withPathParameters(Map.of("trip_id", tripId));
 
     // act
     var response = deleteTripHandler.handleRequest(event, null);
@@ -95,14 +92,13 @@ public class DeleteTripHandlerIntegrationTest {
   @Test
   void handleRequestShouldReturn404WhenTripNotFound() throws Exception {
     // arrange
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
+
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
     var event =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withPathParameters(Map.of("trip_id", "nonexistent-trip-id"))
-            .build();
+        new APIGatewayProxyRequestEvent()
+            .withRequestContext(requestContext)
+            .withPathParameters(Map.of("trip_id", "nonexistent-trip-id"));
 
     // act
     var response = deleteTripHandler.handleRequest(event, null);
@@ -137,14 +133,12 @@ public class DeleteTripHandlerIntegrationTest {
 
     packingListTable.putItem(packingListItem);
 
-    var authHeader =
-        "Basic "
-            + Base64.getEncoder().encodeToString("alice:password".getBytes(StandardCharsets.UTF_8));
+    var requestContext = new ProxyRequestContext();
+    requestContext.setAuthorizer(Map.of("principalId", "alice"));
     var event =
-        APIGatewayV2HTTPEvent.builder()
-            .withHeaders(Map.of("Authorization", authHeader))
-            .withPathParameters(Map.of("trip_id", tripId))
-            .build();
+        new APIGatewayProxyRequestEvent()
+            .withRequestContext(requestContext)
+            .withPathParameters(Map.of("trip_id", tripId));
 
     // act
     var response = deleteTripHandler.handleRequest(event, null);
