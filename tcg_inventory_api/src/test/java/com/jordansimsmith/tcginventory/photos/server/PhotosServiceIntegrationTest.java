@@ -17,6 +17,7 @@ import com.jordansimsmith.tcginventory.photos.client.GetPhotoBytesRequest;
 import com.jordansimsmith.ulid.UlidGenerator;
 import java.net.URI;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,7 @@ import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 @Testcontainers
+@NullMarked
 class PhotosServiceIntegrationTest {
   private static final String BUCKET = "physical-photos";
   private static final byte[] PHOTO_BYTES = {(byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xd9};
@@ -168,10 +170,6 @@ class PhotosServiceIntegrationTest {
         new CreatePhotoService(new S3PhotoStore(s3Client, s3Presigner, BUCKET), ulidGenerator);
 
     // act / assert
-    assertThatThrownBy(
-            () -> service.createPhoto(new RequestContext("alice"), new CreatePhotoRequest(null)))
-        .isInstanceOf(BadRequestException.class)
-        .hasMessage("photo_bytes is required");
     assertThatThrownBy(
             () ->
                 service.createPhoto(

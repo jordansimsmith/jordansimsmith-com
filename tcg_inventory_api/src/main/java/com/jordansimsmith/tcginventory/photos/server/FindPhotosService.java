@@ -8,7 +8,9 @@ import com.jordansimsmith.tcginventory.photos.client.FindPhotosResponse;
 import com.jordansimsmith.tcginventory.photos.client.Photo;
 import java.util.LinkedHashSet;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FindPhotosService {
   private static final int MAX_PHOTOS = 100;
 
@@ -21,10 +23,10 @@ public class FindPhotosService {
   public FindPhotosResponse findPhotos(RequestContext ctx, FindPhotosRequest request)
       throws ServiceException {
     var photoIds = request.photoIds();
-    if (photoIds == null || photoIds.isEmpty() || photoIds.size() > MAX_PHOTOS) {
+    if (photoIds.isEmpty() || photoIds.size() > MAX_PHOTOS) {
       throw new BadRequestException("photo_ids must contain between 1 and 100 values");
     }
-    if (photoIds.stream().anyMatch(photoId -> photoId == null || photoId.isBlank())) {
+    if (photoIds.stream().anyMatch(photoId -> photoId.isBlank())) {
       throw new BadRequestException("photo_ids must not contain blank values");
     }
 

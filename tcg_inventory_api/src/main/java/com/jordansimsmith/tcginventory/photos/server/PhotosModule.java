@@ -16,10 +16,12 @@ import dagger.Module;
 import dagger.Provides;
 import javax.inject.Named;
 import javax.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 @Module
+@NullMarked
 public class PhotosModule {
   @Provides
   @Singleton

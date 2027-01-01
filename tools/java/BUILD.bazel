@@ -70,10 +70,12 @@ package_group(
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/fetchtcg/...",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/games/...",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/inventory/...",
+        "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/photos/...",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/catalog/...",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/fetchtcg/...",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/games/...",
         "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/inventory/...",
+        "//tcg_inventory_api/src/test/java/com/jordansimsmith/tcginventory/photos/...",
     ],
 )
 

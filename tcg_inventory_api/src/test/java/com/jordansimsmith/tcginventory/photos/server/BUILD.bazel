@@ -18,6 +18,7 @@ java_test_suite(
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/photos/client",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/photos/server",
         "@maven//:org_assertj_assertj_core",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:org_junit_jupiter_junit_jupiter_api",
         "@maven//:org_mockito_mockito_core",
         "@maven//:org_testcontainers_junit_jupiter",

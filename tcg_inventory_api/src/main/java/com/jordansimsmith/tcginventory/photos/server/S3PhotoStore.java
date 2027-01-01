@@ -2,6 +2,7 @@ package com.jordansimsmith.tcginventory.photos.server;
 
 import java.time.Duration;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -12,6 +13,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
+@NullMarked
 public class S3PhotoStore {
   private static final Duration URL_EXPIRY = Duration.ofMinutes(15);
 

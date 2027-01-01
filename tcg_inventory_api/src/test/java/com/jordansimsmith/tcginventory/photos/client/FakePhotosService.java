@@ -4,8 +4,11 @@ import com.jordansimsmith.service.RequestContext;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class FakePhotosService implements PhotosService {
   private final AtomicInteger nextPhotoId = new AtomicInteger();
   private final Map<String, Map<String, byte[]>> photosByUser = new LinkedHashMap<>();
@@ -36,7 +39,8 @@ public class FakePhotosService implements PhotosService {
 
   @Override
   public GetPhotoBytesResponse getPhotoBytes(RequestContext ctx, GetPhotoBytesRequest request) {
-    return new GetPhotoBytesResponse(photosByUser.get(ctx.user()).get(request.photoId()).clone());
+    var photos = Objects.requireNonNull(photosByUser.get(ctx.user()));
+    return new GetPhotoBytesResponse(Objects.requireNonNull(photos.get(request.photoId())).clone());
   }
 
   @Override

@@ -12,6 +12,7 @@ java_library(
         "//lib/ulid:lib",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/photos/client",
         "//third_party/dagger",
+        "@maven//:org_jspecify_jspecify",
         "@maven//:software_amazon_awssdk_s3",
         "@maven//:software_amazon_awssdk_sdk_core",
     ],

@@ -6,7 +6,9 @@ import com.jordansimsmith.service.ServiceException;
 import com.jordansimsmith.tcginventory.photos.client.CreatePhotoRequest;
 import com.jordansimsmith.tcginventory.photos.client.CreatePhotoResponse;
 import com.jordansimsmith.ulid.UlidGenerator;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class CreatePhotoService {
   private static final int MAX_BYTES = 4 * 1024 * 1024;
 
@@ -21,7 +23,7 @@ public class CreatePhotoService {
   public CreatePhotoResponse createPhoto(RequestContext ctx, CreatePhotoRequest request)
       throws ServiceException {
     var photoBytes = request.photoBytes();
-    if (photoBytes == null || photoBytes.length == 0) {
+    if (photoBytes.length == 0) {
       throw new BadRequestException("photo_bytes is required");
     }
     if (photoBytes.length > MAX_BYTES) {
