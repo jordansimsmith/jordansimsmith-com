@@ -209,8 +209,20 @@ public class RegisteredGames {
           "normal",
           List.of(new Finish("normal", "Normal"), new Finish("foil", "Foil")),
           List.of(new ScanReviewImageRegion("lower_left", "Lower-left corner", 0, 0.85, 0.5, 0.15)),
-          List.of(),
-          List.of());
+          List.of(
+              "alternate art",
+              "showcase",
+              "signature",
+              "prize",
+              "metal",
+              "overnumbered",
+              "full art",
+              "launch exclusive",
+              "ultimate",
+              "oversized",
+              "starter",
+              "(sp)"),
+          List.of("tournament", "promo", "bundle", "secret garden"));
 
   private static final List<Game> GAMES =
       List.of(MAGIC_THE_GATHERING, POKEMON_ENGLISH, POKEMON_JAPANESE, POKEMON_CHINESE, RIFTBOUND);

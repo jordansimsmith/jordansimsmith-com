@@ -90,12 +90,10 @@ public class RegisteredGamesTest {
     assertThat(RegisteredGames.RIFTBOUND.scanReviewImageRegions())
         .containsExactly(
             new ScanReviewImageRegion("lower_left", "Lower-left corner", 0, 0.85, 0.5, 0.15));
-    assertThat(RegisteredGames.RIFTBOUND.scanConfirmationNameKeywords()).isEmpty();
-    assertThat(RegisteredGames.RIFTBOUND.scanConfirmationSetKeywords()).isEmpty();
   }
 
   @Test
-  void gameShouldExposeScanConfirmationRulesForPokemon() {
+  void gameShouldExposeScanConfirmationRules() {
     // arrange
     var objectMapper = new ObjectMapper();
 
@@ -103,6 +101,7 @@ public class RegisteredGamesTest {
     var english = objectMapper.valueToTree(RegisteredGames.POKEMON_ENGLISH);
     var japanese = objectMapper.valueToTree(RegisteredGames.POKEMON_JAPANESE);
     var chinese = objectMapper.valueToTree(RegisteredGames.POKEMON_CHINESE);
+    var riftbound = objectMapper.valueToTree(RegisteredGames.RIFTBOUND);
 
     // assert
     assertThat(english.get("scan_confirmation_name_keywords"))
@@ -126,6 +125,24 @@ public class RegisteredGamesTest {
     assertThat(chinese.get("scan_confirmation_set_keywords"))
         .extracting(keyword -> keyword.asText())
         .containsExactly("promo");
+    assertThat(riftbound.get("scan_confirmation_name_keywords"))
+        .extracting(keyword -> keyword.asText())
+        .containsExactly(
+            "alternate art",
+            "showcase",
+            "signature",
+            "prize",
+            "metal",
+            "overnumbered",
+            "full art",
+            "launch exclusive",
+            "ultimate",
+            "oversized",
+            "starter",
+            "(sp)");
+    assertThat(riftbound.get("scan_confirmation_set_keywords"))
+        .extracting(keyword -> keyword.asText())
+        .containsExactly("tournament", "promo", "bundle", "secret garden");
     assertThat(RegisteredGames.MAGIC_THE_GATHERING.scanConfirmationNameKeywords()).isEmpty();
     assertThat(RegisteredGames.MAGIC_THE_GATHERING.scanConfirmationSetKeywords()).isEmpty();
   }
