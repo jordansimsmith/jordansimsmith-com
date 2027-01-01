@@ -2,7 +2,9 @@ package com.jordansimsmith.tcginventory.fetchtcg.client;
 
 import com.jordansimsmith.service.RequestContext;
 import com.jordansimsmith.service.ServiceException;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public interface FetchTcgService {
   GetAccountResponse getAccount(RequestContext ctx, GetAccountRequest request)
       throws ServiceException;

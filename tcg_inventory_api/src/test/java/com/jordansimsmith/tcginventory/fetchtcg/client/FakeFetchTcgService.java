@@ -6,7 +6,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public final class FakeFetchTcgService implements FetchTcgService {
   private record OfferKey(String user, long offerId) {}
 
@@ -43,11 +46,12 @@ public final class FakeFetchTcgService implements FetchTcgService {
   public FindCatalogCardsResponse findCatalogCards(
       RequestContext ctx, FindCatalogCardsRequest request) {
     catalogRequests.add(request);
-    return catalogPages.get(request.gameId() + "#" + request.continuation());
+    return Objects.requireNonNull(
+        catalogPages.get(request.gameId() + "#" + request.continuation()));
   }
 
   public void seedCatalogPage(
-      String gameId, String continuation, FindCatalogCardsResponse response) {
+      String gameId, @Nullable String continuation, FindCatalogCardsResponse response) {
     catalogPages.put(gameId + "#" + continuation, response);
   }
 

@@ -15,5 +15,6 @@ java_library(
     deps = [
         "//lib/service",
         "//tcg_inventory_api/src/main/java/com/jordansimsmith/tcginventory/fetchtcg/client",
+        "@maven//:org_jspecify_jspecify",
     ],
 )

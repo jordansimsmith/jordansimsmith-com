@@ -2,8 +2,10 @@ package com.jordansimsmith.tcginventory.fetchtcg.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public record GetOfferResponse(
     @JsonProperty("offer_id") long offerId,
     @JsonProperty("tracking_eligible") @Nullable Boolean trackingEligible,
