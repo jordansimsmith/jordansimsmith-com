@@ -236,9 +236,9 @@ function RevenueByMonthChart({
 function IntakeVsSalesChart({
   intakeVsSales,
 }: {
-  intakeVsSales: ReportIntakeVsSales[];
+  intakeVsSales: ReportIntakeVsSales[] | null;
 }) {
-  const data = intakeVsSales.map((entry) => ({
+  const data = intakeVsSales?.map((entry) => ({
     month: dayjs(`${entry.month}-01`).format('MMM YYYY'),
     added_units: entry.added_units,
     sold_units: entry.sold_units,
@@ -250,7 +250,7 @@ function IntakeVsSalesChart({
         title="Monthly card movement"
         subtitle="Last 12 months · cards added and sold"
       />
-      {data.length === 0 ? (
+      {!data?.length ? (
         <Text size="sm" c="dimmed">
           No card movement yet.
         </Text>

@@ -733,21 +733,24 @@ describe('ReportsPage', () => {
     expect(screen.queryByText('No card movement yet.')).toBeNull();
   });
 
-  it('shouldShowIntakeVsSalesEmptyMessageWhenEmpty', async () => {
-    vi.spyOn(clientModule.apiClient, 'getReport').mockResolvedValue({
-      ...baseReport,
-      report: {
-        ...baseReport.report,
-        intake_vs_sales_by_month: [],
-      },
-    });
+  it.each([{ intakeVsSales: [] }, { intakeVsSales: null }])(
+    'shouldShowIntakeVsSalesEmptyMessageWhenEmptyOrMissing ($intakeVsSales)',
+    async ({ intakeVsSales }) => {
+      vi.spyOn(clientModule.apiClient, 'getReport').mockResolvedValue({
+        ...baseReport,
+        report: {
+          ...baseReport.report,
+          intake_vs_sales_by_month: intakeVsSales,
+        },
+      });
 
-    renderReportsPage();
-    await act(async () => {});
+      renderReportsPage();
+      await act(async () => {});
 
-    expect(screen.getByText('Monthly card movement')).toBeDefined();
-    expect(screen.getByText('No card movement yet.')).toBeDefined();
-  });
+      expect(screen.getByText('Monthly card movement')).toBeDefined();
+      expect(screen.getByText('No card movement yet.')).toBeDefined();
+    },
+  );
 
   it('shouldShowGenerationError', async () => {
     vi.spyOn(clientModule.apiClient, 'getReport').mockResolvedValue({

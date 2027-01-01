@@ -545,7 +545,7 @@ export interface Report {
   sell_through_month: string;
   totals: ReportTotals;
   revenue_by_month: ReportRevenueByMonth[];
-  intake_vs_sales_by_month: ReportIntakeVsSales[];
+  intake_vs_sales_by_month: ReportIntakeVsSales[] | null;
   games: ReportGame[];
 }
 
