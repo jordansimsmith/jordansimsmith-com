@@ -5,10 +5,10 @@
     "ch.qos.logback:logback-core": 608547575,
     "com.amazonaws:aws-lambda-java-core": -1987002272,
     "com.amazonaws:aws-lambda-java-events": -1988068345,
-    "com.fasterxml.jackson.core:jackson-annotations": -797217172,
-    "com.fasterxml.jackson.core:jackson-core": -281543808,
-    "com.fasterxml.jackson.core:jackson-databind": -1378433096,
-    "com.fasterxml.jackson.dataformat:jackson-dataformat-csv": 1371957543,
+    "com.fasterxml.jackson.core:jackson-annotations": -117158802,
+    "com.fasterxml.jackson.core:jackson-core": 361799190,
+    "com.fasterxml.jackson.core:jackson-databind": 1850436318,
+    "com.fasterxml.jackson.dataformat:jackson-dataformat-csv": 138043279,
     "com.google.code.findbugs:jsr305": 495355163,
     "com.google.code.gson:gson": 597770368,
     "com.google.dagger:dagger": 1610422649,
@@ -53,11 +53,11 @@
     "ch.qos.logback:logback-core": 1641523028,
     "com.amazonaws:aws-lambda-java-core": -9812715,
     "com.amazonaws:aws-lambda-java-events": 695751860,
-    "com.fasterxml.jackson.core:jackson-annotations": 1407322119,
-    "com.fasterxml.jackson.core:jackson-core": 247664923,
-    "com.fasterxml.jackson.core:jackson-databind": -1955868430,
-    "com.fasterxml.jackson.dataformat:jackson-dataformat-csv": -2112853096,
-    "com.github.docker-java:docker-java-api": -366008494,
+    "com.fasterxml.jackson.core:jackson-annotations": -1164007714,
+    "com.fasterxml.jackson.core:jackson-core": -1079912517,
+    "com.fasterxml.jackson.core:jackson-databind": -1751683933,
+    "com.fasterxml.jackson.dataformat:jackson-dataformat-csv": -1911208899,
+    "com.github.docker-java:docker-java-api": 1383385686,
     "com.github.docker-java:docker-java-transport": 689281477,
     "com.github.docker-java:docker-java-transport-zerodep": 222933251,
     "com.github.mangstadt:vinnie": -1376675450,
@@ -85,7 +85,7 @@
     "net.bytebuddy:byte-buddy-agent": 1544610380,
     "net.java.dev.jna:jna": -1951542637,
     "net.ltgt.gradle.incap:incap": -1649785732,
-    "net.sf.biweekly:biweekly": 1025046575,
+    "net.sf.biweekly:biweekly": -151605149,
     "org.apache.commons:commons-compress": -1752394903,
     "org.apache.commons:commons-lang3": 1110126408,
     "org.apache.httpcomponents.client5:httpclient5": 2102475263,
@@ -121,8 +121,8 @@
     "org.reactivestreams:reactive-streams": -1996658890,
     "org.rnorth.duct-tape:duct-tape": 615461963,
     "org.slf4j:slf4j-api": -1759705386,
-    "org.testcontainers:junit-jupiter": 464926633,
-    "org.testcontainers:testcontainers": 2135047886,
+    "org.testcontainers:junit-jupiter": 1267221684,
+    "org.testcontainers:testcontainers": 899137138,
     "software.amazon.awssdk.crt:aws-crt": -66331848,
     "software.amazon.awssdk:annotations": -242044818,
     "software.amazon.awssdk:apache5-client": -314818513,
@@ -195,27 +195,27 @@
     },
     "com.fasterxml.jackson.core:jackson-annotations": {
       "shasums": {
-        "jar": "53ca085f4a150f703f49e1aabd935bd03b43e1ea3d55d135438292af22cef56b"
+        "jar": "e5b60c3088e0887b290ff9226394354589a1dad583743944b7f5538661056b4c"
       },
-      "version": "2.21"
+      "version": "2.23"
     },
     "com.fasterxml.jackson.core:jackson-core": {
       "shasums": {
-        "jar": "2b6b26c0191ec1f6c65229cbaadc14714066f1602b619420d9d619e42ffb68b7"
+        "jar": "1c12e69c46a89eef0d503b7e34bf9c9571e7e1d1b01e700b64bfea6f09c9b0c2"
       },
-      "version": "2.21.10"
+      "version": "2.23.1"
     },
     "com.fasterxml.jackson.core:jackson-databind": {
       "shasums": {
-        "jar": "5cbec414f9ca96c0426fb34ec1620bb5e22e7a1e8c4270105625aaa1da0fa635"
+        "jar": "cf26cec378c03dd1608031508327240b1c639d12d0a9d1570120ce4c5e3cfb14"
       },
-      "version": "2.21.10"
+      "version": "2.23.1"
     },
     "com.fasterxml.jackson.dataformat:jackson-dataformat-csv": {
       "shasums": {
-        "jar": "eb399540b714d6d6569122e565374db74a80957f04b947dae6068b89c6b4d19f"
+        "jar": "eaec29e58aa701888aab6e26c99fd8aae3950f8cf953989117bb6627bba81a9e"
       },
-      "version": "2.21.10"
+      "version": "2.23.1"
     },
     "com.github.docker-java:docker-java-api": {
       "shasums": {
@@ -1457,9 +1457,9 @@
       "com.fasterxml.jackson.core.exc",
       "com.fasterxml.jackson.core.filter",
       "com.fasterxml.jackson.core.format",
-      "com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_10",
-      "com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_10.bte",
-      "com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_10.chr",
+      "com.fasterxml.jackson.core.internal.shaded.fdp.v2_23_1",
+      "com.fasterxml.jackson.core.internal.shaded.fdp.v2_23_1.bte",
+      "com.fasterxml.jackson.core.internal.shaded.fdp.v2_23_1.chr",
       "com.fasterxml.jackson.core.io",
       "com.fasterxml.jackson.core.io.schubfach",
       "com.fasterxml.jackson.core.json",
