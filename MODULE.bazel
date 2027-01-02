@@ -105,13 +105,13 @@ oci.pull(
 )
 oci.pull(
     name = "localstack",
-    digest = "sha256:46302bcb91a7e8008e6394be8afafdbfa40fb77a54d4046a38be35992042d5de",
+    digest = "sha256:3ebc37595918b8accb852f8048fef2aff047d465167edd655528065b07bc364a",
     image = "docker.io/localstack/localstack",
     platforms = [
         "linux/amd64",
         "linux/arm64",
     ],
-    tag = "4.13.1",
+    tag = "4.14.0",
 )
 oci.pull(
     name = "temurin21jre",
