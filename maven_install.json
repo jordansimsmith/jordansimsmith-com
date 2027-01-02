@@ -24,13 +24,13 @@
     "org.awaitility:awaitility": -1529495993,
     "org.jsoup:jsoup": -1612062818,
     "org.jspecify:jspecify": 2105307712,
-    "org.junit.jupiter:junit-jupiter-api": 378698123,
-    "org.junit.jupiter:junit-jupiter-engine": -1948477529,
-    "org.junit.jupiter:junit-jupiter-params": -1359249429,
-    "org.junit.platform:junit-platform-commons": -1760131539,
-    "org.junit.platform:junit-platform-engine": 2112756403,
-    "org.junit.platform:junit-platform-launcher": -779382379,
-    "org.junit.platform:junit-platform-reporting": -203187417,
+    "org.junit.jupiter:junit-jupiter-api": -1418253236,
+    "org.junit.jupiter:junit-jupiter-engine": 549538408,
+    "org.junit.jupiter:junit-jupiter-params": 1138766508,
+    "org.junit.platform:junit-platform-commons": 737884398,
+    "org.junit.platform:junit-platform-engine": 315805044,
+    "org.junit.platform:junit-platform-launcher": 1718633558,
+    "org.junit.platform:junit-platform-reporting": -2000138776,
     "org.mockito:mockito-core": 2031228378,
     "org.slf4j:slf4j-api": -626942717,
     "org.testcontainers:junit-jupiter": -894562560,
@@ -108,15 +108,15 @@
     "org.jetbrains:annotations": 643765179,
     "org.jsoup:jsoup": -1302569550,
     "org.jspecify:jspecify": -857182007,
-    "org.junit.jupiter:junit-jupiter-api": -1193916805,
-    "org.junit.jupiter:junit-jupiter-engine": 1039376038,
-    "org.junit.jupiter:junit-jupiter-params": 703177060,
-    "org.junit.platform:junit-platform-commons": -1502570649,
-    "org.junit.platform:junit-platform-engine": -1497770845,
-    "org.junit.platform:junit-platform-launcher": -123011759,
-    "org.junit.platform:junit-platform-reporting": -133542451,
+    "org.junit.jupiter:junit-jupiter-api": -1871535000,
+    "org.junit.jupiter:junit-jupiter-engine": 756196474,
+    "org.junit.jupiter:junit-jupiter-params": 1867961341,
+    "org.junit.platform:junit-platform-commons": 1947382249,
+    "org.junit.platform:junit-platform-engine": -331835449,
+    "org.junit.platform:junit-platform-launcher": -1362220409,
+    "org.junit.platform:junit-platform-reporting": 823102947,
     "org.mockito:mockito-core": -76214985,
-    "org.opentest4j.reporting:open-test-reporting-tooling-spi": -1639379357,
+    "org.opentest4j.reporting:open-test-reporting-tooling-spi": -1666705305,
     "org.opentest4j:opentest4j": 793813175,
     "org.reactivestreams:reactive-streams": -1996658890,
     "org.rnorth.duct-tape:duct-tape": 615461963,
@@ -525,45 +525,45 @@
     },
     "org.junit.jupiter:junit-jupiter-api": {
       "shasums": {
-        "jar": "d655d7e6f0c7ae07f10a2f3bbaaebb6d30e9b26204a068ad9e9b3950aa28792c"
+        "jar": "555d6cf20fa1710884dd01b86cc5785397ba73e21ada2d4b784f5f1a14dcafc4"
       },
-      "version": "6.0.3"
+      "version": "6.1.3"
     },
     "org.junit.jupiter:junit-jupiter-engine": {
       "shasums": {
-        "jar": "1e2fab61ad27ea08fc7c70dd9677cf8c6d1ae5434d42dcfdd633b12c7e7c04d0"
+        "jar": "414559e78bbfa3bdb2eab009ac3ab1e22369ac31117c270a0bd666da115c5c6c"
       },
-      "version": "6.0.3"
+      "version": "6.1.3"
     },
     "org.junit.jupiter:junit-jupiter-params": {
       "shasums": {
-        "jar": "cf2947e2302b9f8c8a059259a277881c1cadae8fbc2514c16a925cfeb7beb2e5"
+        "jar": "05c51cedba2c06a9770707391e006cee825876937dea580b94a265ce145d4939"
       },
-      "version": "6.0.3"
+      "version": "6.1.3"
     },
     "org.junit.platform:junit-platform-commons": {
       "shasums": {
-        "jar": "39f262d09c3d52719fe0b77f080e90a3695e285d779a41b232e17963ae5da200"
+        "jar": "a4774ae923c109544034aeae7c762cf017fbcdd1342403ba90e0921984b608c3"
       },
-      "version": "6.0.3"
+      "version": "6.1.3"
     },
     "org.junit.platform:junit-platform-engine": {
       "shasums": {
-        "jar": "491e9e4f745f161b8a8e4186a1a7c6a450ea12c70930c9aedae427215301d947"
+        "jar": "21ad7ad3a35beda16387979317be1833a72a71d812f9a66ee4b9a7bafb56334c"
       },
-      "version": "6.0.3"
+      "version": "6.1.3"
     },
     "org.junit.platform:junit-platform-launcher": {
       "shasums": {
-        "jar": "315608372e4dc44bca0ccb3ae8a07ecc206b3367033fa05748a03ccd563f1301"
+        "jar": "1dec64b1fc0b7c47a11302aa5b4d37d8160c041b396e27067709ce775601a7b6"
       },
-      "version": "6.0.3"
+      "version": "6.1.3"
     },
     "org.junit.platform:junit-platform-reporting": {
       "shasums": {
-        "jar": "f19c5be871c37ebed493f3152b67a909f89a44dff67c2db8016dfe34167d5730"
+        "jar": "d584a16cd87da5609af5e35428ed4f40b192681a2487dc59d02ecb62f6c417c2"
       },
-      "version": "6.0.3"
+      "version": "6.1.3"
     },
     "org.mockito:mockito-core": {
       "shasums": {
@@ -573,9 +573,9 @@
     },
     "org.opentest4j.reporting:open-test-reporting-tooling-spi": {
       "shasums": {
-        "jar": "04ac4ecfcaf60abe0e6d5b18e8306320aec7cd9cbf15e59eeac54fa9faa16902"
+        "jar": "df237b68847637747f0bfdb88fa9cdd9c72cc85550fad0c41ddb33869a5ca516"
       },
-      "version": "0.2.4"
+      "version": "0.2.5"
     },
     "org.opentest4j:opentest4j": {
       "shasums": {
@@ -2288,6 +2288,7 @@
       "org.junit.jupiter.api.function",
       "org.junit.jupiter.api.io",
       "org.junit.jupiter.api.parallel",
+      "org.junit.jupiter.api.timeout",
       "org.junit.jupiter.api.util"
     ],
     "org.junit.jupiter:junit-jupiter-engine": [
